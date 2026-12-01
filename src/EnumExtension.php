@@ -21,6 +21,7 @@ abstract readonly class EnumExtension {
 
     /** @return TCase */
     final public function unwrap(): UnitEnum {
+        // @phpstan-ignore isset.initializedProperty (Subclasses may omit the parent constructor.)
         if (!isset($this->case)) {
             throw new LogicException(static::class . ' must call parent::__construct() with a native enum case');
         }

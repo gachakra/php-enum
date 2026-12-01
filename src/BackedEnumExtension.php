@@ -17,7 +17,6 @@ abstract readonly class BackedEnumExtension extends EnumExtension {
         parent::__construct($case);
     }
 
-    /** @return value-of<TCase> */
     final public function value(): int|string {
         return $this->unwrap()->value;
     }

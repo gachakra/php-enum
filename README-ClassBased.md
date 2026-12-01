@@ -73,6 +73,12 @@ vendor/bin/phpunit
 
 ```bash
 docker compose up -d --build
+docker compose logs -f php
+```
+
+Wait until the PHP service logs show `Composer installation complete`. On the first run, dependencies may still be installing after the container starts. Press Ctrl+C to stop following the logs (the containers remain running), then enter the PHP container and run the example:
+
+```bash
 docker compose exec php bash
 php -d zend.assertions=1 examples/ClassBased/BasicMethods/Continent.php
 ```

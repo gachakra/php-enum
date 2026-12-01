@@ -19,6 +19,7 @@ trait BackedEnumCollections {
      * @throws LogicException If this trait is used by a non-backed enum.
      */
     private static function backedCases(): array {
+        // @phpstan-ignore function.alreadyNarrowedType (Runtime guard for callers without static analysis.)
         if (!is_a(static::class, BackedEnum::class, true)) {
             throw new LogicException('BackedEnumCollections requires a backed enum: ' . static::class);
         }
@@ -26,7 +27,7 @@ trait BackedEnumCollections {
         return static::cases();
     }
 
-    /** @return list<value-of<static>> */
+    /** @return list<int|string> */
     public static function values(): array {
         $values = [];
         foreach (self::backedCases() as $case) {
