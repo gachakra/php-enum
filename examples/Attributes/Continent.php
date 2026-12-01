@@ -25,15 +25,16 @@ use Gachakra\PhpEnum\Enum;
  */
 final class Continent extends Enum {
 
-    public const AFRICA        = 'Africa';
-    public const ASIA          = 'Asia';
-    public const EUROPE        = 'Europe';
-    public const NORTH_AMERICA = 'North America';
-    public const SOUTH_AMERICA = 'South America';
-    public const ANTARCTICA    = 'Antarctica';
-    public const AUSTRALIA     = 'Australia';
+    public const string AFRICA        = 'Africa';
+    public const string ASIA          = 'Asia';
+    public const string EUROPE        = 'Europe';
+    public const string NORTH_AMERICA = 'North America';
+    public const string SOUTH_AMERICA = 'South America';
+    public const string ANTARCTICA    = 'Antarctica';
+    public const string AUSTRALIA     = 'Australia';
 
-    private static $populations = [
+    /** @var array<string, int> */
+    private static array $populations = [
             self::AFRICA        => 1287920000,
             self::ASIA          => 4545133000,
             self::EUROPE        => 742648000,
@@ -59,16 +60,17 @@ final class Continent extends Enum {
     }
 
     /**
-     * @param ArraySort $sort
-     * @return self[]
+     * @return list<self>
      */
     public static function sortByPopulation(?ArraySort $sort = null): array {
 
-        return array_map(function (string $continentValue) {
-            return self::fromValue($continentValue);
-        }, array_keys(($sort ?? ArraySort::ASC())->byValue(self::$populations)));
+        return array_map(
+            static fn (string $continentValue): self => self::fromValue($continentValue),
+            array_keys(($sort ?? ArraySort::ASC())->byValue(self::$populations)),
+        );
     }
 
+    /** @return array<string, self> */
     public static function sortByName(?ArraySort $sort = null): array {
         return ($sort ?? ArraySort::ASC())->byKey(self::valueToElement());
     }
@@ -82,8 +84,8 @@ final class Continent extends Enum {
  */
 final class ArraySort extends Enum {
 
-    private const ASC  = 'asc';
-    private const DESC = 'desc';
+    private const string ASC  = 'asc';
+    private const string DESC = 'desc';
 
     public static function byValueOrder(array $array, ?self $sort = null): array {
 
