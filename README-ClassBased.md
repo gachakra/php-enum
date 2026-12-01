@@ -106,7 +106,7 @@ $element->is(PublicEnumChild::valueToElement()['element1']); // true
 ```php
 PublicEnumChild::filter(
     fn (PublicEnumChild $element): bool
-        => $element->is(PublicEnumChild::ELEMENT1()),
+        => $element->isNot(PublicEnumChild::ELEMENT1()),
 );
 PublicEnumChild::filter([
     'element1',
