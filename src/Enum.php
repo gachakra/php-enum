@@ -33,6 +33,7 @@ use TypeError;
  *
  * CONTRACT
  * - only `scalar` and `null` value allowed as Enum subclass const value (`array` not allowed so far)
+ * - NAN is not allowed as an Enum constant value
  * - duplicated consts' values are not allowed in an Enum
  * - all the consts' values must be the same type
  * - magic element access through `__callStatic()` can be shadowed by an existing method whose name
@@ -259,15 +260,41 @@ abstract class Enum {
     }
 
     /**
-     * [const1_value => enum_instance_of_const1, const2_value => enum_instance_of_const2...]
+     * Maps values to elements using PHP array key semantics.
+     * Booleans map to 0/1, null to an empty string, and integer-like strings follow PHP key conversion.
+     * Floats must be finite and exactly representable as integer keys.
+     *
      * @return array<array-key, static>
+     * @throws EnumDomainException If a value cannot be represented without numeric loss or keys collide.
      */
     public final static function valueToElement(): array {
         self::throwIfCalledViaRootEnum();
 
         $valueToElement = [];
         foreach (static::elements() as $element) {
-            $valueToElement[$element->value()] = $element;
+            $value = $element->value();
+            if (is_float($value)) {
+                if (!is_finite($value) || (float)(int)$value !== $value) {
+                    throw new EnumDomainException(
+                        "Enum value cannot be represented as an array key: " . $element->debugOutput()
+                    );
+                }
+                $key = (int)$value;
+            } elseif (is_bool($value)) {
+                $key = (int)$value;
+            } else {
+                $key = $value ?? '';
+            }
+
+            if (array_key_exists($key, $valueToElement)) {
+                throw new EnumDomainException(
+                    "Enum array key collision between "
+                    . $valueToElement[$key]->canonicalName()
+                    . " and " . $element->canonicalName()
+                );
+            }
+
+            $valueToElement[$key] = $element;
         }
         return $valueToElement;
     }
@@ -390,7 +417,7 @@ abstract class Enum {
 
     /**
      * check all values of an enum are
-     * - scalar or null
+     * - scalar or null, excluding NAN
      * - the same type except null
      * - unique
      *
@@ -412,6 +439,10 @@ abstract class Enum {
             $currentType = gettype($value);
             if (!is_scalar($value)) {
                 throw new UnsupportedEnumValueTypeException("Enum value must be scalar or null, but $currentType given");
+            }
+
+            if (is_float($value) && is_nan($value)) {
+                throw new UnsupportedEnumValueTypeException("NAN is not supported as an Enum constant value");
             }
 
             if ($currentType !== $previousType && !is_null($previousType)) {

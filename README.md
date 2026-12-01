@@ -68,6 +68,14 @@ PublicEnumChild::filter(fn (PublicEnumChild $element): bool => $element->is(Publ
 PublicEnumChild::filter(['element1', PublicEnumChild::ELEMENT2()]);
 ```
 
+### Value-to-element maps and special float values
+
+`valueToElement()` uses PHP array keys (`int|string`). Integer and string values retain PHP's usual key semantics (including conversion of integer-like strings), booleans map to `0` / `1`, and `null` maps to the empty string. A float must be finite and exactly representable as an integer key.
+
+The method throws `EnumDomainException` if a float cannot be represented without numeric loss or if two distinct enum values would produce the same key (for example, `null` and `''`). It never silently overwrites an element. Use `elements()` for a name-keyed map or `fromValue()` for strict value lookup when a value cannot be represented as a PHP array key.
+
+`NAN` is not a supported enum constant value because it never equals itself, even in a strict comparison. An enum declaring it throws `UnsupportedEnumValueTypeException` during constant validation. Other float values, including `INF` and `-INF`, remain valid for ordinary enum operations.
+
 ### Constants that share a method name
 
 PHP resolves method names case-insensitively. If `ExampleEnum` defines a `FILTER` constant, `ExampleEnum::FILTER()` resolves to the existing `filter()` method. Retrieve the enum element by its constant name with `ExampleEnum::of('FILTER')`.
