@@ -119,8 +119,8 @@ class RootEnumMethodCallExceptionTest extends TestCase {
             $type = $parameter->getType();
             $typeHint = $type instanceof ReflectionNamedType ? $type->getName() : '';
 
-            if ($typeHint === '') {
-                // Use an Enum value for untyped parameters and the fromValue() union.
+            if ($typeHint === '' || $typeHint === 'mixed') {
+                // Use an Enum value for mixed or untyped parameters.
                 $args[] = self::NON_EXISTING_ENUM_VALUE;
 
             } else if ($typeHint === 'string') {
