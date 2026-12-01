@@ -17,6 +17,7 @@ use Gachakra\PhpEnum\Exceptions\EnumDomainException;
 use Gachakra\PhpEnum\Exceptions\MultipleEnumValueTypeException;
 use Gachakra\PhpEnum\Exceptions\RootEnumMethodCallException;
 use Gachakra\PhpEnum\Exceptions\UnsupportedEnumValueTypeException;
+use Generator;
 use ReflectionClass;
 use ReflectionException;
 use RuntimeException;
@@ -294,6 +295,41 @@ abstract class Enum {
 
             return false;
         });
+    }
+
+    /**
+     * @return Generator<string, static[]>
+     */
+    public function iterate(): Generator {
+        yield from self::elements();
+    }
+
+    /**
+     * @param Closure(static): bool $excluding
+     * @return Generator<int, static>
+     */
+    public final static function iterateExcept(Closure $excluding): Generator {
+        self::throwIfCalledViaRootEnum();
+
+        $iterate = static function () use ($excluding): Generator {
+            foreach (static::elements() as $element) {
+                if (!$excluding($element)) {
+                    yield $element;
+                }
+            }
+        };
+
+        return $iterate();
+    }
+
+    /**
+     * @return list<string>
+     */
+    public final static function listDebugOutput(string $delimiter = ' => '): array {
+        return array_values(array_map(
+            static fn(self $element): string => $element->debugOutput($delimiter),
+            static::elements(),
+        ));
     }
 
     /**

@@ -8,6 +8,8 @@
 
 namespace Tests\Exceptions;
 
+use Closure;
+
 use Gachakra\PhpEnum\Enum;
 use Gachakra\PhpEnum\Exceptions\RootEnumMethodCallException;
 use Generator;
@@ -127,6 +129,9 @@ class RootEnumMethodCallExceptionTest extends TestCase {
 
             } else if ($typeHint === 'array') {
                 $args[] = ['whatever'];
+
+            } else if ($typeHint === Closure::class) {
+                $args[] = static fn (Enum $element): bool => false;
             }
         }
         return $args;
