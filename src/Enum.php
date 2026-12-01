@@ -22,6 +22,7 @@ use JetBrains\PhpStorm\Pure;
 use ReflectionClass;
 use ReflectionException;
 use RuntimeException;
+use TypeError;
 
 /**
  * DEFINITION
@@ -34,6 +35,8 @@ use RuntimeException;
  * - only `scalar` and `null` value allowed as Enum subclass const value (`array` not allowed so far)
  * - duplicated consts' values are not allowed in an Enum
  * - all the consts' values must be the same type
+ * - magic element access through `__callStatic()` can be shadowed by an existing method whose name
+ *   matches the constant case-insensitively. Use `of('FILTER')` for a constant named `FILTER`.
  *
  * RECOMMENDATION
  * - make the first parameter the same type as consts' value when subclass has the constructor
@@ -96,8 +99,11 @@ abstract class Enum {
     /**
      * Enum constructor.
      * @param bool|float|int|string|null $value
+     * @throws TypeError If the value has an unsupported type.
      */
-    protected function __construct(bool|float|int|string|null $value) {
+    protected function __construct(mixed $value) {
+        self::throwAgainstUnsupportedValueType($value);
+
         $this->name = self::nameByValue($value);
         $this->scalar = $value;
     }
@@ -139,7 +145,7 @@ abstract class Enum {
      */
     #[Pure]
     public final function debugOutput(string $delimiter = ' => '): string {
-        return "{$this->canonicalName()}$delimiter{$this->scalar}";
+        return $this->canonicalName() . $delimiter . var_export($this->scalar, true);
     }
 
     public final function equals(self $other): bool {
@@ -171,9 +177,11 @@ abstract class Enum {
     /**
      * @param bool|float|int|string|null $value
      * @return static
+     * @throws TypeError If the value has an unsupported type.
      */
-    public final static function fromValue(bool|float|int|string|null $value): self {
+    public final static function fromValue(mixed $value): self {
         self::throwIfCalledViaRootEnum();
+        self::throwAgainstUnsupportedValueType($value);
 
         return static::of(self::nameByValue($value));
     }
@@ -292,21 +300,27 @@ abstract class Enum {
     /**
      * @return Generator<string, static>
      */
-    public function iterate(): Generator {
-        yield from self::elements();
+    public final static function iterate(): Generator {
+        self::throwIfCalledViaRootEnum();
+
+        $iterate = static function (): Generator {
+            yield from static::elements();
+        };
+
+        return $iterate();
     }
 
     /**
      * @param Closure(static): bool $excluding
-     * @return Generator<int, static>
+     * @return Generator<string, static>
      */
     public final static function iterateExcept(Closure $excluding): Generator {
-        self::throwIfCalledViaRootEnum();
+        $elements = static::iterate();
 
-        $iterate = static function () use ($excluding): Generator {
-            foreach (static::elements() as $element) {
+        $iterate = static function () use ($elements, $excluding): Generator {
+            foreach ($elements as $name => $element) {
                 if (!$excluding($element)) {
-                    yield $element;
+                    yield $name => $element;
                 }
             }
         };
@@ -416,6 +430,14 @@ abstract class Enum {
     private static function throwIfCalledViaRootEnum(): void {
         if (static::class === self::class) {
             throw new RootEnumMethodCallException("Cannot call static method directly via root abstract Enum");
+        }
+    }
+
+    /** @phpstan-assert bool|float|int|string|null $value */
+    private static function throwAgainstUnsupportedValueType(mixed $value): void {
+        if (!is_scalar($value) && $value !== null) {
+            $type = get_debug_type($value);
+            throw new TypeError("Enum value must be scalar or null, but $type given");
         }
     }
 

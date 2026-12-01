@@ -2,7 +2,9 @@
 
 inspired from this article https://qiita.com/Hiraku/items/71e385b56dcaa37629fe (japanese)
 
-Requires PHP 8.4 or later in the PHP 8 series. Run `composer install` and `vendor/bin/phpunit` to run the tests locally.
+The library requires PHP `^8.4`. Development and testing require PHP 8.4.1 or later within that range because of the PHPUnit version in `composer.lock`.
+
+Run `composer install` and `vendor/bin/phpunit` to run the tests locally.
 
 ## Quick start to run examples
 ```bash
@@ -65,6 +67,10 @@ $element->is(PublicEnumChild::valueToElement()['element1']); // true
 PublicEnumChild::filter(fn (PublicEnumChild $element): bool => $element->is(PublicEnumChild::ELEMENT1()));
 PublicEnumChild::filter(['element1', PublicEnumChild::ELEMENT2()]);
 ```
+
+### Constants that share a method name
+
+PHP resolves method names case-insensitively. If `ExampleEnum` defines a `FILTER` constant, `ExampleEnum::FILTER()` resolves to the existing `filter()` method. Retrieve the enum element by its constant name with `ExampleEnum::of('FILTER')`.
 
 ### Dispatching on enum objects
 
