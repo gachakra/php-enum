@@ -93,7 +93,7 @@ PHP 8.1 introduced native enums, including support for methods, interfaces, and 
 
 `EnumExtension` was introduced to build on native enums rather than replace them. It uses composition to add behavior from outside the enum, keep context-specific concerns separate, and enable class inheritance and additional state. Native enum traits provide shared operations for enums whose definitions you control.
 
-The original class-based `Enum` remains available for existing applications and for cases that require extensible sets of constants, inherited constant values, or scalar backing values beyond native enums' int/string support. It is not deprecated. See the [Class-based Enum documentation](README-ClassBased.md) for the original README and updated usage notes.
+The original class-based `Enum` remains available for existing applications and for cases that require extensible sets of constants, inherited constant values, or scalar backing values beyond native enums' int/string support. It is not deprecated. See the [Class-based Enum documentation](README-ClassBased.md) for usage and examples.
 
 ## Requirements and installation
 
@@ -436,7 +436,7 @@ php -d zend.assertions=1 examples/NativeExtension/Presentation/OrderStatus.php
 
 ## Class-based Enums
 
-The original class-based `Enum` is still part of this library. Its original README has been preserved, with current usage notes appended separately.
+The original class-based `Enum` is still part of this library. See its dedicated documentation for usage and examples.
 
 [Read the Class-based Enum documentation](README-ClassBased.md).
 

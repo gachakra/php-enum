@@ -1,44 +1,75 @@
-# php-enum
+# Class-based Enums
 
 Inspired by this article https://qiita.com/Hiraku/items/71e385b56dcaa37629fe (Japanese)
 
-## Quick Start: Running Examples
-```bash
-docker-compose up -d --build # Build Docker images and start containers
-docker exec -it php-enum_php bash # Enter the PHP container
+See the [main README](README.md) for native enum extensions and traits.
 
-php examples/BasicMethods/Continent.php # or another example php file
+## Requirements and quick start
+
+The library requires PHP `^8.4`. Development and testing require PHP 8.4.1 or later within that range because of the PHPUnit version in `composer.lock`. The following development and example commands are for a Git checkout of the corresponding version; examples and Docker files are intentionally excluded from Composer dist archives.
+
+```bash
+composer install
+vendor/bin/phpunit
 ```
 
+```bash
+docker compose up -d --build --remove-orphans
+docker compose logs -f php
+```
+
+Docker is a CLI-only development environment; no HTTP service or host port is published. The `--remove-orphans` option also removes the obsolete Nginx service if you used an older checkout.
+
+Wait until the PHP service logs show `Composer installation complete`. On the first run, dependencies may still be installing after the container starts. Press Ctrl+C to stop following the logs (the PHP container remains running), then enter the PHP container and run the example:
+
+```bash
+docker compose exec php bash
+php -d zend.assertions=1 examples/ClassBased/BasicMethods/Continent.php
+```
+
+## When to use class-based enums
+
+The original class-based implementation remains supported. For new code, prefer native enums unless the set of constants itself needs to be inherited or changed, or an existing integration requires the original API. For example, seasonal subclasses can add or override room-price constants (see [Inheritance / HotelPriceTable](https://github.com/gachakra/php-enum/blob/25f0bf2d4f8ab304a3d2509010e362484425e34c/examples/ClassBased/Inheritance/HotelPriceTable.php)). For a fixed set of rooms with different pricing behavior, native enums with separate strategies may be a better fit.
+
 ## Usage
+
 ### Class Definition
-#### Using a Private or Protected Constructor
+
+Enum elements are lazily instantiated and cached internally on a per-class basis. On the first access to an enum element, all elements of that class are instantiated and cached. Repeated factory calls for the same element return the same instance, while direct instantiation through a public constructor bypasses the instance cache.
+
+#### Using a Protected Constructor
+
+Inherit the protected constructor or define an accessible protected/public constructor. A private constructor declared in a subclass is not accessible to the base class's factories.
 ```php
+use Notonza\PhpEnumEx\ClassBased\Enum;
+
 /**
  * Method annotations for IDE support.
  *
- * @method static self ELEMENT1
- * @method static self ELEMENT2
+ * @method static self ELEMENT1()
+ * @method static self ELEMENT2()
  */
-class PrivateEnumChild extends Enum
+class ProtectedEnumChild extends Enum
 {
     const ELEMENT1 = 'element1';
     const ELEMENT2 = 'element2';
 }
 
-PrivateEnumChild::ELEMENT1(); // Instantiate an enum element using the internal cache
+ProtectedEnumChild::ELEMENT1(); // Instantiate an enum element using the internal cache
 ```
 #### Using a Public Constructor
 ```php
 /**
- * @method static self ELEMENT1
- * @method static self ELEMENT2
+ * @method static self ELEMENT1()
+ * @method static self ELEMENT2()
+ * @method static self ELEMENT3()
  */
 class PublicEnumChild extends Enum
 {
     const ELEMENT1 = 'element1';
     const ELEMENT2 = 'element2';
-    
+    const ELEMENT3 = 'element3';
+
     public function __construct(string $value)
     {
         parent::__construct($value);
@@ -66,83 +97,7 @@ $element->is(PublicEnumChild::valueToElement()['element1']); // true
 
 ```php
 PublicEnumChild::filter(fn (PublicEnumChild $element): bool => $element->is(PublicEnumChild::ELEMENT1()));
-PublicEnumChild::filter(['element1', PublicEnumChild::ELEMENT2()]);
-```
-
----
-
-## Current usage notes
-
-The sections above are based on the original README from before the PHP 8.4 modernization ([historical revision](https://github.com/gachakra/php-enum/blob/e84089d4647658f8ddff102ef3fae4046c7a7919/README.md)). The original structure and command paths are retained, with minor corrections, an IDE support note, and updated basic method examples. Use the updated commands and constructor guidance below for the current version. See the [main README](README.md) for native enum extensions and traits.
-
-### Requirements and quick start
-
-The library requires PHP `^8.4`. Development and testing require PHP 8.4.1 or later within that range because of the PHPUnit version in `composer.lock`. The following development and example commands are for a Git checkout of the corresponding version; examples and Docker files are intentionally excluded from Composer dist archives.
-
-```bash
-composer install
-vendor/bin/phpunit
-```
-
-```bash
-docker compose up -d --build --remove-orphans
-docker compose logs -f php
-```
-
-Docker is a CLI-only development environment; no HTTP service or host port is published. The `--remove-orphans` option also removes the obsolete Nginx service if you used an older checkout.
-
-Wait until the PHP service logs show `Composer installation complete`. On the first run, dependencies may still be installing after the container starts. Press Ctrl+C to stop following the logs (the PHP container remains running), then enter the PHP container and run the example:
-
-```bash
-docker compose exec php bash
-php -d zend.assertions=1 examples/ClassBased/BasicMethods/Continent.php
-```
-
-### When to use class-based enums
-
-The original class-based implementation remains supported. For new code, prefer native enums unless the set of constants itself needs to be inherited or changed, or an existing integration requires the original API. For example, seasonal subclasses can add or override room-price constants (see [Inheritance / HotelPriceTable](https://github.com/gachakra/php-enum/blob/25f0bf2d4f8ab304a3d2509010e362484425e34c/examples/ClassBased/Inheritance/HotelPriceTable.php)). For a fixed set of rooms with different pricing behavior, native enums with separate strategies may be a better fit.
-
-### Class Definition
-
-Enum elements are lazily instantiated and cached internally on a per-class basis. On the first access to an enum element, all elements of that class are instantiated and cached. Repeated factory calls for the same element return the same instance, while direct instantiation through a public constructor bypasses the instance cache.
-
-#### Using a Protected Constructor
-
-Inherit the protected constructor or define an accessible protected/public constructor. A private constructor declared in a subclass is not accessible to the base class's factories.
-```php
-use Notonza\PhpEnumEx\ClassBased\Enum;
-
-/**
- * @method static self ELEMENT1()
- * @method static self ELEMENT2()
- */
-class PrivateEnumChild extends Enum
-{
-    const ELEMENT1 = 'element1';
-    const ELEMENT2 = 'element2';
-}
-
-PrivateEnumChild::ELEMENT1(); // Instantiate an enum element using the internal cache
-```
-#### Using a Public Constructor
-```php
-/**
- * @method static self ELEMENT1()
- * @method static self ELEMENT2()
- */
-class PublicEnumChild extends Enum
-{
-    const ELEMENT1 = 'element1';
-    const ELEMENT2 = 'element2';
-    
-    public function __construct(string $value)
-    {
-        parent::__construct($value);
-    }
-}
-
-PublicEnumChild::ELEMENT1(); // Instantiate an enum element using the internal cache
-new PublicEnumChild(PublicEnumChild::ELEMENT2); // Create a new enum element instance without using the internal cache
+PublicEnumChild::filter(['element1', PublicEnumChild::ELEMENT2, PublicEnumChild::ELEMENT3()]);
 ```
 
 ### Custom Methods
@@ -373,7 +328,7 @@ The base declares `EMPTY` as a final protected string constant so it is inherite
 
 See [Inheritance / StringEnumWithEmptyValue](https://github.com/gachakra/php-enum/blob/25f0bf2d4f8ab304a3d2509010e362484425e34c/examples/ClassBased/Inheritance/StringEnumWithEmptyValue.php). This is an application-specific example, not a library API.
 
-### Class-based enum examples
+## Class-based enum examples
 
 In a Git checkout, the class-based enum examples are grouped under `examples/ClassBased/`. The sample links above point to the corresponding source revision and remain usable when reading the README from an installed dist archive:
 
