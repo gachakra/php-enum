@@ -1,0 +1,79 @@
+name: CI
+
+on:
+  push:
+    branches: [main, develop]
+  pull_request:
+    branches: [main, develop]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  test:
+    name: PHP ${{ matrix.php }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        php: ['8.4', '8.5']
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+
+      - name: Set up PHP
+        uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # v2.40.0
+        with:
+          php-version: ${{ matrix.php }}
+          tools: composer:v2
+          coverage: none
+          extensions: dom, mbstring, xml, xmlwriter
+
+      - name: Validate Composer metadata
+        run: composer validate --strict
+
+      - name: Install locked dependencies
+        run: composer install --no-interaction --prefer-dist --no-progress
+
+      - name: Check platform requirements and PSR-4 autoloading
+        run: |
+          composer check-platform-reqs
+          composer dump-autoload --optimize --strict-psr
+
+      - name: Lint PHP files
+        run: find src tests examples -type f -name '*.php' -print0 | xargs -0 -r -n 1 php -l
+
+      - name: Run PHPUnit
+        run: vendor/bin/phpunit
+
+      - name: Run all examples with assertions enabled
+        run: |
+          find examples -type f -name '*.php' -print0 | sort -z |
+            while IFS= read -r -d '' example; do
+              printf 'Running %s\n' "$example"
+              php -d zend.assertions=1 -d assert.exception=1 "$example"
+            done
+
+      - name: Verify distribution archive
+        run: |
+          git archive --format=tar HEAD > "$RUNNER_TEMP/package.tar"
+          {
+            git ls-files -- src
+            printf '%s\n' composer.json composer.lock LICENSE README.md README-ClassBased.md
+          } | LC_ALL=C sort > "$RUNNER_TEMP/expected-files.txt"
+          tar -tf "$RUNNER_TEMP/package.tar" | sed '/\/$/d' |
+            LC_ALL=C sort > "$RUNNER_TEMP/archive-files.txt"
+          diff -u "$RUNNER_TEMP/expected-files.txt" "$RUNNER_TEMP/archive-files.txt"
