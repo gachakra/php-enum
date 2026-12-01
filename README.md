@@ -11,10 +11,10 @@ Run `composer install` and `vendor/bin/phpunit` to run the tests locally.
 docker compose up -d --build
 docker compose exec php bash
 
-php examples/BasicMethods/Continent.php
+php examples/ClassBased/BasicMethods/Continent.php
 ```
 
-## Usage
+## Class-based Enums
 ### Class Definition
 #### Private or protected constructor way
 ```php
@@ -74,7 +74,7 @@ PHP resolves method names case-insensitively. If `ExampleEnum` defines a `FILTER
 
 ### Dispatching on enum objects
 
-`switch` compares enum objects with `==`, the same comparison as `Enum::is()`. Separate instances of the same class with equal properties can match. Both functions below use `AirmailWeightType` from the [AirMail example](examples/Strategies/AirmailPostage.php).
+`switch` compares enum objects with `==`, the same comparison as `Enum::is()`. Separate instances of the same class with equal properties can match. Both functions below use `AirmailWeightType` from the [AirMail example](examples/ClassBased/Strategies/AirmailPostage.php).
 
 ```php
 function asiaRateWithSwitch(AirmailWeightType $weight): int {
@@ -135,7 +135,7 @@ Status::fromNative(NativeStatus::Closed)->is(Status::CLOSED()); // true
 Status::elements()['OPEN']->is(Status::OPEN()); // true
 ```
 
-## Native enum extensions
+## Native Enum Extensions
 
 Prefer native PHP enums for new domain types. They already support methods, interfaces and stateless traits. Use `EnumExtension` when behavior belongs outside the enum (presentation, third-party integration, or a strategy), or when a wrapper needs inheritance or additional state.
 
@@ -178,7 +178,7 @@ $view->is(OrderStatus::Paid); // true
 - Use `BackedEnumExtension` for int/string backed enums. It provides `value()` and string conversion, and its constructor accepts only `BackedEnum`.
 - Choose domain names for native enums and role-specific names for wrappers, e.g. `OrderStatus` and `OrderStatusPresentation`, or `AirmailWeight` and `AirmailRateStrategy`.
 
-## Native enum traits
+## Native Enum Traits
 
 For enums you own, use traits to add shared operations without wrapping the enum:
 
@@ -222,4 +222,16 @@ php -d zend.assertions=1 examples/NativeExtension/Backed/Currency.php
 php -d zend.assertions=1 examples/NativeTraits/Collections/EnumCollections.php
 ```
 
-Existing class-based enum examples remain under their original directories.
+### Class-based enum examples
+
+The original class-based enum examples are grouped under `examples/ClassBased/`:
+
+```bash
+php -d zend.assertions=1 examples/ClassBased/Attributes/Continent.php
+php -d zend.assertions=1 examples/ClassBased/BasicMethods/Continent.php
+php -d zend.assertions=1 examples/ClassBased/Inheritance/HotelPriceTable.php
+php -d zend.assertions=1 examples/ClassBased/Properties/Continent.php
+php -d zend.assertions=1 examples/ClassBased/Strategies/AirmailPostage.php
+```
+
+Run each example independently.
