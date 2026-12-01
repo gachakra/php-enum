@@ -1,6 +1,81 @@
 # php-enum
 
+**Same enum, different behavior.**
+
 Extend PHP's native enums with reusable behavior, context-specific wrappers, and collection operations.
+
+Define a native enum once:
+
+```php
+enum AirmailWeight: int {
+    case UpTo25Grams = 25;
+    case UpTo50Grams = 50;
+}
+```
+
+Create a shared strategy and specialize its behavior through inheritance:
+
+```php
+abstract readonly class AirmailRateStrategy extends EnumExtension {
+
+    public static function from(AirmailWeight $weight): static {
+        return new static($weight);
+    }
+
+    abstract public function postage(): int;
+}
+
+final readonly class AsiaAirmailRate extends AirmailRateStrategy {
+
+    public function postage(): int {
+        return match ($this->unwrap()) {
+            AirmailWeight::UpTo25Grams => 90,
+            AirmailWeight::UpTo50Grams => 160,
+        };
+    }
+}
+
+final readonly class EuropeAirmailRate extends AirmailRateStrategy {
+
+    public function postage(): int {
+        return match ($this->unwrap()) {
+            AirmailWeight::UpTo25Grams => 110,
+            AirmailWeight::UpTo50Grams => 190,
+        };
+    }
+}
+```
+
+Use the same enum case with different implementations:
+
+```php
+$weight = AirmailWeight::UpTo25Grams;
+
+AsiaAirmailRate::from($weight)->postage();   // 90
+EuropeAirmailRate::from($weight)->postage(); // 110
+```
+
+The original enum remains unchanged. New strategies can be added without modifying its definition or existing strategies.
+
+See the [complete strategy example](examples/NativeExtension/Strategies/AirmailPostage.php). Imports and generic PHPDoc are omitted here for brevity, and the rates are illustrative.
+
+Native enums you control can also gain common operations directly through [traits](#native-enum-traits), without a wrapper:
+
+```php
+enum Currency: string {
+
+    use BackedEnumCollections;
+    use EnumMethods;
+
+    case JPY = 'JPY';
+    case USD = 'USD';
+    case EUR = 'EUR';
+}
+
+Currency::names();           // ['JPY', 'USD', 'EUR']
+Currency::filter(['JPY']);   // ['JPY' => Currency::JPY]
+Currency::JPY->debugOutput(); // Currency::JPY => 'JPY'
+```
 
 ## Background
 
@@ -36,7 +111,9 @@ Prefer native PHP enums for new domain types. Keep behavior intrinsic to the dom
 
 ### Quick example: presentation and additional state
 
-Keep the domain enum independent of presentation concerns. The wrapper can carry context such as a locale, which native enum cases cannot store as instance properties.
+Keep presentation concerns out of the domain layer. An order status is a domain concept, but its display label, color, icon, and localization are presentation concerns. Adding them directly to the domain enum would couple it to the needs of the UI. An extension keeps those responsibilities separate without changing the original enum.
+
+The wrapper can also carry context such as a locale, which native enum cases cannot store as instance properties.
 
 ```php
 use Gachakra\PhpEnum\EnumExtension;
@@ -71,7 +148,7 @@ $view->is(OrderStatus::Paid); // true
 
 #### 1. Presentation and other context-specific behavior
 
-The quick example above keeps localized labels outside the domain enum. The same enum can have separate wrappers for UI labels, colors, or other contexts without accumulating unrelated methods in its definition.
+The presentation example above keeps localized labels outside the domain enum. The same enum can have separate wrappers for UI labels, colors, or other contexts without accumulating unrelated methods in its definition.
 
 ```php
 $status = OrderStatus::Paid;
