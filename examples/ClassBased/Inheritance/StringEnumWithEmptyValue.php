@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Examples\ClassBased\Inheritance\OptionalFormValues;
+namespace Examples\ClassBased\Inheritance;
 
 use Notonza\PhpEnum\ClassBased\Enum;
 use Notonza\PhpEnum\ClassBased\Exceptions\EnumDomainException;

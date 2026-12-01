@@ -8,8 +8,11 @@
 
 declare(strict_types=1);
 
+namespace Examples\ClassBased\Attributes;
+
 require_once __DIR__ . "/../../../vendor/autoload.php";
 
+use DomainException;
 use Notonza\PhpEnum\ClassBased\Enum;
 
 /**

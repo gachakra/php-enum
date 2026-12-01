@@ -2,6 +2,8 @@
 
 declare(strict_types=1);
 
+namespace Examples\NativeExtension\Strategies;
+
 require_once __DIR__ . '/../../../vendor/autoload.php';
 
 use Notonza\PhpEnum\NativeExtension\EnumExtension;

@@ -8,8 +8,11 @@
 
 declare(strict_types=1);
 
+namespace Examples\ClassBased\Properties;
+
 require_once __DIR__ . "/../../../vendor/autoload.php";
 
+use Override;
 use Notonza\PhpEnum\ClassBased\Enum;
 
 /**

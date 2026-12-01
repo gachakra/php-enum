@@ -2,8 +2,11 @@
 
 declare(strict_types=1);
 
+namespace Examples\NativeExtension\Inheritance;
+
 require_once __DIR__ . '/../../../vendor/autoload.php';
 
+use BackedEnum;
 use Notonza\PhpEnum\NativeExtension\BackedEnumExtension;
 
 enum ArticlePermission: int {

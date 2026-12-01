@@ -8,8 +8,11 @@
 
 declare(strict_types=1);
 
+namespace Examples\ClassBased\Strategies;
+
 require_once __DIR__ . "/../../../vendor/autoload.php";
 
+use OutOfRangeException;
 use Notonza\PhpEnum\ClassBased\Enum;
 use Notonza\PhpEnum\ClassBased\Exceptions\EnumDomainException;
 
