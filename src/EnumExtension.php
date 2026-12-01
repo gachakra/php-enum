@@ -4,15 +4,18 @@ declare(strict_types=1);
 
 namespace Gachakra\PhpEnum;
 
+use Gachakra\PhpEnum\Internal\CaseFormatter;
 use UnitEnum;
 
 /**
+ * Adds behavior to a native enum case through composition.
+ *
  * @template TCase of UnitEnum
  */
 abstract readonly class EnumExtension {
 
     /** @param TCase $case */
-    final protected function __construct(private UnitEnum $case) {
+    protected function __construct(private UnitEnum $case) {
     }
 
     /** @return TCase */
@@ -22,5 +25,22 @@ abstract readonly class EnumExtension {
 
     final public function name(): string {
         return $this->case->name;
+    }
+
+    /** Compares the wrapped case, ignoring wrapper class and additional state. */
+    final public function is(UnitEnum|self $other): bool {
+        return $this->case === ($other instanceof self ? $other->unwrap() : $other);
+    }
+
+    final public function isNot(UnitEnum|self $other): bool {
+        return !$this->is($other);
+    }
+
+    final public function canonicalName(): string {
+        return CaseFormatter::canonicalName($this->case);
+    }
+
+    final public function debugOutput(string $delimiter = ' => '): string {
+        return CaseFormatter::debugOutput($this->case, $delimiter);
     }
 }
