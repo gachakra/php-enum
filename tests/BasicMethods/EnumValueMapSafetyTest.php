@@ -29,6 +29,7 @@ class EnumValueMapSafetyTest extends TestCase {
             1 => SafeFloatMapFixture::of('ONE'),
             -2 => SafeFloatMapFixture::of('NEGATIVE'),
             PHP_INT_MIN => SafeFloatMapFixture::of('MINIMUM'),
+            PHP_INT_MAX - 1023 => SafeFloatMapFixture::of('MAXIMUM_SAFE'),
         ], SafeFloatMapFixture::valueToElement());
     }
 
@@ -75,6 +76,7 @@ class EnumValueMapSafetyTest extends TestCase {
         yield 'negative fractional value' => [SingleFractionalMapFixture::class, -0.5];
         yield 'out of integer range' => [HugeFloatMapFixture::class, PHP_FLOAT_MAX];
         yield 'just above integer range' => [AboveIntegerRangeMapFixture::class, -(float)PHP_INT_MIN];
+        yield 'below integer range' => [BelowIntegerRangeMapFixture::class, PHP_INT_MIN * 1.0000000000000002];
         yield 'smallest normal float' => [TinyFloatMapFixture::class, PHP_FLOAT_MIN];
         yield 'subnormal float' => [SubnormalFloatMapFixture::class, 5e-324];
         yield 'positive infinity' => [PositiveInfinityMapFixture::class, INF];
@@ -119,6 +121,14 @@ class EnumValueMapSafetyTest extends TestCase {
         NanMapFixture::hasValue(NAN);
     }
 
+    public function testNanLookupOnValidEnumThrowsDomainException(): void {
+        $this->assertFalse(SafeFloatMapFixture::hasValue(NAN));
+        $this->expectException(EnumDomainException::class);
+        $this->expectExceptionMessage('Unknown Enum value in ' . SafeFloatMapFixture::class . ': [NAN]');
+
+        SafeFloatMapFixture::fromValue(NAN);
+    }
+
     public function testInvalidNanDefinitionCannotProduceElements(): void {
         $this->expectException(UnsupportedEnumValueTypeException::class);
 
@@ -144,7 +154,8 @@ final class SafeFloatMapFixture extends Enum {
 
     private const float ONE = 1.0;
     private const float NEGATIVE = -2.0;
-    private const float MINIMUM = (float)PHP_INT_MIN;
+    private const float MINIMUM = PHP_INT_MIN * 1.0;
+    private const float MAXIMUM_SAFE = (PHP_INT_MAX - 1023) * 1.0;
 }
 
 final class CollidingStringMapFixture extends Enum {
@@ -171,7 +182,12 @@ final class HugeFloatMapFixture extends Enum {
 
 final class AboveIntegerRangeMapFixture extends Enum {
 
-    private const float VALUE = -(float)PHP_INT_MIN;
+    private const float VALUE = -(PHP_INT_MIN * 1.0);
+}
+
+final class BelowIntegerRangeMapFixture extends Enum {
+
+    private const float VALUE = PHP_INT_MIN * 1.0000000000000002;
 }
 
 final class TinyFloatMapFixture extends Enum {

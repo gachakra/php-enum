@@ -301,7 +301,10 @@ abstract class Enum {
      * NAN has already been rejected by constant validation.
      */
     private static function floatToArrayKey(float $value): int|string {
-        if (is_finite($value) && (float)(int)$value === $value) {
+        // The upper bound is exclusive: PHP_INT_MAX may round up when converted to float.
+        if ($value >= (float)PHP_INT_MIN
+            && $value < -(float)PHP_INT_MIN
+            && floor($value) === $value) {
             return (int)$value;
         }
 
@@ -311,7 +314,7 @@ abstract class Enum {
 
         // IEEE 754 double precision requires at most 17 significant decimal digits.
         for ($precision = 1; $precision < 17; ++$precision) {
-            $key = sprintf('%.' . $precision . 'h', $value);
+            $key = sprintf('%.*h', $precision, $value);
             if ((float)$key === $value) {
                 return $key;
             }
@@ -500,6 +503,9 @@ abstract class Enum {
 
     private static function throwAgainstUnknownValue($value): void {
         $enum = static::class;
+        if (is_float($value) && is_nan($value)) {
+            $value = 'NAN';
+        }
         throw new EnumDomainException("Unknown Enum value in $enum: [$value]");
     }
 }
