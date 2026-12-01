@@ -92,6 +92,9 @@ The original `equals()` method remains available; `is()` is an alias. The update
 The original class-based implementation remains supported. For new code, prefer native enums unless the set of constants itself needs to be inherited or changed, or an existing integration requires the original API. For example, seasonal subclasses can add or override room-price constants (see [Inheritance / HotelPriceTable](https://github.com/gachakra/php-enum/blob/25f0bf2d4f8ab304a3d2509010e362484425e34c/examples/ClassBased/Inheritance/HotelPriceTable.php)). For a fixed set of rooms with different pricing behavior, native enums with separate strategies may be a better fit.
 
 ### Class Definition
+
+Enum elements are lazily instantiated and cached internally on a per-class basis. On the first access to an enum element, all elements of that class are instantiated and cached. Repeated factory calls for the same element return the same instance, while direct instantiation through a public constructor bypasses the instance cache.
+
 #### Using a Protected Constructor
 
 Inherit the protected constructor or define an accessible protected/public constructor. A private constructor declared in a subclass is not accessible to the base class's factories.
@@ -99,6 +102,8 @@ Inherit the protected constructor or define an accessible protected/public const
 use Notonza\PhpEnumEx\ClassBased\Enum;
 
 /**
+ * Method annotations for IDE support.
+ *
  * @method static self ELEMENT1()
  * @method static self ELEMENT2()
  */
@@ -146,6 +151,56 @@ $element->is(PublicEnumChild::valueToElement()['element1']); // true
 ```php
 PublicEnumChild::filter(fn (PublicEnumChild $element): bool => $element->is(PublicEnumChild::ELEMENT1()));
 PublicEnumChild::filter(['element1', PublicEnumChild::ELEMENT2()]);
+```
+
+### Custom Methods
+
+An enum subclass can define its own instance methods and static methods to encapsulate domain-specific behavior.
+
+```php
+use Notonza\PhpEnumEx\ClassBased\Enum;
+
+/**
+ * @method static self PENDING()
+ * @method static self SHIPPED()
+ * @method static self DELIVERED()
+ */
+final class OrderStatus extends Enum {
+
+    private const int PENDING   = 0;
+    private const int SHIPPED   = 1;
+    private const int DELIVERED = 2;
+
+    public function label(): string {
+
+        switch ($this) {
+            case self::PENDING():
+                return 'Pending';
+
+            case self::SHIPPED():
+                return 'Shipped';
+
+            case self::DELIVERED():
+                return 'Delivered';
+
+            default:
+                throw new \DomainException("Unsupported order status: $this");
+        }
+    }
+
+    public function isDelivered(): bool {
+        return $this->is(self::DELIVERED());
+    }
+
+    public static function initial(): self {
+        return self::PENDING();
+    }
+}
+
+OrderStatus::SHIPPED()->label();         // 'Shipped'
+OrderStatus::DELIVERED()->isDelivered(); // true
+OrderStatus::initial()->label();         // 'Pending'
+OrderStatus::PENDING() === OrderStatus::PENDING(); // true
 ```
 
 ### Value-to-element maps and special float values
