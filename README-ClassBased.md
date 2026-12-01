@@ -1,18 +1,18 @@
 # php-enum
 
-inspired from this article https://qiita.com/Hiraku/items/71e385b56dcaa37629fe (japanese)
+Inspired by this article https://qiita.com/Hiraku/items/71e385b56dcaa37629fe (Japanese)
 
-## Quick start to run examples
+## Quick Start: Running Examples
 ```bash
-docker-compose up -d --build // build docker images and up containers
-docker exec -it php-enum_php bash // login the php container
+docker-compose up -d --build # Build Docker images and start containers
+docker exec -it php-enum_php bash # Enter the PHP container
 
-php examples/BasicMethods/Continent.php // or another example php file
+php examples/BasicMethods/Continent.php # or another example php file
 ```
 
 ## Usage
 ### Class Definition
-#### Private or protected constructor way
+#### Using a Private or Protected Constructor
 ```php
 /**
  * @method static self ELEMENT1
@@ -24,9 +24,9 @@ class PrivateEnumChild extends Enum
     const ELEMENT2 = 'element2';
 }
 
-PrivateEnumChild::ELEMENT1(); // Instantiate an enum element using internal cache
+PrivateEnumChild::ELEMENT1(); // Instantiate an enum element using the internal cache
 ```
-#### Public constructor way
+#### Using a Public Constructor
 ```php
 /**
  * @method static self ELEMENT1
@@ -43,8 +43,8 @@ class PublicEnumChild extends Enum
     }
 }
 
-PublicEnumChild::ELEMENT1(); // Instantiate an enum element using internal cache
-new PublicEnumChild(PublicEnumChild::ELEMENT2); // Create new enum element instance not using internal cache
+PublicEnumChild::ELEMENT1(); // Instantiate an enum element using the internal cache
+new PublicEnumChild(PublicEnumChild::ELEMENT2); // Create a new enum element instance without using the internal cache
 ```
 
 ### Basic Methods
@@ -60,7 +60,7 @@ EnumChild::ELEMENT1()->equals(EnumChild::valueToElement()['element1']); // true
 
 ## Current usage notes
 
-The sections above preserve the original README as it appeared before the PHP 8.4 modernization ([historical revision](https://github.com/gachakra/php-enum/blob/e84089d4647658f8ddff102ef3fae4046c7a7919/README.md)). They are intentionally unchanged, including the original wording and commands. Use the updated commands and examples below for the current version. See the [main README](README.md) for native enum extensions and traits.
+The sections above preserve the original README as it appeared before the PHP 8.4 modernization ([historical revision](https://github.com/gachakra/php-enum/blob/e84089d4647658f8ddff102ef3fae4046c7a7919/README.md)). Only minor English corrections and Bash comment syntax fixes have been made; the original structure, examples, and command paths are retained. Use the updated commands and examples below for the current version. See the [main README](README.md) for native enum extensions and traits.
 
 ### Requirements and quick start
 
@@ -84,7 +84,7 @@ The original `equals()` method remains available; `is()` is an alias. The update
 The original class-based implementation remains supported. For new code, prefer native enums unless the set of constants itself needs to be inherited or changed, or an existing integration requires the original API. For example, seasonal subclasses can add or override room-price constants (see [Inheritance / HotelPriceTable](examples/ClassBased/Inheritance/HotelPriceTable.php)). For a fixed set of rooms with different pricing behavior, native enums with separate strategies may be a better fit.
 
 ### Class Definition
-#### Private or protected constructor way
+#### Using a Private or Protected Constructor
 ```php
 use Gachakra\PhpEnum\Enum;
 
@@ -98,9 +98,9 @@ class PrivateEnumChild extends Enum
     const ELEMENT2 = 'element2';
 }
 
-PrivateEnumChild::ELEMENT1(); // Instantiate an enum element using internal cache
+PrivateEnumChild::ELEMENT1(); // Instantiate an enum element using the internal cache
 ```
-#### Public constructor way
+#### Using a Public Constructor
 ```php
 /**
  * @method static self ELEMENT1()
@@ -117,8 +117,8 @@ class PublicEnumChild extends Enum
     }
 }
 
-PublicEnumChild::ELEMENT1(); // Instantiate an enum element using internal cache
-new PublicEnumChild(PublicEnumChild::ELEMENT2); // Create new enum element instance not using internal cache
+PublicEnumChild::ELEMENT1(); // Instantiate an enum element using the internal cache
+new PublicEnumChild(PublicEnumChild::ELEMENT2); // Create a new enum element instance without using the internal cache
 ```
 
 ### Basic Methods
