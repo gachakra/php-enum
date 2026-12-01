@@ -1,5 +1,7 @@
 # PHP EnumEx
 
+[![Latest Stable Version](https://poser.pugx.org/notonza/php-enumex/v)](https://packagist.org/packages/notonza/php-enumex)
+
 **Same enum, different behavior.**
 
 EnumEx (pronounced "enum-ex") stands for **Enum Extension**, bringing extra flexibility and expressiveness to PHP enums.
