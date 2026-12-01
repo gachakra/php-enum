@@ -263,7 +263,8 @@ abstract class Enum {
      * Maps values to elements using PHP array key semantics.
      * Booleans map to 0/1, null to an empty string, and integer-like strings follow PHP key conversion.
      * Floats use integer keys when exactly representable; otherwise they use a locale-independent
-     * 17-significant-digit string representation (including INF and -INF).
+     * string representation with the first significant-digit precision that round-trips (up to 17),
+     * or INF / -INF for infinities.
      *
      * @return array<array-key, static>
      * @throws EnumDomainException If distinct values produce the same PHP array key.
@@ -275,9 +276,7 @@ abstract class Enum {
         foreach (static::elements() as $element) {
             $value = $element->value();
             if (is_float($value)) {
-                $key = is_finite($value) && (float)(int)$value === $value
-                    ? (int)$value
-                    : sprintf('%.17h', $value);
+                $key = self::floatToArrayKey($value);
             } elseif (is_bool($value)) {
                 $key = (int)$value;
             } else {
@@ -295,6 +294,30 @@ abstract class Enum {
             $valueToElement[$key] = $element;
         }
         return $valueToElement;
+    }
+
+    /**
+     * Produces readable, lossless keys without changing PHP's precision settings.
+     * NAN has already been rejected by constant validation.
+     */
+    private static function floatToArrayKey(float $value): int|string {
+        if (is_finite($value) && (float)(int)$value === $value) {
+            return (int)$value;
+        }
+
+        if (is_infinite($value)) {
+            return $value > 0 ? 'INF' : '-INF';
+        }
+
+        // IEEE 754 double precision requires at most 17 significant decimal digits.
+        for ($precision = 1; $precision < 17; ++$precision) {
+            $key = sprintf('%.' . $precision . 'h', $value);
+            if ((float)$key === $value) {
+                return $key;
+            }
+        }
+
+        return sprintf('%.17h', $value);
     }
 
     /**

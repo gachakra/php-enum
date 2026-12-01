@@ -90,7 +90,7 @@ class EnumValueMapSafetyTest extends TestCase {
             ini_set('serialize_precision', '3');
 
             $expected = [
-                '0.10000000000000001' => CloseFloatMapFixture::of('FIRST'),
+                '0.1' => CloseFloatMapFixture::of('FIRST'),
                 '0.10000000000000002' => CloseFloatMapFixture::of('SECOND'),
                 '' => CloseFloatMapFixture::of('NONE'),
             ];
