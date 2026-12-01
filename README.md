@@ -87,7 +87,7 @@ Currency::JPY->debugOutput(); // Currency::JPY => 'JPY'
 
 ## Background
 
-This library was originally created when PHP did not have built-in enums, inspired by [this article (Japanese)](https://qiita.com/Hiraku/items/71e385b56dcaa37629fe). Its class-based `Enum` made it possible to model enumerated values with type-specific behavior, properties, and inheritance.
+This library was originally created in 2019 for PHP >= 7.0, when PHP did not yet have built-in enums, inspired by [this article (Japanese)](https://qiita.com/Hiraku/items/71e385b56dcaa37629fe). Its class-based `Enum` made it possible to model enumerated values with type-specific behavior, properties, and inheritance.
 
 PHP 8.1 introduced native enums, including support for methods, interfaces, and stateless traits. Many of the original library's use cases can now be handled directly by the language, making a custom enum implementation less necessary for new code.
 
