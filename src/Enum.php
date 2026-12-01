@@ -262,10 +262,11 @@ abstract class Enum {
     /**
      * Maps values to elements using PHP array key semantics.
      * Booleans map to 0/1, null to an empty string, and integer-like strings follow PHP key conversion.
-     * Floats must be finite and exactly representable as integer keys.
+     * Floats use integer keys when exactly representable; otherwise they use a locale-independent
+     * 17-significant-digit string representation (including INF and -INF).
      *
      * @return array<array-key, static>
-     * @throws EnumDomainException If a value cannot be represented without numeric loss or keys collide.
+     * @throws EnumDomainException If distinct values produce the same PHP array key.
      */
     public final static function valueToElement(): array {
         self::throwIfCalledViaRootEnum();
@@ -274,12 +275,9 @@ abstract class Enum {
         foreach (static::elements() as $element) {
             $value = $element->value();
             if (is_float($value)) {
-                if (!is_finite($value) || (float)(int)$value !== $value) {
-                    throw new EnumDomainException(
-                        "Enum value cannot be represented as an array key: " . $element->debugOutput()
-                    );
-                }
-                $key = (int)$value;
+                $key = is_finite($value) && (float)(int)$value === $value
+                    ? (int)$value
+                    : sprintf('%.17h', $value);
             } elseif (is_bool($value)) {
                 $key = (int)$value;
             } else {

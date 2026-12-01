@@ -42,24 +42,68 @@ class EnumValueMapSafetyTest extends TestCase {
         CollidingStringMapFixture::valueToElement();
     }
 
-    /** @param class-string<Enum> $enum */
-    #[DataProvider('provideUnsafeFloatMaps')]
-    public function testUnsafeFloatKeysThrowWithoutSilentlyLosingPrecision(string $enum, float $value): void {
-        $this->assertSame($value, $enum::fromValue($value)->value());
-        $this->assertSame($enum::of('VALUE'), $enum::fromValue($value));
+    public function testFractionalValuesHaveDistinctStringKeys(): void {
+        $this->assertSame([
+            '1.25' => FractionalMapFixture::of('VALUE'),
+            '1.75' => FractionalMapFixture::of('OTHER'),
+        ], FractionalMapFixture::valueToElement());
+        $this->assertSame(1.25, FractionalMapFixture::valueToElement()['1.25']->value());
+        $this->assertSame(1.75, FractionalMapFixture::valueToElement()['1.75']->value());
+    }
 
-        $this->expectException(EnumDomainException::class);
-        $this->expectExceptionMessage('Enum value cannot be represented as an array key');
-        $enum::valueToElement();
+    /** @param class-string<Enum> $enum */
+    #[DataProvider('provideNonIntegralFloatMaps')]
+    public function testFloatKeysPreserveTheValueAndCachedElement(string $enum, float $value): void {
+        $map = $enum::valueToElement();
+        $this->assertCount(1, $map);
+        $key = array_key_first($map);
+        $this->assertIsString($key);
+
+        if (is_finite($value)) {
+            $this->assertSame($value, (float)$key);
+        } else {
+            $this->assertSame($value > 0 ? 'INF' : '-INF', $key);
+        }
+
+        $this->assertSame($value, $map[$key]->value());
+        $this->assertSame($enum::of('VALUE'), $map[$key]);
+        $this->assertSame($enum::fromValue($value), $map[$key]);
     }
 
     /** @return iterable<string, array{class-string<Enum>, float}> */
-    public static function provideUnsafeFloatMaps(): iterable {
-        yield 'fractional collision' => [FractionalMapFixture::class, 1.25];
-        yield 'single fractional value' => [SingleFractionalMapFixture::class, -0.5];
+    public static function provideNonIntegralFloatMaps(): iterable {
+        yield 'negative fractional value' => [SingleFractionalMapFixture::class, -0.5];
         yield 'out of integer range' => [HugeFloatMapFixture::class, PHP_FLOAT_MAX];
+        yield 'just above integer range' => [AboveIntegerRangeMapFixture::class, -(float)PHP_INT_MIN];
+        yield 'smallest normal float' => [TinyFloatMapFixture::class, PHP_FLOAT_MIN];
+        yield 'subnormal float' => [SubnormalFloatMapFixture::class, 5e-324];
         yield 'positive infinity' => [PositiveInfinityMapFixture::class, INF];
         yield 'negative infinity' => [NegativeInfinityMapFixture::class, -INF];
+    }
+
+    public function testFloatKeysDoNotDependOnPrecisionSettings(): void {
+        $precision = ini_get('precision');
+        $serializePrecision = ini_get('serialize_precision');
+
+        try {
+            ini_set('precision', '3');
+            ini_set('serialize_precision', '3');
+
+            $expected = [
+                '0.10000000000000001' => CloseFloatMapFixture::of('FIRST'),
+                '0.10000000000000002' => CloseFloatMapFixture::of('SECOND'),
+                '' => CloseFloatMapFixture::of('NONE'),
+            ];
+            $this->assertSame($expected, CloseFloatMapFixture::valueToElement());
+
+            ini_set('precision', '17');
+            ini_set('serialize_precision', '17');
+
+            $this->assertSame($expected, CloseFloatMapFixture::valueToElement());
+        } finally {
+            ini_set('precision', (string)$precision);
+            ini_set('serialize_precision', (string)$serializePrecision);
+        }
     }
 
     public function testNanIsRejectedAtConstantValidation(): void {
@@ -123,6 +167,28 @@ final class SingleFractionalMapFixture extends Enum {
 final class HugeFloatMapFixture extends Enum {
 
     private const float VALUE = PHP_FLOAT_MAX;
+}
+
+final class AboveIntegerRangeMapFixture extends Enum {
+
+    private const float VALUE = -(float)PHP_INT_MIN;
+}
+
+final class TinyFloatMapFixture extends Enum {
+
+    private const float VALUE = PHP_FLOAT_MIN;
+}
+
+final class SubnormalFloatMapFixture extends Enum {
+
+    private const float VALUE = 5e-324;
+}
+
+final class CloseFloatMapFixture extends Enum {
+
+    private const float FIRST = 0.1;
+    private const float SECOND = 0.10000000000000002;
+    private const NONE = null;
 }
 
 final class PositiveInfinityMapFixture extends Enum {
