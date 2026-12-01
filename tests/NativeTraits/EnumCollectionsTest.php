@@ -4,6 +4,7 @@
 
 namespace Tests\NativeTraits;
 
+use Closure;
 use Notonza\PhpEnumEx\NativeTraits\BackedEnumCollections;
 use Notonza\PhpEnumEx\NativeTraits\EnumCollections;
 use Notonza\PhpEnumEx\NativeTraits\EnumMethods;
@@ -58,6 +59,32 @@ enum EmptyMisappliedBackedTrait {
     use BackedEnumCollections;
 }
 
+// Application-defined methods must not replace the library's matching logic.
+enum EnumWithOwnCollectionPredicate {
+    use EnumCollections;
+
+    case Pending;
+    case Paid;
+
+    private static function collectionPredicate(): Closure {
+        return static fn (): bool => false;
+    }
+}
+
+trait ApplicationCollectionPredicate {
+    private static function collectionPredicate(): Closure {
+        return static fn (): bool => false;
+    }
+}
+
+enum EnumWithTraitCollectionPredicate: string {
+    use BackedEnumCollections;
+    use ApplicationCollectionPredicate;
+
+    case Pending = 'pending';
+    case Paid = 'paid';
+}
+
 final class EnumCollectionsTest extends TestCase {
 
     public function testPureCollections(): void {
@@ -89,7 +116,7 @@ final class EnumCollectionsTest extends TestCase {
     public function testSelectionAndExclusionShareStrictMatching(): void {
         $cases = [
             [PureStatus::class, [PureStatus::Shipped, PureStatus::Pending, PureStatus::Pending, 'Paid', NumericStatus::One], ['Pending' => PureStatus::Pending, 'Shipped' => PureStatus::Shipped], ['Paid' => PureStatus::Paid]],
-            [NumericStatus::class, [NumericStatus::Two, 0, '1', StringStatus::Zero, false, 0.0], ['Zero' => NumericStatus::Zero, 'Two' => NumericStatus::Two], ['One' => NumericStatus::One]],
+            [NumericStatus::class, [NumericStatus::Two, 0, '1'], ['Zero' => NumericStatus::Zero, 'Two' => NumericStatus::Two], ['One' => NumericStatus::One]],
             [StringStatus::class, [0, '0', NumericStatus::Zero], ['Zero' => StringStatus::Zero], ['Empty' => StringStatus::Empty]],
         ];
 
@@ -110,6 +137,31 @@ final class EnumCollectionsTest extends TestCase {
             $this->assertSame([], $enum::except($enum::cases()));
             $this->assertSame($enum::elements(), iterator_to_array($enum::iterateFilter($enum::cases())));
             $this->assertSame([], iterator_to_array($enum::iterateExcept($enum::cases())));
+        }
+    }
+
+    public function testApplicationMethodsDoNotReplaceCollectionMatching(): void {
+        foreach ([EnumWithOwnCollectionPredicate::class, EnumWithTraitCollectionPredicate::class] as $enum) {
+            $selected = ['Paid' => $enum::Paid];
+            $remaining = ['Pending' => $enum::Pending];
+
+            foreach ([[$enum::Paid], static fn ($case): bool => $case === $enum::Paid] as $condition) {
+                $this->assertSame($selected, $enum::filter(filtering: $condition));
+                $this->assertSame($remaining, $enum::except($condition));
+                $this->assertSame($selected, iterator_to_array($enum::iterateFilter($condition)));
+                $this->assertSame($remaining, iterator_to_array($enum::iterateExcept(excluding: $condition)));
+            }
+        }
+    }
+
+    public function testNumericCollectionsDoNotCoerceNonMatchingCandidates(): void {
+        $all = NumericStatus::elements();
+
+        foreach ([[false], [0.0], ['0'], [StringStatus::Zero]] as $condition) {
+            $this->assertSame([], NumericStatus::filter($condition));
+            $this->assertSame($all, NumericStatus::except($condition));
+            $this->assertSame([], iterator_to_array(NumericStatus::iterateFilter($condition)));
+            $this->assertSame($all, iterator_to_array(NumericStatus::iterateExcept($condition)));
         }
     }
 

@@ -13,7 +13,7 @@ class FilterTest extends TestCase {
         $element = EnumWithPublicConstructor::ELEMENT2();
 
         $filtered = EnumWithPublicConstructor::filter(
-            fn (EnumWithPublicConstructor $candidate): bool => $candidate->equals($element),
+            filtering: fn (EnumWithPublicConstructor $candidate): bool => $candidate->equals($element),
         );
 
         $this->assertSame(['ELEMENT2' => $element], $filtered);
@@ -37,7 +37,8 @@ class FilterTest extends TestCase {
         $all = $first + $second;
 
         $conditions = [
-            [new EnumWithPublicConstructor('element2'), 'element2', 'unknown', EnumWithProtectedConstructor::ELEMENT1()],
+            [new EnumWithPublicConstructor('element2'), 'unknown', EnumWithProtectedConstructor::ELEMENT1()],
+            ['element2'],
             static fn (EnumWithPublicConstructor $element): bool => $element->is($enum::ELEMENT2()),
         ];
 

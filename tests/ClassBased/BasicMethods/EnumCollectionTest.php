@@ -44,7 +44,7 @@ class EnumCollectionTest extends TestCase {
     public function testIterateExceptFiltersLazilyAndKeepsNames(): void {
         $visited = [];
         $remaining = CollectionEnumFixture::iterateExcept(
-            static function (CollectionEnumFixture $element) use (&$visited): bool {
+            excluding: static function (CollectionEnumFixture $element) use (&$visited): bool {
                 $visited[] = $element->name();
                 return $element->name() === 'FIRST';
             },

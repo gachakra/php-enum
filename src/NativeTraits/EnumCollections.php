@@ -4,9 +4,9 @@ declare(strict_types=1);
 
 namespace Notonza\PhpEnumEx\NativeTraits;
 
-use BackedEnum;
 use Closure;
 use Notonza\PhpEnumEx\Internal\CaseFormatter;
+use Notonza\PhpEnumEx\Internal\NativeCasePredicate;
 use Generator;
 use UnitEnum;
 use ValueError;
@@ -43,22 +43,25 @@ trait EnumCollections {
     }
 
     /**
-     * Preserves declaration order and case names. Raw values match backed cases strictly.
+     * Preserves declaration order and case names. Array entries match by case identity
+     * or strictly equal backing value; other entries do not match.
      *
-     * @param (Closure(static): bool)|array<array-key, UnitEnum|int|string> $filtering
+     * @param (Closure(static): bool)|array<array-key, mixed> $filtering
      * @return array<string, static>
      */
     public static function filter(Closure|array $filtering): array {
-        return array_filter(static::elements(), self::collectionPredicate($filtering));
+        return array_filter(static::elements(), NativeCasePredicate::fromCondition($filtering));
     }
 
     /**
-     * @param (Closure(static): bool)|array<array-key, UnitEnum|int|string> $excluding
+     * Excludes matches using the same conditions as filter().
+     *
+     * @param (Closure(static): bool)|array<array-key, mixed> $excluding
      * @return array<string, static>
      */
     public static function except(Closure|array $excluding): array {
         $elements = static::elements();
-        $predicate = self::collectionPredicate($excluding);
+        $predicate = NativeCasePredicate::fromCondition($excluding);
 
         return array_filter(
             $elements,
@@ -72,11 +75,13 @@ trait EnumCollections {
     }
 
     /**
-     * @param (Closure(static): bool)|array<array-key, UnitEnum|int|string> $filtering
+     * Lazily yields matches using the same conditions as filter().
+     *
+     * @param (Closure(static): bool)|array<array-key, mixed> $filtering
      * @return Generator<string, static>
      */
     public static function iterateFilter(Closure|array $filtering): Generator {
-        $predicate = self::collectionPredicate($filtering);
+        $predicate = NativeCasePredicate::fromCondition($filtering);
 
         foreach (static::iterate() as $name => $case) {
             if ($predicate($case)) {
@@ -86,38 +91,19 @@ trait EnumCollections {
     }
 
     /**
-     * @param (Closure(static): bool)|array<array-key, UnitEnum|int|string> $excluding
+     * Lazily yields non-matches using the same conditions as filter().
+     *
+     * @param (Closure(static): bool)|array<array-key, mixed> $excluding
      * @return Generator<string, static>
      */
     public static function iterateExcept(Closure|array $excluding): Generator {
-        $predicate = self::collectionPredicate($excluding);
+        $predicate = NativeCasePredicate::fromCondition($excluding);
 
         foreach (static::iterate() as $name => $case) {
             if (!$predicate($case)) {
                 yield $name => $case;
             }
         }
-    }
-
-    /**
-     * @param (Closure(static): bool)|array<array-key, UnitEnum|int|string> $condition
-     * @return Closure(static): bool
-     */
-    private static function collectionPredicate(Closure|array $condition): Closure {
-        if ($condition instanceof Closure) {
-            return $condition;
-        }
-
-        return static function (UnitEnum $case) use ($condition): bool {
-            foreach ($condition as $candidate) {
-                if ($case === $candidate
-                    || ($case instanceof BackedEnum && $case->value === $candidate)) {
-                    return true;
-                }
-            }
-
-            return false;
-        };
     }
 
     public static function random(): static {
