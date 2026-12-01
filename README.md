@@ -93,12 +93,32 @@ The original class-based `Enum` remains available for existing applications and 
 
 ## Requirements and installation
 
+The Composer package is `notonza/php-enum` (formerly `gachakra/php-enum`). Its PSR-4 root namespace is `Notonza\PhpEnum`.
+
 The library requires PHP `^8.4`. Development and testing require PHP 8.4.1 or later within that range because of the PHPUnit version in `composer.lock`.
+
+To install into another project, use Composer once the package is available through your configured repository:
+
+```bash
+composer require notonza/php-enum
+```
+
+For local development from a Git checkout:
 
 ```bash
 composer install
 vendor/bin/phpunit
 ```
+
+The public APIs are organized by approach:
+
+| Namespace | Purpose |
+| --- | --- |
+| `Notonza\PhpEnum\NativeExtension` | Native enum extension classes |
+| `Notonza\PhpEnum\NativeTraits` | Reusable native enum traits |
+| `Notonza\PhpEnum\ClassBased` | Original class-based Enum and its exceptions |
+
+The `Internal` namespace is not a public API.
 
 ## Choosing an approach
 
@@ -120,7 +140,7 @@ Keep presentation concerns out of the domain layer. An order status is a domain 
 The wrapper can also carry context such as a locale, which native enum cases cannot store as instance properties.
 
 ```php
-use Gachakra\PhpEnum\EnumExtension;
+use Notonza\PhpEnum\NativeExtension\EnumExtension;
 
 enum OrderStatus {
     case Pending;
@@ -172,7 +192,7 @@ See [Presentation / OrderStatus](examples/NativeExtension/Presentation/OrderStat
 Suppose a vendor SDK exposes a `PaymentStatus` enum. Application-specific policies can be added without modifying the SDK or wrapping its values in a second enum definition.
 
 ```php
-use Gachakra\PhpEnum\EnumExtension;
+use Notonza\PhpEnum\NativeExtension\EnumExtension;
 use Examples\NativeExtension\External\Vendor\PaymentStatus;
 
 /** @extends EnumExtension<PaymentStatus> */
@@ -202,7 +222,7 @@ The example simulates a vendor SDK; replace the imported enum with the actual ve
 Native enums cannot inherit from other enums or classes. Extension classes can share implementation through an abstract parent and specialize it for distinct enum types.
 
 ```php
-use Gachakra\PhpEnum\BackedEnumExtension;
+use Notonza\PhpEnum\NativeExtension\BackedEnumExtension;
 
 /**
  * @template TCase of BackedEnum
@@ -232,7 +252,7 @@ See [Inheritance / Permission](examples/NativeExtension/Inheritance/Permission.p
 Use a single native enum for weight categories and choose a strategy according to the destination. Each strategy receives the same type of enum case but supplies a different implementation. This example fixes the strategy constructor so the inherited factory can safely instantiate every subclass. If strategies require different constructor arguments, define factories in their concrete classes instead.
 
 ```php
-use Gachakra\PhpEnum\EnumExtension;
+use Notonza\PhpEnum\NativeExtension\EnumExtension;
 
 enum AirmailWeight: int {
     case UpTo25Grams = 25;
@@ -281,7 +301,7 @@ The rates are illustrative, not current postal rates. See [Strategies / AirmailP
 When the wrapper needs access to an int/string backing value, extend `BackedEnumExtension`. It adds `value()` and string conversion while retaining the original native case.
 
 ```php
-use Gachakra\PhpEnum\BackedEnumExtension;
+use Notonza\PhpEnum\NativeExtension\BackedEnumExtension;
 
 enum Currency: string {
     case JPY = 'JPY';
@@ -329,8 +349,8 @@ For a simple method that naturally belongs to an enum you control, prefer an ord
 For enums you own, use traits to add shared operations without wrapping the enum. This is useful when collection operations or debugging helpers should be available directly on several native enum types, but there is no need for an extension object:
 
 ```php
-use Gachakra\PhpEnum\Traits\BackedEnumCollections;
-use Gachakra\PhpEnum\Traits\EnumMethods;
+use Notonza\PhpEnum\NativeTraits\BackedEnumCollections;
+use Notonza\PhpEnum\NativeTraits\EnumMethods;
 
 enum Status: string {
     use BackedEnumCollections;

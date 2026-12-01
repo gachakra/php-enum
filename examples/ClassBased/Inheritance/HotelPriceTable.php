@@ -10,7 +10,7 @@ declare(strict_types=1);
 
 require_once __DIR__ . "/../../../vendor/autoload.php";
 
-use Gachakra\PhpEnum\Enum;
+use Notonza\PhpEnum\ClassBased\Enum;
 
 /**
  * @method static static SPECIAL_ROOM()

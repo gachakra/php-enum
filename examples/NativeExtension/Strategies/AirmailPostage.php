@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 require_once __DIR__ . '/../../../vendor/autoload.php';
 
-use Gachakra\PhpEnum\EnumExtension;
+use Notonza\PhpEnum\NativeExtension\EnumExtension;
 
 enum AirmailWeight: int {
     case UpTo25Grams = 25;

@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Gachakra\PhpEnum\Internal;
+namespace Notonza\PhpEnum\Internal;
 
 use BackedEnum;
 use UnitEnum;

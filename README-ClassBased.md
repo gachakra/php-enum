@@ -94,7 +94,7 @@ The original class-based implementation remains supported. For new code, prefer 
 
 Inherit the protected constructor or define an accessible protected/public constructor. A private constructor declared in a subclass is not accessible to the base class's factories.
 ```php
-use Gachakra\PhpEnum\Enum;
+use Notonza\PhpEnum\ClassBased\Enum;
 
 /**
  * @method static self ELEMENT1()
@@ -192,7 +192,7 @@ function asiaRateWithMatch(AirmailWeightType $weight): int {
 An `Enum` subclass can wrap a native backed enum for callers that already use `Status::OPEN()` or `Status::elements()`. Define the backing values in the native enum and reference them in the class constants. The wrapper can keep the case names expected by existing callers and provide conversions in both directions.
 
 ```php
-use Gachakra\PhpEnum\Enum;
+use Notonza\PhpEnum\ClassBased\Enum;
 
 enum NativeStatus: string {
     case Open = 'open';

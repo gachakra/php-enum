@@ -18,7 +18,7 @@ namespace Examples\NativeExtension\External {
     require_once __DIR__ . '/../../../vendor/autoload.php';
 
     use Examples\NativeExtension\External\Vendor\PaymentStatus;
-    use Gachakra\PhpEnum\EnumExtension;
+    use Notonza\PhpEnum\NativeExtension\EnumExtension;
 
     /** @extends EnumExtension<PaymentStatus> */
     final readonly class PaymentStatusPolicy extends EnumExtension {
