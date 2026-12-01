@@ -375,6 +375,27 @@ Status::Paid->debugOutput(); // Status::Paid => 'paid'
 - `valueToElement()` follows PHP array key conversion rules: integer-like string keys become integers.
 - Traits are opt-in and introduce method names that must not conflict with other methods in the enum. They do not replace the native `cases()`, `from()`, or `tryFrom()` APIs.
 
+### Combine library traits with your own traits
+
+The library's collection methods can serve as building blocks for application-specific traits. For example, a custom `JoinsEnumValues` trait can turn all backing values into a comma- or semicolon-delimited list for an API filter or export configuration.
+
+```php
+enum ShipmentStatus: string {
+    use BackedEnumCollections;
+    use JoinsEnumValues;
+
+    case Unspecified = '';
+    case Pending = '0';
+    case Shipped = '1';
+    case Delivered = '2';
+}
+
+ShipmentStatus::joinValues();                    // ',0,1,2'
+ShipmentStatus::joinValues(';', skipEmpty: true); // '0;1;2'
+```
+
+`JoinsEnumValues` is an example of an application-defined trait, not a library API. It builds on `values()` and optionally excludes empty strings while preserving valid values such as `'0'`. See [UseTrait / JoinsEnumValues](examples/NativeTraits/UseTrait/JoinsEnumValues.php).
+
 ### Running the native enum examples
 
 Run each script independently after `composer install` (assertions enabled):
@@ -386,6 +407,7 @@ php -d zend.assertions=1 examples/NativeExtension/Inheritance/Permission.php
 php -d zend.assertions=1 examples/NativeExtension/Strategies/AirmailPostage.php
 php -d zend.assertions=1 examples/NativeExtension/Backed/Currency.php
 php -d zend.assertions=1 examples/NativeTraits/Collections/EnumCollections.php
+php -d zend.assertions=1 examples/NativeTraits/UseTrait/JoinsEnumValues.php
 ```
 
 ## Running examples in Docker
