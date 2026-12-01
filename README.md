@@ -437,3 +437,5 @@ php -d zend.assertions=1 examples/NativeExtension/Presentation/OrderStatus.php
 The original class-based `Enum` is still part of this library. Its original README has been preserved, with current usage notes appended separately.
 
 [Read the Class-based Enum documentation](README-ClassBased.md).
+
+I call it いーなめ
