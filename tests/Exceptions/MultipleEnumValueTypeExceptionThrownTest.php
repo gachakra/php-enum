@@ -12,6 +12,8 @@ namespace Tests\Exceptions;
 use Gachakra\PhpEnum\Enum;
 use Gachakra\PhpEnum\Exceptions\MultipleEnumValueTypeException;
 use Generator;
+use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
 class MultipleEnumValueTypeExceptionThrownTest extends TestCase {
@@ -19,13 +21,12 @@ class MultipleEnumValueTypeExceptionThrownTest extends TestCase {
     private const EXCEPTION_MESSAGE = "All the Enum constants values must be the same type";
 
     /**
-     * @test
-     * @dataProvider provideMultipleTypeValues
-     *
      * @param string                $enumFqcn
      * @param bool|float|int|string $value
      */
-    public function thrown_if_enum_has_multiple_value_types(string $enumFqcn, $value) {
+    #[Test]
+    #[DataProvider('provideMultipleTypeValues')]
+    public function thrown_if_enum_has_multiple_value_types(string $enumFqcn, $value): void {
 
         $this->expectException(MultipleEnumValueTypeException::class);
         $this->expectExceptionMessage(self::EXCEPTION_MESSAGE);
@@ -36,7 +37,7 @@ class MultipleEnumValueTypeExceptionThrownTest extends TestCase {
     /**
      * @return Generator|string[]
      */
-    public function provideMultipleTypeValues(): Generator {
+    public static function provideMultipleTypeValues(): Generator {
 
         {
             yield [StringAndInteger::class, StringAndInteger::STRING];

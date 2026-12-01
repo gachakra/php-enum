@@ -12,6 +12,8 @@ namespace Tests\Exceptions;
 use Gachakra\PhpEnum\Enum;
 use Gachakra\PhpEnum\Exceptions\DuplicateEnumValueException;
 use Generator;
+use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
 class DuplicateEnumValueExceptionTest extends TestCase {
@@ -19,13 +21,12 @@ class DuplicateEnumValueExceptionTest extends TestCase {
     private const EXCEPTION_MESSAGE = "Each Enum constant must have a different value";
 
     /**
-     * @test
-     * @dataProvider provideDuplicates
-     *
      * @param string $duplicatedValueEnumFqcn
      * @param        $value
      */
-    public function thrown_if_enum_has_duplicated_values(string $duplicatedValueEnumFqcn, $value) {
+    #[Test]
+    #[DataProvider('provideDuplicates')]
+    public function thrown_if_enum_has_duplicated_values(string $duplicatedValueEnumFqcn, $value): void {
 
         $this->expectException(DuplicateEnumValueException::class);
         $this->expectExceptionMessage(self::EXCEPTION_MESSAGE);
@@ -36,7 +37,7 @@ class DuplicateEnumValueExceptionTest extends TestCase {
     /**
      * @return Generator|string[]
      */
-    public function provideDuplicates(): Generator {
+    public static function provideDuplicates(): Generator {
 
         yield [DuplicatedString::class, DuplicatedString::DUPLICATED_VALUE1];
         yield [DuplicatedString::class, DuplicatedString::DUPLICATED_VALUE2];

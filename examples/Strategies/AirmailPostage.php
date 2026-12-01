@@ -179,7 +179,7 @@ class LowestAirmailPostage extends AirmailPostage {
 
     use CalculatePostageByWeight;
 
-    protected static function calculateBy(AirmailWeightType $weight): int {
+    protected static function calculateBy(WeightType $weight): int {
 
         switch ($weight) {
             case AirmailWeightType::UP_TO_25_GRAMS():
@@ -197,7 +197,7 @@ class MiddleAirmailPostage extends AirmailPostage {
 
     use CalculatePostageByWeight;
 
-    protected static function calculateBy(AirmailWeightType $weight): int {
+    protected static function calculateBy(WeightType $weight): int {
 
         switch ($weight) {
             case AirmailWeightType::UP_TO_25_GRAMS():
@@ -215,7 +215,7 @@ class HighestAirmailPostage extends AirmailPostage {
 
     use CalculatePostageByWeight;
 
-    protected static function calculateBy(AirmailWeightType $weight): int {
+    protected static function calculateBy(WeightType $weight): int {
 
         switch ($weight) {
             case AirmailWeightType::UP_TO_25_GRAMS():

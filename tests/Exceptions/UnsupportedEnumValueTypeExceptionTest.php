@@ -12,6 +12,8 @@ namespace Tests\Exceptions;
 use Gachakra\PhpEnum\Enum;
 use Gachakra\PhpEnum\Exceptions\UnsupportedEnumValueTypeException;
 use Generator;
+use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
 class UnsupportedEnumValueTypeExceptionTest extends TestCase {
@@ -19,11 +21,11 @@ class UnsupportedEnumValueTypeExceptionTest extends TestCase {
     private const EXCEPTION_MESSAGE_FORMAT = "Enum value must be scalar or null, but %s given";
 
     /**
-     * @test
-     * @dataProvider provideEnumPublicMethods
      * @param callable $publicMethod
      */
-    public function thrown_if_enum_has_array_value(callable $publicMethod) {
+    #[Test]
+    #[DataProvider('provideEnumPublicMethods')]
+    public function thrown_if_enum_has_array_value(callable $publicMethod): void {
 
         $this->expectException(UnsupportedEnumValueTypeException::class);
         $this->expectExceptionMessage(sprintf(self::EXCEPTION_MESSAGE_FORMAT, 'array'));
@@ -32,7 +34,7 @@ class UnsupportedEnumValueTypeExceptionTest extends TestCase {
     }
 
 
-    public function provideEnumPublicMethods(): Generator {
+    public static function provideEnumPublicMethods(): Generator {
 
         yield [function () {
             ArrayTypeEnum::PUBLIC_ARRAY();

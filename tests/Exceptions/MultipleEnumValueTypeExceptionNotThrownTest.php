@@ -11,27 +11,27 @@ namespace Tests\Exceptions;
 
 use Gachakra\PhpEnum\Enum;
 use Generator;
+use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
 class MultipleEnumValueTypeExceptionNotThrownTest extends TestCase {
 
     /**
-     * @test
-     * @doesNotPerformAssertions
-     * @dataProvider provideNullContainedValues
-     *
      * @param string                     $enumFqcn
      * @param bool|float|int|string|null $value
      */
-    public function not_thrown_even_even_if_enum_has_null(string $enumFqcn, $value) {
+    #[Test]
+    #[DataProvider('provideNullContainedValues')]
+    public function not_thrown_even_if_enum_has_null(string $enumFqcn, $value): void {
 
-        $enumFqcn::fromValue($value);
+        $this->assertSame($value, $enumFqcn::fromValue($value)->value());
     }
 
     /**
      * @return Generator|string[]
      */
-    public function provideNullContainedValues(): Generator {
+    public static function provideNullContainedValues(): Generator {
 
         {
             yield [StringAndNullAtFirst::class, StringAndNullAtFirst::NULL];

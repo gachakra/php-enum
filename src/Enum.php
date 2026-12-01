@@ -11,6 +11,7 @@ declare(strict_types=1);
 namespace Gachakra\PhpEnum;
 
 use BadMethodCallException;
+use Closure;
 use Gachakra\PhpEnum\Exceptions\DuplicateEnumValueException;
 use Gachakra\PhpEnum\Exceptions\EnumDomainException;
 use Gachakra\PhpEnum\Exceptions\MultipleEnumValueTypeException;
@@ -49,36 +50,36 @@ abstract class Enum {
     /**
      * @var string[] => static[]
      */
-    private static $elements = [];
+    private static array $elements = [];
     /**
      * @var string[] => bool[]|float[]|int[]|string[]
      */
-    private static $constants = [];
+    private static array $constants = [];
     /**
      * @var string[] => string[]
      */
-    private static $names = [];
+    private static array $names = [];
     /**
      * @var string[] => bool[]|float[]|int[]|string[]
      */
-    private static $values = [];
+    private static array $values = [];
     /**
      * @var string[] => string[]
      */
-    private static $strings = [];
+    private static array $strings = [];
 
     /**
      * @var string
      */
-    private $name;
+    private string $name;
     /**
      * @var bool|float|int|string|null
      */
-    private $scalar;
+    private bool|float|int|string|null $scalar;
 
     /**
      * @param string $name
-     * @param        $args
+     * @param array $args
      * @return static
      */
     public final static function __callStatic(string $name, array $args): self {
@@ -95,7 +96,7 @@ abstract class Enum {
      * Enum constructor.
      * @param bool|float|int|string|null $value
      */
-    protected function __construct($value) {
+    protected function __construct(mixed $value) {
         $this->name = self::nameByValue($value);
         $this->scalar = $value;
     }
@@ -110,7 +111,7 @@ abstract class Enum {
     /**
      * @return bool|float|int|string|null
      */
-    public final function value() {
+    public final function value(): bool|float|int|string|null {
         return $this->scalar;
     }
 
@@ -123,11 +124,45 @@ abstract class Enum {
     }
 
     /**
+     * "Enum\Class\Fqcn::NAME"
+     * @return string
+     */
+    public final function canonicalName(): string {
+        return static::class . '::' . $this->name;
+    }
+
+    /**
+     * "Enum\Class\Fqcn::NAME => const_value"
+     * @param string $delimiter
+     * @return string
+     */
+    public final function debugOutput(string $delimiter = ' => '): string {
+        return "{$this->canonicalName()}$delimiter{$this->scalar}";
+    }
+
+    /**
      * @param static $other
      * @return bool
      */
     public final function equals(self $other): bool {
         return $this == $other;
+    }
+
+    /**
+     * @alias {@see Enum::equals()}
+     * @param static $other
+     * @return bool
+     */
+    public final function is(self $other): bool {
+        return $this->equals($other);
+    }
+
+    /**
+     * @param static $other
+     * @return bool
+     */
+    public final function isNot(self $other): bool {
+        return !$this->is($other);
     }
 
     /**
@@ -138,7 +173,7 @@ abstract class Enum {
         self::throwIfCalledViaRootEnum();
 
         return static::elements()[$name]
-                ?? self::throwAgainstUnknownName($name);
+            ?? self::throwAgainstUnknownName($name);
     }
 
     /**
@@ -197,8 +232,8 @@ abstract class Enum {
     public final static function names(): array {
         self::throwIfCalledViaRootEnum();
 
-        return self::$names[$enum = static::class]
-                ?? self::$names[$enum] = array_keys(static::constants());
+        return self::$names[static::class]
+            ??= array_keys(static::constants());
     }
 
     /**
@@ -208,8 +243,8 @@ abstract class Enum {
     public final static function values(): array {
         self::throwIfCalledViaRootEnum();
 
-        return self::$values[$enum = static::class]
-                ?? self::$values[$enum] = array_values(static::constants());
+        return self::$values[static::class]
+            ??= array_values(static::constants());
     }
 
     /**
@@ -219,8 +254,8 @@ abstract class Enum {
     public final static function toStrings(): array {
         self::throwIfCalledViaRootEnum();
 
-        return self::$strings[$enum = static::class]
-                ?? self::$strings[$enum] = array_map('strval', self::constants());
+        return self::$strings[static::class]
+            ??= array_map('strval', self::constants());
     }
 
     /**
@@ -235,6 +270,31 @@ abstract class Enum {
             $valueToElement[$element->value()] = $element;
         }
         return $valueToElement;
+    }
+
+    /**
+     * @param (Closure(static): bool)|array<array-key, static|bool|float|int|string|null> $filtering
+     * @return array<string, static>
+     */
+    public final static function filter(Closure|array $filtering): array {
+        $elements = static::elements();
+
+        if ($filtering instanceof Closure) {
+            return array_filter($elements, $filtering);
+        }
+
+        return array_filter($elements, static function (self $element) use ($filtering): bool {
+            foreach ($filtering as $candidate) {
+                $matches = $candidate instanceof self
+                    ? $element->equals($candidate)
+                    : $element->value() === $candidate;
+                if ($matches) {
+                    return true;
+                }
+            }
+
+            return false;
+        });
     }
 
     /**

@@ -10,47 +10,40 @@ declare(strict_types=1);
 
 namespace Tests\BasicMethods;
 
+use Gachakra\PhpEnum\Enum;
+use PHPUnit\Framework\Attributes\CoversMethod;
+use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
 
+#[CoversMethod(Enum::class, 'has')]
+#[CoversMethod(Enum::class, 'hasValue')]
 class HasTest extends TestCase {
 
-    /**
-     * @test
-     * @covers Enum::has()
-     */
-    public function return_true_if_has_name() {
+    #[Test]
+    public function return_true_if_has_name(): void {
 
         $this->assertTrue(EnumWithPublicConstructor::has('ELEMENT1'));
         $this->assertTrue(EnumWithPublicConstructor::has('ELEMENT2'));
     }
 
-    /**
-     * @test
-     * @covers Enum::has()
-     */
-    public function return_false_if_not_have_name() {
+    #[Test]
+    public function return_false_if_not_have_name(): void {
 
         $this->assertFalse(EnumWithPublicConstructor::has('element1'));
         $this->assertFalse(EnumWithPublicConstructor::has('ELEMENT3'));
         $this->assertFalse(EnumWithPublicConstructor::has(''));
     }
 
-    /**
-     * @test
-     * @covers Enum::hasValue()
-     */
-    public function return_true_if_has_value() {
+    #[Test]
+    public function return_true_if_has_value(): void {
 
         $this->assertTrue(EnumWithPublicConstructor::hasValue('element1'));
         $this->assertTrue(EnumWithPublicConstructor::hasValue('element2'));
     }
 
-    /**
-     * @test
-     * @covers Enum::hasValue()
-     */
-    public function return_false_if_not_have_value() {
+    #[Test]
+    public function return_false_if_not_have_value(): void {
 
         $this->assertFalse(EnumWithPublicConstructor::hasValue('ELEMENT1'));
         $this->assertFalse(EnumWithPublicConstructor::hasValue('element3'));
