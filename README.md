@@ -6,7 +6,7 @@
 
 EnumEx (pronounced "enum-ex") stands for **Enum Extension**, bringing extra flexibility and expressiveness to PHP enums.
 
-Native enum extensions, reusable enum traits, and class-based enums for PHP >= 8.4.
+Native enum extensions, reusable enum traits, and [class-based enums](README-ClassBased.md) for PHP >= 8.4.
 
 Define a native enum once:
 
@@ -80,9 +80,9 @@ enum Currency: string {
     case EUR = 'EUR';
 }
 
-Currency::names();           // ['JPY', 'USD', 'EUR']
-Currency::filter(['JPY']);   // ['JPY' => Currency::JPY]
-Currency::JPY->debugOutput(); // Currency::JPY => 'JPY'
+Currency::names();                        // ['JPY', 'USD', 'EUR']
+Currency::filter(['JPY', Currency::USD]); // ['JPY' => Currency::JPY, 'USD' => Currency::USD]
+Currency::JPY->debugOutput();             // Currency::JPY => 'JPY'
 ```
 
 ## Background
