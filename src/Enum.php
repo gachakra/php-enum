@@ -18,6 +18,7 @@ use Gachakra\PhpEnum\Exceptions\MultipleEnumValueTypeException;
 use Gachakra\PhpEnum\Exceptions\RootEnumMethodCallException;
 use Gachakra\PhpEnum\Exceptions\UnsupportedEnumValueTypeException;
 use Generator;
+use JetBrains\PhpStorm\Pure;
 use ReflectionClass;
 use ReflectionException;
 use RuntimeException;
@@ -49,23 +50,23 @@ use RuntimeException;
 abstract class Enum {
 
     /**
-     * @var string[] => static[]
+     * @var array<class-string, array<string, static>>
      */
     private static array $elements = [];
     /**
-     * @var string[] => bool[]|float[]|int[]|string[]
+     * @var array<class-string, array<string, bool|float|int|string|null>>
      */
     private static array $constants = [];
     /**
-     * @var string[] => string[]
+     * @var array<class-string, list<string>>
      */
     private static array $names = [];
     /**
-     * @var string[] => bool[]|float[]|int[]|string[]
+     * @var array<class-string, list<bool|float|int|string|null>>
      */
     private static array $values = [];
     /**
-     * @var string[] => string[]
+     * @var array<class-string, array<string, string>>
      */
     private static array $strings = [];
 
@@ -80,7 +81,7 @@ abstract class Enum {
 
     /**
      * @param string $name
-     * @param array $args
+     * @param array<array-key, mixed> $args
      * @return static
      */
     public final static function __callStatic(string $name, array $args): self {
@@ -136,31 +137,22 @@ abstract class Enum {
      * @param string $delimiter
      * @return string
      */
+    #[Pure]
     public final function debugOutput(string $delimiter = ' => '): string {
         return "{$this->canonicalName()}$delimiter{$this->scalar}";
     }
 
-    /**
-     * @param static $other
-     * @return bool
-     */
     public final function equals(self $other): bool {
         return $this == $other;
     }
 
     /**
-     * @alias {@see Enum::equals()}
-     * @param static $other
-     * @return bool
+     * @see self::equals()
      */
     public final function is(self $other): bool {
         return $this->equals($other);
     }
 
-    /**
-     * @param static $other
-     * @return bool
-     */
     public final function isNot(self $other): bool {
         return !$this->is($other);
     }
@@ -188,7 +180,7 @@ abstract class Enum {
 
     /**
      * [const1_name => enum_instance_of_const1, const2_name => enum_instance_of_const2...]
-     * @return static[]
+     * @return array<string, static>
      */
     public final static function elements(): array {
         self::throwIfCalledViaRootEnum();
@@ -206,7 +198,7 @@ abstract class Enum {
 
     /**
      * [const1_name => const1_value, const2_name => const2_value...]
-     * @return bool[]|float[]|int[]|string[]
+     * @return array<string, bool|float|int|string|null>
      */
     public final static function constants(): array {
         self::throwIfCalledViaRootEnum();
@@ -227,7 +219,7 @@ abstract class Enum {
 
     /**
      * [const1_name, const2_name...]
-     * @return string[]
+     * @return list<string>
      */
     public final static function names(): array {
         self::throwIfCalledViaRootEnum();
@@ -238,7 +230,7 @@ abstract class Enum {
 
     /**
      * [const1_value, const2_value...]
-     * @return bool[]|float[]|int[]|string[]
+     * @return list<bool|float|int|string|null>
      */
     public final static function values(): array {
         self::throwIfCalledViaRootEnum();
@@ -249,7 +241,7 @@ abstract class Enum {
 
     /**
      * [const1_name => const1_toString_value, const2_name => const2_toString_value...]
-     * @return string[]
+     * @return array<string, string>
      */
     public final static function toStrings(): array {
         self::throwIfCalledViaRootEnum();
@@ -260,7 +252,7 @@ abstract class Enum {
 
     /**
      * [const1_value => enum_instance_of_const1, const2_value => enum_instance_of_const2...]
-     * @return static[]
+     * @return array<array-key, static>
      */
     public final static function valueToElement(): array {
         self::throwIfCalledViaRootEnum();
@@ -298,7 +290,7 @@ abstract class Enum {
     }
 
     /**
-     * @return Generator<string, static[]>
+     * @return Generator<string, static>
      */
     public function iterate(): Generator {
         yield from self::elements();
@@ -388,7 +380,7 @@ abstract class Enum {
      * - the same type except null
      * - unique
      *
-     * @param bool[]|float[]|int[]|string[] $constants
+     * @param array<string, mixed> $constants
      */
     private static function checkConstantValuesValidity(array $constants): void {
         $uniqueValues = [];
