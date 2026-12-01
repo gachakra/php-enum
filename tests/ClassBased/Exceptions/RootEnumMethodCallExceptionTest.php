@@ -10,8 +10,8 @@ namespace Tests\ClassBased\Exceptions;
 
 use Closure;
 
-use Notonza\PhpEnum\ClassBased\Enum;
-use Notonza\PhpEnum\ClassBased\Exceptions\RootEnumMethodCallException;
+use Notonza\PhpEnumEx\ClassBased\Enum;
+use Notonza\PhpEnumEx\ClassBased\Exceptions\RootEnumMethodCallException;
 use Generator;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;

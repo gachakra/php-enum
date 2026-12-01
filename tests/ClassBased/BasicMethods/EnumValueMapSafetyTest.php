@@ -4,9 +4,9 @@ declare(strict_types=1);
 
 namespace Tests\ClassBased\BasicMethods;
 
-use Notonza\PhpEnum\ClassBased\Enum;
-use Notonza\PhpEnum\ClassBased\Exceptions\EnumDomainException;
-use Notonza\PhpEnum\ClassBased\Exceptions\UnsupportedEnumValueTypeException;
+use Notonza\PhpEnumEx\ClassBased\Enum;
+use Notonza\PhpEnumEx\ClassBased\Exceptions\EnumDomainException;
+use Notonza\PhpEnumEx\ClassBased\Exceptions\UnsupportedEnumValueTypeException;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 

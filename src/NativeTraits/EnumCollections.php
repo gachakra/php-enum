@@ -2,11 +2,11 @@
 
 declare(strict_types=1);
 
-namespace Notonza\PhpEnum\NativeTraits;
+namespace Notonza\PhpEnumEx\NativeTraits;
 
 use BackedEnum;
 use Closure;
-use Notonza\PhpEnum\Internal\CaseFormatter;
+use Notonza\PhpEnumEx\Internal\CaseFormatter;
 use Generator;
 use UnitEnum;
 use ValueError;

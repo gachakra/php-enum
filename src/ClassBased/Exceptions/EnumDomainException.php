@@ -8,7 +8,7 @@
 declare(strict_types=1);
 
 
-namespace Notonza\PhpEnum\ClassBased\Exceptions;
+namespace Notonza\PhpEnumEx\ClassBased\Exceptions;
 
 
 use DomainException;

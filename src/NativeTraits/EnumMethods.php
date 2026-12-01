@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-namespace Notonza\PhpEnum\NativeTraits;
+namespace Notonza\PhpEnumEx\NativeTraits;
 
-use Notonza\PhpEnum\Internal\CaseFormatter;
+use Notonza\PhpEnumEx\Internal\CaseFormatter;
 use UnitEnum;
 
 /** @phpstan-require-implements UnitEnum */

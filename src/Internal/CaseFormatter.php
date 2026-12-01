@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Notonza\PhpEnum\Internal;
+namespace Notonza\PhpEnumEx\Internal;
 
 use BackedEnum;
 use UnitEnum;

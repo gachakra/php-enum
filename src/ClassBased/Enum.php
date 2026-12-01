@@ -8,15 +8,15 @@
 
 declare(strict_types=1);
 
-namespace Notonza\PhpEnum\ClassBased;
+namespace Notonza\PhpEnumEx\ClassBased;
 
 use BadMethodCallException;
 use Closure;
-use Notonza\PhpEnum\ClassBased\Exceptions\DuplicateEnumValueException;
-use Notonza\PhpEnum\ClassBased\Exceptions\EnumDomainException;
-use Notonza\PhpEnum\ClassBased\Exceptions\MultipleEnumValueTypeException;
-use Notonza\PhpEnum\ClassBased\Exceptions\RootEnumMethodCallException;
-use Notonza\PhpEnum\ClassBased\Exceptions\UnsupportedEnumValueTypeException;
+use Notonza\PhpEnumEx\ClassBased\Exceptions\DuplicateEnumValueException;
+use Notonza\PhpEnumEx\ClassBased\Exceptions\EnumDomainException;
+use Notonza\PhpEnumEx\ClassBased\Exceptions\MultipleEnumValueTypeException;
+use Notonza\PhpEnumEx\ClassBased\Exceptions\RootEnumMethodCallException;
+use Notonza\PhpEnumEx\ClassBased\Exceptions\UnsupportedEnumValueTypeException;
 use Generator;
 use JetBrains\PhpStorm\Pure;
 use ReflectionClass;
