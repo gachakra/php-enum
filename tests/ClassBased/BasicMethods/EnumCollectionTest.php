@@ -106,8 +106,8 @@ class EnumCollectionTest extends TestCase {
 
 final class CollectionEnumFixture extends Enum {
 
-    private const int THIRD = 3;
-    private const int FIRST = 1;
+    private const int THIRD  = 3;
+    private const int FIRST  = 1;
     private const int SECOND = 2;
 }
 

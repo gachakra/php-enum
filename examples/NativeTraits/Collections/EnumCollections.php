@@ -24,7 +24,7 @@ enum OrderStatus: string {
     use EnumMethods;
 
     case Pending = 'pending';
-    case Paid = 'paid';
+    case Paid    = 'paid';
     case Shipped = 'shipped';
 }
 

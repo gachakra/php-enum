@@ -33,15 +33,15 @@ class EnumInheritanceTest extends TestCase {
 
 abstract class BaseEnumFixture extends Enum {
 
-    protected const string OVERRIDABLE = 'base';
-    protected const string SHARED = 'shared';
+    protected const string OVERRIDABLE   = 'base';
+    protected const string SHARED        = 'shared';
     private const string PRIVATE_TO_BASE = 'private';
 }
 
 final class CustomEnumFixture extends BaseEnumFixture {
 
     protected const string OVERRIDABLE = 'custom';
-    private const string ADDED = 'added';
+    private const string ADDED         = 'added';
 }
 
 final class DefaultEnumFixture extends BaseEnumFixture {

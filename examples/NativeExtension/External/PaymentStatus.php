@@ -6,10 +6,10 @@ namespace Examples\NativeExtension\External\Vendor {
 
     // Simulated third-party SDK: application code cannot modify this enum.
     enum PaymentStatus: string {
-        case Succeeded = 'succeeded';
+        case Succeeded  = 'succeeded';
         case Processing = 'processing';
-        case Failed = 'failed';
-        case Refunded = 'refunded';
+        case Failed     = 'failed';
+        case Refunded   = 'refunded';
     }
 }
 

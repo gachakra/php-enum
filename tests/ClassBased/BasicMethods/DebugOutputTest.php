@@ -31,7 +31,7 @@ final class DebugBooleanEnumFixture extends Enum {
 
 final class DebugTextEnumFixture extends Enum {
 
-    private const string TEXT = '0';
+    private const string TEXT  = '0';
     private const string EMPTY = '';
     private const NONE = null;
 }

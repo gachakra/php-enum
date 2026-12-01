@@ -18,7 +18,7 @@ enum PureStatus {
 
 enum BackedStatus: string {
     case Pending = 'pending';
-    case Paid = 'paid';
+    case Paid    = 'paid';
 }
 
 enum OtherStatus: string {

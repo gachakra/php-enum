@@ -56,7 +56,7 @@ abstract class Enum {
     /**
      * @var array<class-string, array<string, static>>
      */
-    private static array $elements = [];
+    private static array $elements  = [];
     /**
      * @var array<class-string, array<string, bool|float|int|string|null>>
      */
@@ -64,20 +64,20 @@ abstract class Enum {
     /**
      * @var array<class-string, list<string>>
      */
-    private static array $names = [];
+    private static array $names     = [];
     /**
      * @var array<class-string, list<bool|float|int|string|null>>
      */
-    private static array $values = [];
+    private static array $values    = [];
     /**
      * @var array<class-string, array<string, string>>
      */
-    private static array $strings = [];
+    private static array $strings   = [];
 
     /**
      * @var string
      */
-    private string $name;
+    private string                     $name;
     /**
      * @var bool|float|int|string|null
      */

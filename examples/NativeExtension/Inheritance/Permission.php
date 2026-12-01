@@ -7,14 +7,14 @@ require_once __DIR__ . '/../../../vendor/autoload.php';
 use Notonza\PhpEnum\NativeExtension\BackedEnumExtension;
 
 enum ArticlePermission: int {
-    case Read = 1;
-    case Write = 2;
+    case Read   = 1;
+    case Write  = 2;
     case Manage = 3;
 }
 
 enum UserPermission: int {
-    case View = 1;
-    case Edit = 2;
+    case View  = 1;
+    case Edit  = 2;
     case Admin = 3;
 }
 
