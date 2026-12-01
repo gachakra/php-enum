@@ -61,7 +61,7 @@ EuropeAirmailRate::from($weight)->postage(); // 110
 
 The original enum remains unchanged. New strategies can be added without modifying its definition or existing strategies.
 
-See the [complete strategy example](examples/NativeExtension/Strategies/AirmailPostage.php). Imports and generic PHPDoc are omitted here for brevity, and the rates are illustrative.
+See the [complete strategy example](https://github.com/gachakra/php-enum/blob/5c8770558271eeedddcf88817889d12b3d5322e7/examples/NativeExtension/Strategies/AirmailPostage.php). Imports and generic PHPDoc are omitted here for brevity, and the rates are illustrative.
 
 Native enums you control can also gain common operations directly through [traits](#native-enum-traits), without a wrapper:
 
@@ -185,7 +185,7 @@ $en->label(); // Paid
 $ja->is($en); // true: both wrap the same native case
 ```
 
-See [Presentation / OrderStatus](examples/NativeExtension/Presentation/OrderStatus.php).
+See [Presentation / OrderStatus](https://github.com/gachakra/php-enum/blob/5c8770558271eeedddcf88817889d12b3d5322e7/examples/NativeExtension/Presentation/OrderStatus.php).
 
 #### 2. Extend an enum from a third-party library
 
@@ -215,7 +215,7 @@ $policy->requiresNotification(); // true
 $policy->unwrap() === PaymentStatus::Failed; // true
 ```
 
-The example simulates a vendor SDK; replace the imported enum with the actual vendor type in an application. See [External / PaymentStatus](examples/NativeExtension/External/PaymentStatus.php).
+The example simulates a vendor SDK; replace the imported enum with the actual vendor type in an application. See [External / PaymentStatus](https://github.com/gachakra/php-enum/blob/5c8770558271eeedddcf88817889d12b3d5322e7/examples/NativeExtension/External/PaymentStatus.php).
 
 #### 3. Share and specialize behavior through inheritance
 
@@ -245,7 +245,7 @@ ArticleAccess::from(ArticlePermission::Write)->canPublish(); // false
 UserAccess::from(UserPermission::Admin)->canDeleteUser(); // true
 ```
 
-See [Inheritance / Permission](examples/NativeExtension/Inheritance/Permission.php).
+See [Inheritance / Permission](https://github.com/gachakra/php-enum/blob/5c8770558271eeedddcf88817889d12b3d5322e7/examples/NativeExtension/Inheritance/Permission.php).
 
 #### 4. Strategy: vary behavior without changing the enum
 
@@ -294,7 +294,7 @@ EuropeAirmailRate::from($weight)->postage(); // 110
 AfricaAirmailRate::from($weight)->postage(); // 130
 ```
 
-The rates are illustrative, not current postal rates. See [Strategies / AirmailPostage](examples/NativeExtension/Strategies/AirmailPostage.php).
+The rates are illustrative, not current postal rates. See [Strategies / AirmailPostage](https://github.com/gachakra/php-enum/blob/5c8770558271eeedddcf88817889d12b3d5322e7/examples/NativeExtension/Strategies/AirmailPostage.php).
 
 #### 5. Backed enum extensions
 
@@ -330,7 +330,7 @@ $currency->value(); // 'JPY'
 $currency->symbol(); // '¥'
 ```
 
-See [Backed / Currency](examples/NativeExtension/Backed/Currency.php).
+See [Backed / Currency](https://github.com/gachakra/php-enum/blob/5c8770558271eeedddcf88817889d12b3d5322e7/examples/NativeExtension/Backed/Currency.php).
 
 For a simple method that naturally belongs to an enum you control, prefer an ordinary native enum method. A stateless helper or service may also be simpler than a wrapper when object state, inheritance, and instance-style APIs are not needed.
 
@@ -394,11 +394,11 @@ ShipmentStatus::joinValues();                    // ',0,1,2'
 ShipmentStatus::joinValues(';', skipEmpty: true); // '0;1;2'
 ```
 
-`JoinsEnumValues` is an example of an application-defined trait, not a library API. It builds on `values()` and optionally excludes empty strings while preserving valid values such as `'0'`. See [UseTrait / JoinsEnumValues](examples/NativeTraits/UseTrait/JoinsEnumValues.php).
+`JoinsEnumValues` is an example of an application-defined trait, not a library API. It builds on `values()` and optionally excludes empty strings while preserving valid values such as `'0'`. See [UseTrait / JoinsEnumValues](https://github.com/gachakra/php-enum/blob/5c8770558271eeedddcf88817889d12b3d5322e7/examples/NativeTraits/UseTrait/JoinsEnumValues.php).
 
 ### Running the native enum examples
 
-Run each script independently after `composer install` (assertions enabled):
+The examples are available in the linked source revision, not in the Composer dist archive. To run them, use a Git checkout of the corresponding version and run `composer install` first. Run each script independently with assertions enabled:
 
 ```bash
 php -d zend.assertions=1 examples/NativeExtension/Presentation/OrderStatus.php
@@ -412,12 +412,16 @@ php -d zend.assertions=1 examples/NativeTraits/UseTrait/JoinsEnumValues.php
 
 ## Running examples in Docker
 
+From a Git checkout (not the installed Composer package):
+
 ```bash
-docker compose up -d --build
+docker compose up -d --build --remove-orphans
 docker compose logs -f php
 ```
 
-Wait until the PHP service logs show `Composer installation complete`. On the first run, dependencies may still be installing after the container starts. Press Ctrl+C to stop following the logs (the containers remain running), then enter the PHP container and run the example:
+Docker is a CLI-only development environment; no HTTP service or host port is published. The `--remove-orphans` option also removes the obsolete Nginx service if you used an older checkout.
+
+Wait until the PHP service logs show `Composer installation complete`. On the first run, dependencies may still be installing after the container starts. Press Ctrl+C to stop following the logs (the PHP container remains running), then enter the PHP container and run the example:
 
 ```bash
 docker compose exec php bash

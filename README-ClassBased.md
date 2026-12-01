@@ -64,7 +64,7 @@ The sections above preserve the original README as it appeared before the PHP 8.
 
 ### Requirements and quick start
 
-The library requires PHP `^8.4`. Development and testing require PHP 8.4.1 or later within that range because of the PHPUnit version in `composer.lock`.
+The library requires PHP `^8.4`. Development and testing require PHP 8.4.1 or later within that range because of the PHPUnit version in `composer.lock`. The following development and example commands are for a Git checkout of the corresponding version; examples and Docker files are intentionally excluded from Composer dist archives.
 
 ```bash
 composer install
@@ -72,11 +72,13 @@ vendor/bin/phpunit
 ```
 
 ```bash
-docker compose up -d --build
+docker compose up -d --build --remove-orphans
 docker compose logs -f php
 ```
 
-Wait until the PHP service logs show `Composer installation complete`. On the first run, dependencies may still be installing after the container starts. Press Ctrl+C to stop following the logs (the containers remain running), then enter the PHP container and run the example:
+Docker is a CLI-only development environment; no HTTP service or host port is published. The `--remove-orphans` option also removes the obsolete Nginx service if you used an older checkout.
+
+Wait until the PHP service logs show `Composer installation complete`. On the first run, dependencies may still be installing after the container starts. Press Ctrl+C to stop following the logs (the PHP container remains running), then enter the PHP container and run the example:
 
 ```bash
 docker compose exec php bash
@@ -87,7 +89,7 @@ The original `equals()` method remains available; `is()` is an alias. The update
 
 ### When to use class-based enums
 
-The original class-based implementation remains supported. For new code, prefer native enums unless the set of constants itself needs to be inherited or changed, or an existing integration requires the original API. For example, seasonal subclasses can add or override room-price constants (see [Inheritance / HotelPriceTable](examples/ClassBased/Inheritance/HotelPriceTable.php)). For a fixed set of rooms with different pricing behavior, native enums with separate strategies may be a better fit.
+The original class-based implementation remains supported. For new code, prefer native enums unless the set of constants itself needs to be inherited or changed, or an existing integration requires the original API. For example, seasonal subclasses can add or override room-price constants (see [Inheritance / HotelPriceTable](https://github.com/gachakra/php-enum/blob/5c8770558271eeedddcf88817889d12b3d5322e7/examples/ClassBased/Inheritance/HotelPriceTable.php)). For a fixed set of rooms with different pricing behavior, native enums with separate strategies may be a better fit.
 
 ### Class Definition
 #### Using a Protected Constructor
@@ -160,7 +162,7 @@ PHP resolves method names case-insensitively. If `ExampleEnum` defines a `FILTER
 
 ### Dispatching on enum objects
 
-`switch` compares enum objects with `==`, the same comparison as `Enum::is()`. Separate instances of the same class with equal properties can match. Both functions below use `AirmailWeightType` from the [AirMail example](examples/ClassBased/Strategies/AirmailPostage.php).
+`switch` compares enum objects with `==`, the same comparison as `Enum::is()`. Separate instances of the same class with equal properties can match. Both functions below use `AirmailWeightType` from the [AirMail example](https://github.com/gachakra/php-enum/blob/5c8770558271eeedddcf88817889d12b3d5322e7/examples/ClassBased/Strategies/AirmailPostage.php).
 
 ```php
 function asiaRateWithSwitch(AirmailWeightType $weight): int {
@@ -241,7 +243,7 @@ ShipmentStatus::joinValues(';', skipEmpty: true); // '0;1;2'
 
 Unlike native backed enums, class-based enums also support boolean, float, and null values. This example converts scalar values and null to strings using PHP's normal string conversion rules; `skipEmpty` excludes only the original empty string, not other falsy values such as `0` or `'0'`. The output format is application-specific, not a reversible encoding.
 
-See [UseTrait / JoinsEnumValues](examples/ClassBased/UseTrait/JoinsEnumValues.php) and the [native enum counterpart](examples/NativeTraits/UseTrait/JoinsEnumValues.php). Both are example traits, not library APIs.
+See [UseTrait / JoinsEnumValues](https://github.com/gachakra/php-enum/blob/5c8770558271eeedddcf88817889d12b3d5322e7/examples/ClassBased/UseTrait/JoinsEnumValues.php) and the [native enum counterpart](https://github.com/gachakra/php-enum/blob/5c8770558271eeedddcf88817889d12b3d5322e7/examples/NativeTraits/UseTrait/JoinsEnumValues.php). Both are example traits, not library APIs.
 
 ### Share an empty case through inheritance
 
@@ -253,13 +255,13 @@ ContactChannel::fromNullableString('email')->isNotEmpty(); // true
 DeliveryWindow::fromNullableString('0')->isNotEmpty(); // true
 ```
 
-The base declares `EMPTY` as a final protected string constant so it is inherited and cannot be redefined. Its nullable factory uses late static binding to return the concrete subclass. Unknown non-empty values still fail the normal strict lookup; they are not silently replaced by the empty case. Use this pattern only for string-valued enums where the application explicitly treats null and an empty string as equivalent.
+The base declares `EMPTY` as a final protected string constant so it is inherited and cannot be redefined. Its nullable factory accepts `mixed` so that it can reject non-string, non-null inputs with `TypeError` before PHP can coerce them, even when the caller uses weak typing. It normalizes null to the empty string and uses late static binding to return the concrete subclass. Unknown non-empty strings still fail the normal strict lookup; they are not silently replaced by the empty case. Use this pattern only for string-valued enums where the application explicitly treats null and an empty string as equivalent.
 
-See [Inheritance / StringEnumWithEmptyValue](examples/ClassBased/Inheritance/StringEnumWithEmptyValue.php). This is an application-specific example, not a library API.
+See [Inheritance / StringEnumWithEmptyValue](https://github.com/gachakra/php-enum/blob/5c8770558271eeedddcf88817889d12b3d5322e7/examples/ClassBased/Inheritance/StringEnumWithEmptyValue.php). This is an application-specific example, not a library API.
 
 ### Class-based enum examples
 
-The original class-based enum examples are grouped under `examples/ClassBased/`:
+In a Git checkout, the class-based enum examples are grouped under `examples/ClassBased/`. The sample links above point to the corresponding source revision and remain usable when reading the README from an installed dist archive:
 
 ```bash
 php -d zend.assertions=1 examples/ClassBased/Attributes/Continent.php
