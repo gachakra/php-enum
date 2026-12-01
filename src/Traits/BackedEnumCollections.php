@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Gachakra\PhpEnum\Traits;
 
 use BackedEnum;
+use LogicException;
 use TypeError;
 use ValueError;
 
@@ -13,12 +14,26 @@ trait BackedEnumCollections {
 
     use EnumCollections;
 
-    /** @return list<int|string> */
+    /**
+     * @return list<static>
+     * @throws LogicException If this trait is used by a non-backed enum.
+     */
+    private static function backedCases(): array {
+        if (!is_a(static::class, BackedEnum::class, true)) {
+            throw new LogicException('BackedEnumCollections requires a backed enum: ' . static::class);
+        }
+
+        return static::cases();
+    }
+
+    /** @return list<value-of<static>> */
     public static function values(): array {
-        return array_map(
-            static fn (BackedEnum $case): int|string => $case->value,
-            static::cases(),
-        );
+        $values = [];
+        foreach (self::backedCases() as $case) {
+            $values[] = $case->value;
+        }
+
+        return $values;
     }
 
     public static function hasValue(mixed $value): bool {
@@ -32,11 +47,12 @@ trait BackedEnumCollections {
      * @throws ValueError If no case has the exact backing value.
      */
     public static function fromValue(mixed $value): static {
+        $cases = self::backedCases();
         if (!is_int($value) && !is_string($value)) {
             throw new TypeError('Enum backing value must be int or string, but ' . get_debug_type($value) . ' given');
         }
 
-        foreach (static::cases() as $case) {
+        foreach ($cases as $case) {
             if ($case->value === $value) {
                 return $case;
             }
@@ -52,7 +68,7 @@ trait BackedEnumCollections {
      */
     public static function valueToElement(): array {
         $elements = [];
-        foreach (static::cases() as $case) {
+        foreach (self::backedCases() as $case) {
             $elements[$case->value] = $case;
         }
 

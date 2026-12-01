@@ -68,7 +68,9 @@ trait EnumCollections {
 
     /** @return Generator<string, static> */
     public static function iterate(): Generator {
-        yield from static::elements();
+        foreach (static::cases() as $case) {
+            yield $case->name => $case;
+        }
     }
 
     /**

@@ -18,7 +18,11 @@ Create a shared strategy and specialize its behavior through inheritance:
 ```php
 abstract readonly class AirmailRateStrategy extends EnumExtension {
 
-    public static function from(AirmailWeight $weight): static {
+    final protected function __construct(AirmailWeight $weight) {
+        parent::__construct($weight);
+    }
+
+    final public static function from(AirmailWeight $weight): static {
         return new static($weight);
     }
 
@@ -225,7 +229,7 @@ See [Inheritance / Permission](examples/NativeExtension/Inheritance/Permission.p
 
 #### 4. Strategy: vary behavior without changing the enum
 
-Use a single native enum for weight categories and choose a strategy according to the destination. Each strategy receives the same type of enum case but supplies a different implementation.
+Use a single native enum for weight categories and choose a strategy according to the destination. Each strategy receives the same type of enum case but supplies a different implementation. This example fixes the strategy constructor so the inherited factory can safely instantiate every subclass. If strategies require different constructor arguments, define factories in their concrete classes instead.
 
 ```php
 use Gachakra\PhpEnum\EnumExtension;
@@ -237,6 +241,10 @@ enum AirmailWeight: int {
 
 /** @extends EnumExtension<AirmailWeight> */
 abstract readonly class AirmailRateStrategy extends EnumExtension {
+
+    final protected function __construct(AirmailWeight $weight) {
+        parent::__construct($weight);
+    }
 
     final public static function from(AirmailWeight $weight): static {
         return new static($weight);
@@ -310,7 +318,7 @@ For a simple method that naturally belongs to an enum you control, prefer an ord
 
 - Extensions wrap a native case; they are not themselves `UnitEnum` or `BackedEnum`.
 - Concrete extensions should accept the specific enum type in a constructor or factory, and declare the generic type with `@extends EnumExtension<YourEnum>`.
-- A subclass overriding the constructor must call `parent::__construct()` with the wrapped case. Readonly subclasses may add their own initialized readonly state.
+- A subclass overriding the constructor must call `parent::__construct()` with the wrapped case. Readonly subclasses may add their own initialized readonly state. If the parent constructor is omitted, case access throws `LogicException`. Readonly does not enforce deep immutability of additional objects.
 - `unwrap()` returns the original case. `is()` and `isNot()` compare native case identity, even across different extension classes; additional wrapper state is ignored. Wrapper object identity is not guaranteed.
 - `canonicalName()` uses the native enum class and case name. `debugOutput()` adds the exported backing value for backed cases; pure cases show only the canonical name.
 - Use `BackedEnumExtension` for int/string backed enums. It provides `value()` and string conversion, and its constructor accepts only `BackedEnum`.
@@ -340,7 +348,7 @@ Status::Paid->debugOutput(); // Status::Paid => 'paid'
 ```
 
 - `EnumCollections` works with pure and backed enums: `elements()`, `names()`, `count()`, `has()`, `of()`, `filter()`, `iterate()`, `iterateExcept()`, `random()`, `listDebugOutput()`.
-- `BackedEnumCollections` includes `EnumCollections` and adds `values()`, `hasValue()`, strict `fromValue()`, and `valueToElement()`. Use it only on backed enums. Native `from()` / `tryFrom()` are unchanged.
+- `BackedEnumCollections` includes `EnumCollections` and adds `values()`, `hasValue()`, strict `fromValue()`, and `valueToElement()`. Use it only on backed enums. Its backed-specific operations throw `LogicException` if applied to a non-backed enum. Native `from()` / `tryFrom()` are unchanged.
 - `EnumMethods` adds `is()`, `isNot()`, `canonicalName()`, and `debugOutput()` to pure or backed enums. All traits are stateless.
 - Collections preserve declaration order. `elements()`, `filter()`, and the iterators preserve case-name keys. A closure receives the case; an array selects by native case identity or strictly equal backing value (backed enums only). Unsupported array entries do not match.
 - `of()` and strict `fromValue()` throw `ValueError` for unknown names or values; `fromValue()` throws `TypeError` for inputs other than int/string, including Stringable objects, even from weakly typed callers. `random()` throws `ValueError` for an empty enum.

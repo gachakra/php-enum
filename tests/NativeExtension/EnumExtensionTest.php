@@ -6,6 +6,8 @@ namespace Tests\NativeExtension;
 
 use Gachakra\PhpEnum\BackedEnumExtension;
 use Gachakra\PhpEnum\EnumExtension;
+use LogicException;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use TypeError;
 
@@ -85,6 +87,51 @@ final class EnumExtensionTest extends TestCase {
                 parent::__construct($case);
             }
         };
+    }
+
+    #[DataProvider('caseAccessOperations')]
+    public function testMissingParentConstructorFailsClearly(string $method, array $arguments): void {
+        $broken = new readonly class extends EnumExtension {
+            public function __construct() {
+            }
+        };
+
+        $this->expectException(LogicException::class);
+        $this->expectExceptionMessage('must call parent::__construct()');
+
+        $broken->$method(...$arguments);
+    }
+
+    public static function caseAccessOperations(): iterable {
+        yield ['unwrap', []];
+        yield ['name', []];
+        yield ['is', [PureStatus::Paid]];
+        yield ['isNot', [PureStatus::Paid]];
+        yield ['canonicalName', []];
+        yield ['debugOutput', []];
+    }
+
+    public function testComparisonRejectsUninitializedOtherExtension(): void {
+        $broken = new readonly class extends EnumExtension {
+            public function __construct() {
+            }
+        };
+
+        $this->expectException(LogicException::class);
+
+        StatusPolicy::from(PureStatus::Paid)->is($broken);
+    }
+
+    public function testMissingBackedParentConstructorFailsClearly(): void {
+        $broken = new readonly class extends BackedEnumExtension {
+            public function __construct() {
+            }
+        };
+
+        $this->expectException(LogicException::class);
+        $this->expectExceptionMessage('must call parent::__construct()');
+
+        $broken->value();
     }
 
     public function testIntegerBackingValue(): void {

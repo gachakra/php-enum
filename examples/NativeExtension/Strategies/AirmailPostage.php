@@ -14,6 +14,10 @@ enum AirmailWeight: int {
 /** @extends EnumExtension<AirmailWeight> */
 abstract readonly class AirmailRateStrategy extends EnumExtension {
 
+    final protected function __construct(AirmailWeight $weight) {
+        parent::__construct($weight);
+    }
+
     final public static function from(AirmailWeight $weight): static {
         return new static($weight);
     }

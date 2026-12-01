@@ -2,8 +2,11 @@
 
 declare(strict_types=1);
 
+namespace Examples\NativeExtension\Presentation;
+
 require_once __DIR__ . '/../../../vendor/autoload.php';
 
+use DomainException;
 use Gachakra\PhpEnum\EnumExtension;
 
 enum OrderStatus {

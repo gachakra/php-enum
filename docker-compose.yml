@@ -10,10 +10,7 @@ services:
     volumes:
       - .:/var/www/php-enum
     working_dir: /var/www/php-enum
-    command: >
-      bash -c
-        "composer install --optimize-autoloader \
-        && tail -f /dev/null"
+    command: ["bash", "-c", "composer install --optimize-autoloader && exec tail -f /dev/null"]
     networks:
       - php-enum
 

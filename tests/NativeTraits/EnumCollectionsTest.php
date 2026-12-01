@@ -7,6 +7,7 @@ namespace Tests\NativeTraits;
 use Gachakra\PhpEnum\Traits\BackedEnumCollections;
 use Gachakra\PhpEnum\Traits\EnumCollections;
 use Gachakra\PhpEnum\Traits\EnumMethods;
+use LogicException;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use TypeError;
@@ -40,6 +41,21 @@ enum StringStatus: string {
 
 enum EmptyEnum {
     use EnumCollections;
+}
+
+enum EmptyBackedEnum: int {
+    use BackedEnumCollections;
+}
+
+// Deliberate runtime misuse to verify the defensive contract.
+enum MisappliedBackedTrait {
+    use BackedEnumCollections;
+
+    case A;
+}
+
+enum EmptyMisappliedBackedTrait {
+    use BackedEnumCollections;
 }
 
 final class EnumCollectionsTest extends TestCase {
@@ -79,6 +95,8 @@ final class EnumCollectionsTest extends TestCase {
         });
 
         $this->assertSame(0, $calls);
+        $this->assertSame(PureStatus::Pending, $iterated->current());
+        $this->assertSame(1, $calls);
         $this->assertSame([
             'Pending' => PureStatus::Pending,
             'Shipped' => PureStatus::Shipped,
@@ -168,6 +186,40 @@ final class EnumCollectionsTest extends TestCase {
             StringStatus::class . "::Empty / ''",
         ], StringStatus::listDebugOutput(' / '));
         $this->assertSame(NumericStatus::class . '::Zero => 0', NumericStatus::Zero->debugOutput());
+    }
+
+    public function testUnknownIntegerBackingValue(): void {
+        $this->assertFalse(NumericStatus::hasValue(123));
+        $this->expectException(ValueError::class);
+
+        NumericStatus::fromValue(123);
+    }
+
+    public function testEmptyBackedEnumCollections(): void {
+        $this->assertSame([], EmptyBackedEnum::values());
+        $this->assertSame([], EmptyBackedEnum::valueToElement());
+        $this->assertFalse(EmptyBackedEnum::hasValue(0));
+        $this->expectException(ValueError::class);
+
+        EmptyBackedEnum::fromValue(0);
+    }
+
+    #[DataProvider('backedOperations')]
+    public function testBackedTraitRejectsPureEnums(string $enum, string $method, array $arguments): void {
+        $this->expectException(LogicException::class);
+        $this->expectExceptionMessage('BackedEnumCollections requires a backed enum');
+
+        $enum::$method(...$arguments);
+    }
+
+    public static function backedOperations(): iterable {
+        foreach ([MisappliedBackedTrait::class, EmptyMisappliedBackedTrait::class] as $enum) {
+            yield [$enum, 'values', []];
+            yield [$enum, 'hasValue', [0]];
+            yield [$enum, 'fromValue', ['']];
+            yield [$enum, 'fromValue', [false]];
+            yield [$enum, 'valueToElement', []];
+        }
     }
 
     public function testEmptyEnumCollections(): void {

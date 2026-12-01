@@ -77,14 +77,16 @@ docker compose exec php bash
 php -d zend.assertions=1 examples/ClassBased/BasicMethods/Continent.php
 ```
 
-The original `equals()` method remains available; `is()` is an alias. The updated examples use `is()`.
+The original `equals()` method remains available; `is()` is an alias. The updated README snippets below use `is()`; existing example scripts may still use `equals()`.
 
 ### When to use class-based enums
 
 The original class-based implementation remains supported. For new code, prefer native enums unless the set of constants itself needs to be inherited or changed, or an existing integration requires the original API. For example, seasonal subclasses can add or override room-price constants (see [Inheritance / HotelPriceTable](examples/ClassBased/Inheritance/HotelPriceTable.php)). For a fixed set of rooms with different pricing behavior, native enums with separate strategies may be a better fit.
 
 ### Class Definition
-#### Using a Private or Protected Constructor
+#### Using a Protected Constructor
+
+Inherit the protected constructor or define an accessible protected/public constructor. A private constructor declared in a subclass is not accessible to the base class's factories.
 ```php
 use Gachakra\PhpEnum\Enum;
 

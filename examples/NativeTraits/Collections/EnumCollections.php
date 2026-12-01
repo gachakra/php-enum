@@ -2,6 +2,8 @@
 
 declare(strict_types=1);
 
+namespace Examples\NativeTraits\Collections;
+
 require_once __DIR__ . '/../../../vendor/autoload.php';
 
 use Gachakra\PhpEnum\Traits\BackedEnumCollections;
@@ -30,7 +32,7 @@ assert(DayOfWeek::names() === ['Monday', 'Tuesday', 'Wednesday']);
 assert(DayOfWeek::of('Monday')->is(DayOfWeek::Monday));
 assert(DayOfWeek::count() === 3);
 assert(DayOfWeek::filter([DayOfWeek::Tuesday]) === ['Tuesday' => DayOfWeek::Tuesday]);
-assert(DayOfWeek::Monday->debugOutput() === 'DayOfWeek::Monday');
+assert(DayOfWeek::Monday->debugOutput() === DayOfWeek::class . '::Monday');
 
 assert(OrderStatus::values() === ['pending', 'paid', 'shipped']);
 assert(OrderStatus::fromValue('paid') === OrderStatus::Paid);
@@ -45,4 +47,4 @@ assert(iterator_to_array(OrderStatus::iterateExcept(
     'Pending' => OrderStatus::Pending,
     'Paid' => OrderStatus::Paid,
 ]);
-assert(OrderStatus::Paid->debugOutput() === "OrderStatus::Paid => 'paid'");
+assert(OrderStatus::Paid->debugOutput() === OrderStatus::class . "::Paid => 'paid'");
