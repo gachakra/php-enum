@@ -6,7 +6,7 @@ namespace Examples\NativeExtension\Backed;
 
 require_once __DIR__ . '/../../../vendor/autoload.php';
 
-use Notonza\PhpEnum\NativeExtension\BackedEnumExtension;
+use Notonza\PhpEnumEx\NativeExtension\BackedEnumExtension;
 
 enum Currency: string {
     case JPY = 'JPY';

@@ -7,7 +7,7 @@ namespace Examples\NativeExtension\Presentation;
 require_once __DIR__ . '/../../../vendor/autoload.php';
 
 use DomainException;
-use Notonza\PhpEnum\NativeExtension\EnumExtension;
+use Notonza\PhpEnumEx\NativeExtension\EnumExtension;
 
 enum OrderStatus {
     case Pending;

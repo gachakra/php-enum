@@ -6,8 +6,8 @@ declare(strict_types=0);
 namespace Tests\ClassBased\BasicMethods;
 
 use BadMethodCallException;
-use Notonza\PhpEnum\ClassBased\Enum;
-use Notonza\PhpEnum\ClassBased\Exceptions\EnumDomainException;
+use Notonza\PhpEnumEx\ClassBased\Enum;
+use Notonza\PhpEnumEx\ClassBased\Exceptions\EnumDomainException;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Stringable;

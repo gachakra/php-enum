@@ -6,9 +6,9 @@ namespace Examples\NativeTraits\Collections;
 
 require_once __DIR__ . '/../../../vendor/autoload.php';
 
-use Notonza\PhpEnum\NativeTraits\BackedEnumCollections;
-use Notonza\PhpEnum\NativeTraits\EnumCollections;
-use Notonza\PhpEnum\NativeTraits\EnumMethods;
+use Notonza\PhpEnumEx\NativeTraits\BackedEnumCollections;
+use Notonza\PhpEnumEx\NativeTraits\EnumCollections;
+use Notonza\PhpEnumEx\NativeTraits\EnumMethods;
 
 enum DayOfWeek {
     use EnumCollections;

@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Examples\NativeTraits\UseTrait;
 
-use Notonza\PhpEnum\NativeTraits\BackedEnumCollections;
+use Notonza\PhpEnumEx\NativeTraits\BackedEnumCollections;
 
 require_once __DIR__ . '/../../../vendor/autoload.php';
 

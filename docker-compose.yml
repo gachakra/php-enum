@@ -1,17 +1,17 @@
 services:
   php:
-    container_name: php-enum_php
+    container_name: php-enumex_php
     build:
       context: ./docker/php
       args:
         TIMEZONE: Asia/Tokyo
     volumes:
-      - .:/var/www/php-enum
-    working_dir: /var/www/php-enum
+      - .:/var/www/php-enumex
+    working_dir: /var/www/php-enumex
     command: ["bash", "-c", "composer install --optimize-autoloader && echo 'Composer installation complete' && exec tail -f /dev/null"]
     networks:
-      - php-enum
+      - php-enumex
 
 networks:
-  php-enum:
-    name: php-enum
+  php-enumex:
+    name: php-enumex

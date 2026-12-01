@@ -10,7 +10,7 @@ declare(strict_types=1);
 
 namespace Tests\ClassBased\BasicMethods;
 
-use Notonza\PhpEnum\ClassBased\Enum;
+use Notonza\PhpEnumEx\ClassBased\Enum;
 use PHPUnit\Framework\Attributes\CoversMethod;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;

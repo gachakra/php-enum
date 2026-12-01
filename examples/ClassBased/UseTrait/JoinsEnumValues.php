@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Examples\ClassBased\UseTrait;
 
-use Notonza\PhpEnum\ClassBased\Enum;
+use Notonza\PhpEnumEx\ClassBased\Enum;
 
 require_once __DIR__ . '/../../../vendor/autoload.php';
 

@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Notonza\PhpEnum\NativeTraits;
+namespace Notonza\PhpEnumEx\NativeTraits;
 
 use BackedEnum;
 use LogicException;

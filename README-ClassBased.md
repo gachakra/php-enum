@@ -89,14 +89,14 @@ The original `equals()` method remains available; `is()` is an alias. The update
 
 ### When to use class-based enums
 
-The original class-based implementation remains supported. For new code, prefer native enums unless the set of constants itself needs to be inherited or changed, or an existing integration requires the original API. For example, seasonal subclasses can add or override room-price constants (see [Inheritance / HotelPriceTable](https://github.com/gachakra/php-enum/blob/32d4fd6c9c95f5d9c52cccc59c5ab9d9f8dcc9c6/examples/ClassBased/Inheritance/HotelPriceTable.php)). For a fixed set of rooms with different pricing behavior, native enums with separate strategies may be a better fit.
+The original class-based implementation remains supported. For new code, prefer native enums unless the set of constants itself needs to be inherited or changed, or an existing integration requires the original API. For example, seasonal subclasses can add or override room-price constants (see [Inheritance / HotelPriceTable](https://github.com/gachakra/php-enum/blob/25f0bf2d4f8ab304a3d2509010e362484425e34c/examples/ClassBased/Inheritance/HotelPriceTable.php)). For a fixed set of rooms with different pricing behavior, native enums with separate strategies may be a better fit.
 
 ### Class Definition
 #### Using a Protected Constructor
 
 Inherit the protected constructor or define an accessible protected/public constructor. A private constructor declared in a subclass is not accessible to the base class's factories.
 ```php
-use Notonza\PhpEnum\ClassBased\Enum;
+use Notonza\PhpEnumEx\ClassBased\Enum;
 
 /**
  * @method static self ELEMENT1()
@@ -162,7 +162,7 @@ PHP resolves method names case-insensitively. If `ExampleEnum` defines a `FILTER
 
 ### Dispatching on enum objects
 
-`switch` compares enum objects with `==`, the same comparison as `Enum::is()`. Separate instances of the same class with equal properties can match. Both functions below use `AirmailWeightType` from the [AirMail example](https://github.com/gachakra/php-enum/blob/32d4fd6c9c95f5d9c52cccc59c5ab9d9f8dcc9c6/examples/ClassBased/Strategies/AirmailPostage.php).
+`switch` compares enum objects with `==`, the same comparison as `Enum::is()`. Separate instances of the same class with equal properties can match. Both functions below use `AirmailWeightType` from the [AirMail example](https://github.com/gachakra/php-enum/blob/25f0bf2d4f8ab304a3d2509010e362484425e34c/examples/ClassBased/Strategies/AirmailPostage.php).
 
 ```php
 use Examples\ClassBased\Strategies\AirmailWeightType;
@@ -198,7 +198,7 @@ function asiaRateWithMatch(AirmailWeightType $weight): int {
 An `Enum` subclass can wrap a native backed enum for callers that already use `Status::OPEN()` or `Status::elements()`. Define the backing values in the native enum and reference them in the class constants. The wrapper can keep the case names expected by existing callers and provide conversions in both directions.
 
 ```php
-use Notonza\PhpEnum\ClassBased\Enum;
+use Notonza\PhpEnumEx\ClassBased\Enum;
 
 enum NativeStatus: string {
     case Open = 'open';
@@ -247,7 +247,7 @@ ShipmentStatus::joinValues(';', skipEmpty: true); // '0;1;2'
 
 Unlike native backed enums, class-based enums also support boolean, float, and null values. This example converts scalar values and null to strings using PHP's normal string conversion rules; `skipEmpty` excludes only the original empty string, not other falsy values such as `0` or `'0'`. The output format is application-specific, not a reversible encoding.
 
-See [UseTrait / JoinsEnumValues](https://github.com/gachakra/php-enum/blob/32d4fd6c9c95f5d9c52cccc59c5ab9d9f8dcc9c6/examples/ClassBased/UseTrait/JoinsEnumValues.php) and the [native enum counterpart](https://github.com/gachakra/php-enum/blob/32d4fd6c9c95f5d9c52cccc59c5ab9d9f8dcc9c6/examples/NativeTraits/UseTrait/JoinsEnumValues.php). Both are example traits, not library APIs.
+See [UseTrait / JoinsEnumValues](https://github.com/gachakra/php-enum/blob/25f0bf2d4f8ab304a3d2509010e362484425e34c/examples/ClassBased/UseTrait/JoinsEnumValues.php) and the [native enum counterpart](https://github.com/gachakra/php-enum/blob/25f0bf2d4f8ab304a3d2509010e362484425e34c/examples/NativeTraits/UseTrait/JoinsEnumValues.php). Both are example traits, not library APIs.
 
 ### Share an empty case through inheritance
 
@@ -264,7 +264,7 @@ DeliveryWindow::fromNullableString('0')->isNotEmpty(); // true
 
 The base declares `EMPTY` as a final protected string constant so it is inherited and cannot be redefined. Its nullable factory accepts `mixed` so that it can reject non-string, non-null inputs with `TypeError` before PHP can coerce them, even when the caller uses weak typing. It normalizes null to the empty string and uses late static binding to return the concrete subclass. Unknown non-empty strings still fail the normal strict lookup; they are not silently replaced by the empty case. Use this pattern only for string-valued enums where the application explicitly treats null and an empty string as equivalent.
 
-See [Inheritance / StringEnumWithEmptyValue](https://github.com/gachakra/php-enum/blob/32d4fd6c9c95f5d9c52cccc59c5ab9d9f8dcc9c6/examples/ClassBased/Inheritance/StringEnumWithEmptyValue.php). This is an application-specific example, not a library API.
+See [Inheritance / StringEnumWithEmptyValue](https://github.com/gachakra/php-enum/blob/25f0bf2d4f8ab304a3d2509010e362484425e34c/examples/ClassBased/Inheritance/StringEnumWithEmptyValue.php). This is an application-specific example, not a library API.
 
 ### Class-based enum examples
 

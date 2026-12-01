@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-namespace Notonza\PhpEnum\NativeExtension;
+namespace Notonza\PhpEnumEx\NativeExtension;
 
-use Notonza\PhpEnum\Internal\CaseFormatter;
+use Notonza\PhpEnumEx\Internal\CaseFormatter;
 use LogicException;
 use UnitEnum;
 

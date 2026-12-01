@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace Examples\ClassBased\Inheritance;
 
-use Notonza\PhpEnum\ClassBased\Enum;
-use Notonza\PhpEnum\ClassBased\Exceptions\EnumDomainException;
+use Notonza\PhpEnumEx\ClassBased\Enum;
+use Notonza\PhpEnumEx\ClassBased\Exceptions\EnumDomainException;
 use TypeError;
 
 require_once __DIR__ . '/../../../vendor/autoload.php';

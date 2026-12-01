@@ -12,7 +12,7 @@ namespace Examples\ClassBased\Inheritance;
 
 require_once __DIR__ . "/../../../vendor/autoload.php";
 
-use Notonza\PhpEnum\ClassBased\Enum;
+use Notonza\PhpEnumEx\ClassBased\Enum;
 
 /**
  * @method static static SPECIAL_ROOM()

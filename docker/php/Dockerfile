@@ -30,4 +30,4 @@ COPY --from=composer:2 /usr/bin/composer /usr/local/bin/composer
 
 
 # Project directory
-RUN mkdir -p /var/www/php-enum
+RUN mkdir -p /var/www/php-enumex

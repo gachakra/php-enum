@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\ClassBased\BasicMethods;
 
-use Notonza\PhpEnum\ClassBased\Enum;
+use Notonza\PhpEnumEx\ClassBased\Enum;
 use PHPUnit\Framework\TestCase;
 
 class FilterTest extends TestCase {

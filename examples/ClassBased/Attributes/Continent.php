@@ -13,7 +13,7 @@ namespace Examples\ClassBased\Attributes;
 require_once __DIR__ . "/../../../vendor/autoload.php";
 
 use DomainException;
-use Notonza\PhpEnum\ClassBased\Enum;
+use Notonza\PhpEnumEx\ClassBased\Enum;
 
 /**
  * Class Continent
