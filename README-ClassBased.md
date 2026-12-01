@@ -155,53 +155,113 @@ PublicEnumChild::filter(['element1', PublicEnumChild::ELEMENT2()]);
 
 ### Custom Methods
 
-An enum subclass can define its own instance methods and static methods to encapsulate domain-specific behavior.
+An enum subclass can define its own instance methods and static methods to encapsulate domain-specific behavior. The following example uses ordered integer status codes to represent a sequential order workflow.
 
 ```php
 use Notonza\PhpEnumEx\ClassBased\Enum;
 
 /**
  * @method static self PENDING()
+ * @method static self CONFIRMED()
  * @method static self SHIPPED()
  * @method static self DELIVERED()
  */
 final class OrderStatus extends Enum {
 
-    private const int PENDING   = 0;
-    private const int SHIPPED   = 1;
-    private const int DELIVERED = 2;
+    public const int PENDING   = 10;
+    public const int CONFIRMED = 20;
+    public const int SHIPPED   = 30;
+    public const int DELIVERED = 40;
 
-    public function label(): string {
-
-        switch ($this) {
-            case self::PENDING():
-                return 'Pending';
-
-            case self::SHIPPED():
-                return 'Shipped';
-
-            case self::DELIVERED():
-                return 'Delivered';
-
-            default:
-                throw new \DomainException("Unsupported order status: $this");
-        }
+    public static function fromCode(int $code): self {
+        return self::fromValue($code);
     }
 
-    public function isDelivered(): bool {
-        return $this->is(self::DELIVERED());
+    public function code(): int {
+        return (int)$this->value();
+    }
+
+    public function label(): string {
+        return ucwords(str_replace('_', ' ', strtolower($this->name())));
     }
 
     public static function initial(): self {
         return self::PENDING();
     }
-}
 
-OrderStatus::SHIPPED()->label();         // 'Shipped'
-OrderStatus::DELIVERED()->isDelivered(); // true
-OrderStatus::initial()->label();         // 'Pending'
-OrderStatus::PENDING() === OrderStatus::PENDING(); // true
+    public function next(): self {
+
+        switch ($this) {
+            case self::PENDING():
+                return self::CONFIRMED();
+
+            case self::CONFIRMED():
+                return self::SHIPPED();
+
+            case self::SHIPPED():
+                return self::DELIVERED();
+
+            default:
+                throw new \DomainException("Cannot advance order status: $this");
+        }
+    }
+
+    public function isBefore(self $other): bool {
+        return $this->code() < $other->code();
+    }
+
+    public function isAfter(self $other): bool {
+        return $this->code() > $other->code();
+    }
+
+    public function isShipped(): bool {
+        return $this->code() >= self::SHIPPED;
+    }
+}
 ```
+
+#### Usage
+
+```php
+// Access the raw constant value
+OrderStatus::CONFIRMED; // 20
+
+// Retrieve an enum element
+$status = OrderStatus::fromCode(OrderStatus::CONFIRMED);
+
+// Access domain-specific values
+$status->code();  // 20
+$status->label(); // 'Confirmed'
+
+// Retrieve the initial status
+OrderStatus::initial()->is(OrderStatus::PENDING()); // true
+
+// Advance to the next status
+$status->next()->code();  // 30
+$status->next()->label(); // 'Shipped'
+
+// Chain methods without modifying the original instance
+$status->next()->next()->label(); // 'Delivered'
+$status->label();                 // 'Confirmed'
+
+// Compare the order of statuses
+$status->isBefore(OrderStatus::SHIPPED()); // true
+$status->isAfter(OrderStatus::PENDING());  // true
+
+// Check whether the order has been shipped
+$status->isShipped();                 // false
+OrderStatus::DELIVERED()->isShipped(); // true
+
+// Repeated factory calls return the same cached instance
+OrderStatus::CONFIRMED() === $status; // true
+
+// Advancing beyond the final status is not allowed
+OrderStatus::DELIVERED()->next(); // throws DomainException
+```
+
+The integer codes represent both stored values and progression order in this example. The `next()` method explicitly defines valid forward transitions rather than calculating the next code arithmetically. It returns another enum element without modifying the original instance.
+
+This example assumes a sequential workflow without branching states such as cancellation or returns.
 
 ### Value-to-element maps and special float values
 
