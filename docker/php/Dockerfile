@@ -1,6 +1,6 @@
-FROM php:8.4-fpm
+FROM php:8.4-cli
 
-MAINTAINER gachakra <gachakra.kangin@notonza.dev>
+LABEL maintainer="gachakra <gachakra.kangin@notonza.dev>"
 
 
 # Timezone
@@ -21,7 +21,7 @@ COPY php.ini /usr/local/etc/php/
 RUN docker-php-ext-install zip pdo_mysql
 
 # set path so that able to run command without `vendor/bin`
-ENV PATH $PATH:./vendor/bin
+ENV PATH=$PATH:./vendor/bin
 
 
 # Composer
@@ -29,5 +29,5 @@ WORKDIR /root/
 COPY --from=composer:2 /usr/bin/composer /usr/local/bin/composer
 
 
-# Document Root
+# Project directory
 RUN mkdir -p /var/www/php-enum

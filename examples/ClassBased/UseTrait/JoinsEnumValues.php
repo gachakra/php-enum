@@ -37,9 +37,13 @@ trait JoinsEnumValues {
 final class ShipmentStatus extends Enum {
     use JoinsEnumValues;
 
+    // @phpstan-ignore classConstant.unused (Enum::constants() reads cases through reflection.)
     private const string UNSPECIFIED = '';
+    // @phpstan-ignore classConstant.unused (Enum::constants() reads cases through reflection.)
     private const string PENDING = '0';
+    // @phpstan-ignore classConstant.unused (Enum::constants() reads cases through reflection.)
     private const string SHIPPED = '1';
+    // @phpstan-ignore classConstant.unused (Enum::constants() reads cases through reflection.)
     private const string DELIVERED = '2';
 }
 
@@ -54,7 +58,9 @@ assert(ShipmentStatus::values() === ['', '0', '1', '2']);
 final class NumericCode extends Enum {
     use JoinsEnumValues;
 
+    // @phpstan-ignore classConstant.unused (Enum::constants() reads cases through reflection.)
     private const int ZERO = 0;
+    // @phpstan-ignore classConstant.unused (Enum::constants() reads cases through reflection.)
     private const int ONE = 1;
 }
 
