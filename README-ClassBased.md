@@ -221,6 +221,28 @@ Status::fromNative(NativeStatus::Closed)->is(Status::CLOSED()); // true
 Status::elements()['OPEN']->is(Status::OPEN()); // true
 ```
 
+### Combine class-based enums with your own traits
+
+The original class-based `Enum` can also use an application-defined trait that builds on its `values()` method. For example, `JoinsEnumValues` formats value lists for API filters or export configuration, just as in the native enum example.
+
+```php
+final class ShipmentStatus extends Enum {
+    use JoinsEnumValues;
+
+    private const string UNSPECIFIED = '';
+    private const string PENDING = '0';
+    private const string SHIPPED = '1';
+    private const string DELIVERED = '2';
+}
+
+ShipmentStatus::joinValues();                    // ',0,1,2'
+ShipmentStatus::joinValues(';', skipEmpty: true); // '0;1;2'
+```
+
+Unlike native backed enums, class-based enums also support boolean, float, and null values. This example converts scalar values and null to strings using PHP's normal string conversion rules; `skipEmpty` excludes only the original empty string, not other falsy values such as `0` or `'0'`. The output format is application-specific, not a reversible encoding.
+
+See [UseTrait / JoinsEnumValues](examples/ClassBased/UseTrait/JoinsEnumValues.php) and the [native enum counterpart](examples/NativeTraits/UseTrait/JoinsEnumValues.php). Both are example traits, not library APIs.
+
 ### Class-based enum examples
 
 The original class-based enum examples are grouped under `examples/ClassBased/`:
@@ -231,6 +253,7 @@ php -d zend.assertions=1 examples/ClassBased/BasicMethods/Continent.php
 php -d zend.assertions=1 examples/ClassBased/Inheritance/HotelPriceTable.php
 php -d zend.assertions=1 examples/ClassBased/Properties/Continent.php
 php -d zend.assertions=1 examples/ClassBased/Strategies/AirmailPostage.php
+php -d zend.assertions=1 examples/ClassBased/UseTrait/JoinsEnumValues.php
 ```
 
 Run each example independently.
