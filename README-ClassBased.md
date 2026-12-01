@@ -146,6 +146,14 @@ PublicEnumChild::filter(fn (PublicEnumChild $element): bool => $element->is(Publ
 PublicEnumChild::filter(['element1', PublicEnumChild::ELEMENT2()]);
 ```
 
+### Value-to-element maps and special float values
+
+`valueToElement()` uses PHP array keys (`int|string`). Integer and string values retain PHP's usual key semantics (including conversion of integer-like strings), booleans map to `0` / `1`, and `null` maps to the empty string. A float uses an integer key when it can be converted to an integer without loss; otherwise it uses a locale-independent round-trip string representation. The formatter tries increasing significant-digit precision (1 through 17) with `sprintf()`'s `%h` specifier and selects the first representation that converts back to the original float. This preserves distinct double-precision float values without depending on or changing PHP's `precision` and `serialize_precision` settings. For example, `0.1` becomes `'0.1'`, `0.10000000000000002` becomes `'0.10000000000000002'`, `1.25` and `1.75` become `'1.25'` and `'1.75'`, `1.0` becomes the integer key `1`, and infinities become `'INF'` and `'-INF'`. Very small or large values may use scientific notation. The enum's stored value remains a float; use `fromValue()` to look up a case by its original float without formatting a key.
+
+The method throws `EnumDomainException` if two distinct enum values produce the same PHP array key (for example, `null` and `''`). It never silently overwrites an element. Use `elements()` for a name-keyed map or `fromValue()` for strict value lookup without converting a float to a key.
+
+`NAN` is not a supported enum constant value because it never equals itself, even in a strict comparison. An enum declaring it throws `UnsupportedEnumValueTypeException` during constant validation. Other float values, including `INF` and `-INF`, remain valid for ordinary enum operations.
+
 ### Constants that share a method name
 
 PHP resolves method names case-insensitively. If `ExampleEnum` defines a `FILTER` constant, `ExampleEnum::FILTER()` resolves to the existing `filter()` method. Retrieve the enum element by its constant name with `ExampleEnum::of('FILTER')`.

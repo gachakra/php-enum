@@ -33,6 +33,7 @@ use TypeError;
  *
  * CONTRACT
  * - only `scalar` and `null` value allowed as Enum subclass const value (`array` not allowed so far)
+ * - NAN is not allowed as an Enum constant value
  * - duplicated consts' values are not allowed in an Enum
  * - all the consts' values must be the same type
  * - magic element access through `__callStatic()` can be shadowed by an existing method whose name
@@ -259,17 +260,67 @@ abstract class Enum {
     }
 
     /**
-     * [const1_value => enum_instance_of_const1, const2_value => enum_instance_of_const2...]
+     * Maps values to elements using PHP array key semantics.
+     * Booleans map to 0/1, null to an empty string, and integer-like strings follow PHP key conversion.
+     * Floats use integer keys when exactly representable; otherwise they use a locale-independent
+     * string representation with the first significant-digit precision that round-trips (up to 17),
+     * or INF / -INF for infinities.
+     *
      * @return array<array-key, static>
+     * @throws EnumDomainException If distinct values produce the same PHP array key.
      */
     public final static function valueToElement(): array {
         self::throwIfCalledViaRootEnum();
 
         $valueToElement = [];
         foreach (static::elements() as $element) {
-            $valueToElement[$element->value()] = $element;
+            $value = $element->value();
+            if (is_float($value)) {
+                $key = self::floatToArrayKey($value);
+            } elseif (is_bool($value)) {
+                $key = (int)$value;
+            } else {
+                $key = $value ?? '';
+            }
+
+            if (array_key_exists($key, $valueToElement)) {
+                throw new EnumDomainException(
+                    "Enum array key collision between "
+                    . $valueToElement[$key]->canonicalName()
+                    . " and " . $element->canonicalName()
+                );
+            }
+
+            $valueToElement[$key] = $element;
         }
         return $valueToElement;
+    }
+
+    /**
+     * Produces readable, lossless keys without changing PHP's precision settings.
+     * NAN has already been rejected by constant validation.
+     */
+    private static function floatToArrayKey(float $value): int|string {
+        // The upper bound is exclusive: PHP_INT_MAX may round up when converted to float.
+        if ($value >= (float)PHP_INT_MIN
+            && $value < -(float)PHP_INT_MIN
+            && floor($value) === $value) {
+            return (int)$value;
+        }
+
+        if (is_infinite($value)) {
+            return $value > 0 ? 'INF' : '-INF';
+        }
+
+        // IEEE 754 double precision requires at most 17 significant decimal digits.
+        for ($precision = 1; $precision < 17; ++$precision) {
+            $key = sprintf('%.*h', $precision, $value);
+            if ((float)$key === $value) {
+                return $key;
+            }
+        }
+
+        return sprintf('%.17h', $value);
     }
 
     /**
@@ -390,7 +441,7 @@ abstract class Enum {
 
     /**
      * check all values of an enum are
-     * - scalar or null
+     * - scalar or null, excluding NAN
      * - the same type except null
      * - unique
      *
@@ -412,6 +463,10 @@ abstract class Enum {
             $currentType = gettype($value);
             if (!is_scalar($value)) {
                 throw new UnsupportedEnumValueTypeException("Enum value must be scalar or null, but $currentType given");
+            }
+
+            if (is_float($value) && is_nan($value)) {
+                throw new UnsupportedEnumValueTypeException("NAN is not supported as an Enum constant value");
             }
 
             if ($currentType !== $previousType && !is_null($previousType)) {
@@ -448,6 +503,9 @@ abstract class Enum {
 
     private static function throwAgainstUnknownValue($value): void {
         $enum = static::class;
+        if (is_float($value) && is_nan($value)) {
+            $value = 'NAN';
+        }
         throw new EnumDomainException("Unknown Enum value in $enum: [$value]");
     }
 }
