@@ -50,19 +50,30 @@ new PublicEnumChild(PublicEnumChild::ELEMENT2); // Create a new enum element ins
 ```
 
 ### Basic Methods
-```php
-EnumChild::ELEMENT1()->equals(EnumChild::of('ELEMENT1')); // true
-EnumChild::ELEMENT1()->equals(EnumChild::fromValue('element1')); // true
 
-EnumChild::ELEMENT1()->equals(EnumChild::elements()['ELEMENT1']); // true
-EnumChild::ELEMENT1()->equals(EnumChild::valueToElement()['element1']); // true
+The original `equals()` method remains available; `is()` is an alias. The examples here use `is()`.
+
+```php
+$element = PublicEnumChild::ELEMENT1();
+
+$element->is(PublicEnumChild::of('ELEMENT1')); // true
+$element->is(PublicEnumChild::fromValue('element1')); // true
+$element->is(PublicEnumChild::elements()['ELEMENT1']); // true
+$element->is(PublicEnumChild::valueToElement()['element1']); // true
+```
+
+`filter()` accepts a closure or an array of enum elements and values. It preserves the constant names as keys and compares raw values strictly.
+
+```php
+PublicEnumChild::filter(fn (PublicEnumChild $element): bool => $element->is(PublicEnumChild::ELEMENT1()));
+PublicEnumChild::filter(['element1', PublicEnumChild::ELEMENT2()]);
 ```
 
 ---
 
 ## Current usage notes
 
-The sections above preserve the original README as it appeared before the PHP 8.4 modernization ([historical revision](https://github.com/gachakra/php-enum/blob/e84089d4647658f8ddff102ef3fae4046c7a7919/README.md)). Only minor English corrections and Bash comment syntax fixes have been made; the original structure, examples, and command paths are retained. Use the updated commands and examples below for the current version. See the [main README](README.md) for native enum extensions and traits.
+The sections above are based on the original README from before the PHP 8.4 modernization ([historical revision](https://github.com/gachakra/php-enum/blob/e84089d4647658f8ddff102ef3fae4046c7a7919/README.md)). The original structure and command paths are retained, with minor corrections, an IDE support note, and updated basic method examples. Use the updated commands and constructor guidance below for the current version. See the [main README](README.md) for native enum extensions and traits.
 
 ### Requirements and quick start
 
@@ -86,8 +97,6 @@ Wait until the PHP service logs show `Composer installation complete`. On the fi
 docker compose exec php bash
 php -d zend.assertions=1 examples/ClassBased/BasicMethods/Continent.php
 ```
-
-The original `equals()` method remains available; `is()` is an alias. The updated README snippets below use `is()`; existing example scripts may still use `equals()`.
 
 ### When to use class-based enums
 
@@ -134,23 +143,6 @@ class PublicEnumChild extends Enum
 
 PublicEnumChild::ELEMENT1(); // Instantiate an enum element using the internal cache
 new PublicEnumChild(PublicEnumChild::ELEMENT2); // Create a new enum element instance without using the internal cache
-```
-
-### Basic Methods
-```php
-$element = PublicEnumChild::ELEMENT1();
-
-$element->is(PublicEnumChild::of('ELEMENT1')); // true
-$element->is(PublicEnumChild::fromValue('element1')); // true
-$element->is(PublicEnumChild::elements()['ELEMENT1']); // true
-$element->is(PublicEnumChild::valueToElement()['element1']); // true
-```
-
-`filter()` accepts a closure or an array of enum elements and values. It preserves the constant names as keys and compares raw values strictly.
-
-```php
-PublicEnumChild::filter(fn (PublicEnumChild $element): bool => $element->is(PublicEnumChild::ELEMENT1()));
-PublicEnumChild::filter(['element1', PublicEnumChild::ELEMENT2()]);
 ```
 
 ### Custom Methods
