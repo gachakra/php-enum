@@ -10,8 +10,12 @@ declare(strict_types=1);
 
 namespace Tests\BasicMethods;
 
+use Gachakra\PhpEnum\Enum;
+use PHPUnit\Framework\Attributes\CoversMethod;
+use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
+#[CoversMethod(Enum::class, 'equals')]
 class EqualsTest extends TestCase {
 
     /**
@@ -30,11 +34,8 @@ class EqualsTest extends TestCase {
         $this->baseInstance2 = EnumWithPublicConstructor::ELEMENT2();
     }
 
-    /**
-     * @test
-     * @covers Enum::equals()
-     */
-    public function equals_to_the_same_element_instances_in_the_same_enum() {
+    #[Test]
+    public function equals_to_the_same_element_instances_in_the_same_enum(): void {
 
         $this->assertTrue($this->baseInstance1->equals($this->baseInstance1));
         $this->assertTrue($this->baseInstance1->equals(EnumWithPublicConstructor::ELEMENT1()));
@@ -48,11 +49,8 @@ class EqualsTest extends TestCase {
         $this->assertTrue($this->baseInstance1->equals(new EnumWithPublicConstructor(EnumWithPublicConstructor::ELEMENT1)));
     }
 
-    /**
-     * @test
-     * @covers Enum::equals()
-     */
-    public function not_equal_to_the_other_element_instances_in_the_same_enum() {
+    #[Test]
+    public function not_equal_to_the_other_element_instances_in_the_same_enum(): void {
 
         // 1 to 2
         {
@@ -83,11 +81,8 @@ class EqualsTest extends TestCase {
         }
     }
 
-    /**
-     * @test
-     * @covers Enum::equals()
-     */
-    public function not_equal_to_the_same_name_value_instances_in_another_enum() {
+    #[Test]
+    public function not_equal_to_the_same_name_value_instances_in_another_enum(): void {
         
             $this->assertFalse($this->baseInstance1->equals(EnumWithProtectedConstructor::ELEMENT1()));
 

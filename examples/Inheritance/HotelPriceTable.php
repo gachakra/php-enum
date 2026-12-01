@@ -18,8 +18,8 @@ use Gachakra\PhpEnum\Enum;
  */
 abstract class RoomPriceTypeBase extends Enum {
 
-    protected const SPECIAL_ROOM = 16200;
-    protected const GENERAL_ROOM = 12960;
+    protected const int SPECIAL_ROOM = 16200;
+    protected const int GENERAL_ROOM = 12960;
 }
 
 /**
@@ -28,15 +28,15 @@ abstract class RoomPriceTypeBase extends Enum {
 class SpringRoomPriceType extends RoomPriceTypeBase {
 
     // add spring specific price type
-    protected const DORMITORY = 8640;
+    protected const int DORMITORY = 8640;
 }
 
 
 class SummerRoomPriceType extends RoomPriceTypeBase {
 
     // override parent Enum prices
-    protected const SPECIAL_ROOM = 23760;
-    protected const GENERAL_ROOM = 21600;
+    protected const int SPECIAL_ROOM = 23760;
+    protected const int GENERAL_ROOM = 21600;
 }
 
 /**
@@ -45,7 +45,7 @@ class SummerRoomPriceType extends RoomPriceTypeBase {
 class AutumnRoomPriceType extends RoomPriceTypeBase {
 
     // add autumn specific price type
-    protected const DORMITORY = 7560;
+    protected const int DORMITORY = 7560;
 }
 
 class WinterRoomPriceType extends RoomPriceTypeBase {

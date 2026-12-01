@@ -59,21 +59,17 @@ interface Postage {
  */
 final class AirmailDestination extends Enum implements Destination {
 
-    private const AFRICA        = 'Africa';
-    private const ASIA          = 'Asia';
-    private const EUROPE        = 'Europe';
-    private const NORTH_AMERICA = 'North America';
-    private const SOUTH_AMERICA = 'South America';
-    private const ANTARCTICA    = 'Antarctica';
-    private const AUSTRALIA     = 'Australia';
+    private const string AFRICA = 'Africa';
+    private const string ASIA = 'Asia';
+    private const string EUROPE = 'Europe';
+    private const string NORTH_AMERICA = 'North America';
+    private const string SOUTH_AMERICA = 'South America';
+    private const string ANTARCTICA = 'Antarctica';
+    private const string AUSTRALIA = 'Australia';
 
-    /**
-     * or you can use dispatch table instead of switch
-     *
-     * @param Mail $mail
-     * @return AirmailPostage
-     */
+    /** @return AirmailPostage */
     public function postage(Mail $mail): Postage {
+
         switch ($this) {
             case self::ASIA():
                 return LowestAirmailPostage::of($mail);
@@ -100,31 +96,28 @@ final class AirmailDestination extends Enum implements Destination {
  */
 final class AirmailWeightType extends Enum implements WeightType {
 
-    private const UP_TO_25_GRAMS = 25;
-    private const UP_TO_50_GRAMS = 50;
+    private const int UP_TO_25_GRAMS = 25;
+    private const int UP_TO_50_GRAMS = 50;
 
-    public static function fromGrams(int $grams): WeightType {
+    public static function fromGrams(int $grams): self {
         if ($grams <= self::UP_TO_25_GRAMS) {
             return self::UP_TO_25_GRAMS();
         }
         if ($grams <= self::UP_TO_50_GRAMS) {
             return self::UP_TO_50_GRAMS();
         }
-        throw new OutOfRangeException();
+
+        throw new OutOfRangeException(
+            "Airmail weight of $grams g exceeds the " . self::UP_TO_50_GRAMS . ' g limit',
+        );
     }
 }
 
 
 class Airmail implements Mail {
 
-    /**
-     * @var int
-     */
-    private $grams;
-    /**
-     * @var WeightType
-     */
-    private $weightType;
+    private int $grams;
+    private WeightType $weightType;
 
     public static function fromGrams(int $grams): self {
         return new self($grams, AirmailWeightType::fromGrams($grams));
@@ -143,15 +136,12 @@ class Airmail implements Mail {
 
 class AirmailPostage implements Postage {
 
-    /**
-     * @var int
-     */
-    protected $jpy;
+    protected int $jpy;
 
     protected function __construct(int $jpy) {
-        if ($jpy < 0) {
-            throw new OutOfRangeException(); // TODO message
-        }
+        $jpy < 0
+        && throw new OutOfRangeException("Airmail postage of $jpy JPY is below zero");
+
         $this->jpy = $jpy;
     }
 
@@ -167,7 +157,7 @@ class AirmailPostage implements Postage {
 
 trait CalculatePostageByWeight {
 
-    public static function of(Mail $mail): Postage {
+    public static function of(Mail $mail): static {
         return new static(static::calculateBy($mail->weightType()));
     }
 
@@ -179,15 +169,16 @@ class LowestAirmailPostage extends AirmailPostage {
 
     use CalculatePostageByWeight;
 
-    protected static function calculateBy(AirmailWeightType $weight): int {
+    protected static function calculateBy(WeightType $weight): int {
 
+        // switch compares weights with ==, just like Enum::is(). Equal clones also match.
         switch ($weight) {
             case AirmailWeightType::UP_TO_25_GRAMS():
                 return 90;
             case AirmailWeightType::UP_TO_50_GRAMS():
                 return 160;
             default:
-                throw new EnumDomainException();
+                throw new EnumDomainException('Unsupported airmail weight type ' . $weight::class);
         }
     }
 }
@@ -197,7 +188,7 @@ class MiddleAirmailPostage extends AirmailPostage {
 
     use CalculatePostageByWeight;
 
-    protected static function calculateBy(AirmailWeightType $weight): int {
+    protected static function calculateBy(WeightType $weight): int {
 
         switch ($weight) {
             case AirmailWeightType::UP_TO_25_GRAMS():
@@ -205,7 +196,7 @@ class MiddleAirmailPostage extends AirmailPostage {
             case AirmailWeightType::UP_TO_50_GRAMS():
                 return 190;
             default:
-                throw new EnumDomainException();
+                throw new EnumDomainException('Unsupported airmail weight type ' . $weight::class);
         }
     }
 }
@@ -215,7 +206,7 @@ class HighestAirmailPostage extends AirmailPostage {
 
     use CalculatePostageByWeight;
 
-    protected static function calculateBy(AirmailWeightType $weight): int {
+    protected static function calculateBy(WeightType $weight): int {
 
         switch ($weight) {
             case AirmailWeightType::UP_TO_25_GRAMS():
@@ -223,7 +214,7 @@ class HighestAirmailPostage extends AirmailPostage {
             case AirmailWeightType::UP_TO_50_GRAMS():
                 return 230;
             default:
-                throw new EnumDomainException();
+                throw new EnumDomainException('Unsupported airmail weight type ' . $weight::class);
         }
     }
 }
@@ -234,8 +225,8 @@ class HighestAirmailPostage extends AirmailPostage {
  */
 {
     $postage = AirmailDestination::AFRICA()->postage(Airmail::fromGrams(48))
-            ->add(AirmailDestination::ASIA()->postage(Airmail::fromGrams(24)))
-            ->add(AirmailDestination::EUROPE()->postage(Airmail::fromGrams(32)));
+        ->add(AirmailDestination::ASIA()->postage(Airmail::fromGrams(24)))
+        ->add(AirmailDestination::EUROPE()->postage(Airmail::fromGrams(32)));
 
     assert($postage->rates() === 510);
 }

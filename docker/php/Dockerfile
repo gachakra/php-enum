@@ -1,4 +1,4 @@
-FROM php:7.3-fpm
+FROM php:8.4-fpm
 
 MAINTAINER gachakra <gachakra.kangin@notonza.dev>
 
@@ -26,7 +26,7 @@ ENV PATH $PATH:./vendor/bin
 
 # Composer
 WORKDIR /root/
-COPY --from=composer:2.0.13 /usr/bin/composer /usr/local/bin/composer
+COPY --from=composer:2 /usr/bin/composer /usr/local/bin/composer
 
 
 # Document Root

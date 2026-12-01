@@ -11,14 +11,18 @@ declare(strict_types=1);
 namespace Gachakra\PhpEnum;
 
 use BadMethodCallException;
+use Closure;
 use Gachakra\PhpEnum\Exceptions\DuplicateEnumValueException;
 use Gachakra\PhpEnum\Exceptions\EnumDomainException;
 use Gachakra\PhpEnum\Exceptions\MultipleEnumValueTypeException;
 use Gachakra\PhpEnum\Exceptions\RootEnumMethodCallException;
 use Gachakra\PhpEnum\Exceptions\UnsupportedEnumValueTypeException;
+use Generator;
+use JetBrains\PhpStorm\Pure;
 use ReflectionClass;
 use ReflectionException;
 use RuntimeException;
+use TypeError;
 
 /**
  * DEFINITION
@@ -31,6 +35,8 @@ use RuntimeException;
  * - only `scalar` and `null` value allowed as Enum subclass const value (`array` not allowed so far)
  * - duplicated consts' values are not allowed in an Enum
  * - all the consts' values must be the same type
+ * - magic element access through `__callStatic()` can be shadowed by an existing method whose name
+ *   matches the constant case-insensitively. Use `of('FILTER')` for a constant named `FILTER`.
  *
  * RECOMMENDATION
  * - make the first parameter the same type as consts' value when subclass has the constructor
@@ -47,46 +53,45 @@ use RuntimeException;
 abstract class Enum {
 
     /**
-     * @var string[] => static[]
+     * @var array<class-string, array<string, static>>
      */
-    private static $elements = [];
+    private static array $elements = [];
     /**
-     * @var string[] => bool[]|float[]|int[]|string[]
+     * @var array<class-string, array<string, bool|float|int|string|null>>
      */
-    private static $constants = [];
+    private static array $constants = [];
     /**
-     * @var string[] => string[]
+     * @var array<class-string, list<string>>
      */
-    private static $names = [];
+    private static array $names = [];
     /**
-     * @var string[] => bool[]|float[]|int[]|string[]
+     * @var array<class-string, list<bool|float|int|string|null>>
      */
-    private static $values = [];
+    private static array $values = [];
     /**
-     * @var string[] => string[]
+     * @var array<class-string, array<string, string>>
      */
-    private static $strings = [];
+    private static array $strings = [];
 
     /**
      * @var string
      */
-    private $name;
+    private string $name;
     /**
      * @var bool|float|int|string|null
      */
-    private $scalar;
+    private bool|float|int|string|null $scalar;
 
     /**
      * @param string $name
-     * @param        $args
+     * @param array<array-key, mixed> $args
      * @return static
      */
     public final static function __callStatic(string $name, array $args): self {
         self::throwIfCalledViaRootEnum();
 
-        if (!empty($args)) {
-            throw new BadMethodCallException("No arguments required for Enum, but given");
-        }
+        empty($args)
+        || throw new BadMethodCallException("No arguments required for Enum, but given");
 
         return static::of($name);
     }
@@ -94,8 +99,11 @@ abstract class Enum {
     /**
      * Enum constructor.
      * @param bool|float|int|string|null $value
+     * @throws TypeError If the value has an unsupported type.
      */
-    protected function __construct($value) {
+    protected function __construct(mixed $value) {
+        self::throwAgainstUnsupportedValueType($value);
+
         $this->name = self::nameByValue($value);
         $this->scalar = $value;
     }
@@ -110,7 +118,7 @@ abstract class Enum {
     /**
      * @return bool|float|int|string|null
      */
-    public final function value() {
+    public final function value(): bool|float|int|string|null {
         return $this->scalar;
     }
 
@@ -123,11 +131,36 @@ abstract class Enum {
     }
 
     /**
-     * @param static $other
-     * @return bool
+     * "Enum\Class\Fqcn::NAME"
+     * @return string
      */
+    public final function canonicalName(): string {
+        return static::class . '::' . $this->name;
+    }
+
+    /**
+     * "Enum\Class\Fqcn::NAME => const_value"
+     * @param string $delimiter
+     * @return string
+     */
+    #[Pure]
+    public final function debugOutput(string $delimiter = ' => '): string {
+        return $this->canonicalName() . $delimiter . var_export($this->scalar, true);
+    }
+
     public final function equals(self $other): bool {
         return $this == $other;
+    }
+
+    /**
+     * @see self::equals()
+     */
+    public final function is(self $other): bool {
+        return $this->equals($other);
+    }
+
+    public final function isNot(self $other): bool {
+        return !$this->is($other);
     }
 
     /**
@@ -138,22 +171,24 @@ abstract class Enum {
         self::throwIfCalledViaRootEnum();
 
         return static::elements()[$name]
-                ?? self::throwAgainstUnknownName($name);
+            ?? self::throwAgainstUnknownName($name);
     }
 
     /**
      * @param bool|float|int|string|null $value
      * @return static
+     * @throws TypeError If the value has an unsupported type.
      */
-    public final static function fromValue($value): self {
+    public final static function fromValue(mixed $value): self {
         self::throwIfCalledViaRootEnum();
+        self::throwAgainstUnsupportedValueType($value);
 
         return static::of(self::nameByValue($value));
     }
 
     /**
      * [const1_name => enum_instance_of_const1, const2_name => enum_instance_of_const2...]
-     * @return static[]
+     * @return array<string, static>
      */
     public final static function elements(): array {
         self::throwIfCalledViaRootEnum();
@@ -171,7 +206,7 @@ abstract class Enum {
 
     /**
      * [const1_name => const1_value, const2_name => const2_value...]
-     * @return bool[]|float[]|int[]|string[]
+     * @return array<string, bool|float|int|string|null>
      */
     public final static function constants(): array {
         self::throwIfCalledViaRootEnum();
@@ -181,7 +216,7 @@ abstract class Enum {
         }
 
         try {
-            $constants = (new ReflectionClass($enum))->getConstants();
+            $constants = new ReflectionClass($enum)->getConstants();
         } catch (ReflectionException $e) {
             throw new RuntimeException($e->getMessage(), 0, $e);
         }
@@ -192,40 +227,40 @@ abstract class Enum {
 
     /**
      * [const1_name, const2_name...]
-     * @return string[]
+     * @return list<string>
      */
     public final static function names(): array {
         self::throwIfCalledViaRootEnum();
 
-        return self::$names[$enum = static::class]
-                ?? self::$names[$enum] = array_keys(static::constants());
+        return self::$names[static::class]
+            ??= array_keys(static::constants());
     }
 
     /**
      * [const1_value, const2_value...]
-     * @return bool[]|float[]|int[]|string[]
+     * @return list<bool|float|int|string|null>
      */
     public final static function values(): array {
         self::throwIfCalledViaRootEnum();
 
-        return self::$values[$enum = static::class]
-                ?? self::$values[$enum] = array_values(static::constants());
+        return self::$values[static::class]
+            ??= array_values(static::constants());
     }
 
     /**
      * [const1_name => const1_toString_value, const2_name => const2_toString_value...]
-     * @return string[]
+     * @return array<string, string>
      */
     public final static function toStrings(): array {
         self::throwIfCalledViaRootEnum();
 
-        return self::$strings[$enum = static::class]
-                ?? self::$strings[$enum] = array_map('strval', self::constants());
+        return self::$strings[static::class]
+            ??= array_map('strval', self::constants());
     }
 
     /**
      * [const1_value => enum_instance_of_const1, const2_value => enum_instance_of_const2...]
-     * @return static[]
+     * @return array<array-key, static>
      */
     public final static function valueToElement(): array {
         self::throwIfCalledViaRootEnum();
@@ -235,6 +270,72 @@ abstract class Enum {
             $valueToElement[$element->value()] = $element;
         }
         return $valueToElement;
+    }
+
+    /**
+     * @param (Closure(static): bool)|array<array-key, static|bool|float|int|string|null> $filtering
+     * @return array<string, static>
+     */
+    public final static function filter(Closure|array $filtering): array {
+        $elements = static::elements();
+
+        if ($filtering instanceof Closure) {
+            return array_filter($elements, $filtering);
+        }
+
+        return array_filter($elements, static function (self $element) use ($filtering): bool {
+            foreach ($filtering as $candidate) {
+                $matches = $candidate instanceof self
+                    ? $element->equals($candidate)
+                    : $element->value() === $candidate;
+                if ($matches) {
+                    return true;
+                }
+            }
+
+            return false;
+        });
+    }
+
+    /**
+     * @return Generator<string, static>
+     */
+    public final static function iterate(): Generator {
+        self::throwIfCalledViaRootEnum();
+
+        $iterate = static function (): Generator {
+            yield from static::elements();
+        };
+
+        return $iterate();
+    }
+
+    /**
+     * @param Closure(static): bool $excluding
+     * @return Generator<string, static>
+     */
+    public final static function iterateExcept(Closure $excluding): Generator {
+        $elements = static::iterate();
+
+        $iterate = static function () use ($elements, $excluding): Generator {
+            foreach ($elements as $name => $element) {
+                if (!$excluding($element)) {
+                    yield $name => $element;
+                }
+            }
+        };
+
+        return $iterate();
+    }
+
+    /**
+     * @return list<string>
+     */
+    public final static function listDebugOutput(string $delimiter = ' => '): array {
+        return array_values(array_map(
+            static fn(self $element): string => $element->debugOutput($delimiter),
+            static::elements(),
+        ));
     }
 
     /**
@@ -279,9 +380,7 @@ abstract class Enum {
      * @param bool|float|int|string|null $value
      * @return string
      */
-    private static function nameByValue($value): string {
-        self::throwAgainstUnsupportedValueType($value);
-
+    private static function nameByValue(bool|float|int|string|null $value): string {
         $name = array_search($value, static::constants(), true);
 
         $name === false && self::throwAgainstUnknownValue($value);
@@ -295,7 +394,7 @@ abstract class Enum {
      * - the same type except null
      * - unique
      *
-     * @param bool[]|float[]|int[]|string[] $constants
+     * @param array<string, mixed> $constants
      */
     private static function checkConstantValuesValidity(array $constants): void {
         $uniqueValues = [];
@@ -334,12 +433,12 @@ abstract class Enum {
         }
     }
 
-    private static function throwAgainstUnsupportedValueType($value): void {
-        if (is_scalar($value) || is_null($value)) {
-            return;
+    /** @phpstan-assert bool|float|int|string|null $value */
+    private static function throwAgainstUnsupportedValueType(mixed $value): void {
+        if (!is_scalar($value) && $value !== null) {
+            $type = get_debug_type($value);
+            throw new TypeError("Enum value must be scalar or null, but $type given");
         }
-        $type = gettype($value);
-        throw new UnsupportedEnumValueTypeException("Enum value must be scalar or null, but $type given");
     }
 
     private static function throwAgainstUnknownName(string $name): void {
@@ -352,4 +451,3 @@ abstract class Enum {
         throw new EnumDomainException("Unknown Enum value in $enum: [$value]");
     }
 }
-

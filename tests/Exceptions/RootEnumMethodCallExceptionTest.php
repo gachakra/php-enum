@@ -8,14 +8,18 @@
 
 namespace Tests\Exceptions;
 
+use Closure;
 
 use Gachakra\PhpEnum\Enum;
 use Gachakra\PhpEnum\Exceptions\RootEnumMethodCallException;
 use Generator;
+use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 use ReflectionClass;
 use ReflectionException;
 use ReflectionMethod;
+use ReflectionNamedType;
 
 class RootEnumMethodCallExceptionTest extends TestCase {
 
@@ -38,21 +42,19 @@ class RootEnumMethodCallExceptionTest extends TestCase {
         {
             $reflectedRootEnum = (new ReflectionClass(Enum::class));
             $reflectedConstantsCache = $reflectedRootEnum->getProperty('constants');
-            $reflectedConstantsCache->setAccessible(true);
-            $reflectedConstantsCache->setValue([
+            $reflectedConstantsCache->setValue(null, [
                     Enum::class => [self::NON_EXISTING_ENUM_NAME => self::NON_EXISTING_ENUM_VALUE]
             ]);
         }
     }
 
     /**
-     * @test
-     * @dataProvider provideRootEnumPublicStaticMethodsAndNonExistingName
-     *
      * @param string $publicStaticMethodName
      * @param array  $args
      */
-    public function thrown_if_public_static_method_is_called_via_root_enum_directly(string $publicStaticMethodName, array $args) {
+    #[Test]
+    #[DataProvider('provideRootEnumPublicStaticMethodsAndNonExistingName')]
+    public function thrown_if_public_static_method_is_called_via_root_enum_directly(string $publicStaticMethodName, array $args): void {
 
         empty($args)
                 ? Enum::$publicStaticMethodName()
@@ -60,23 +62,22 @@ class RootEnumMethodCallExceptionTest extends TestCase {
     }
 
     /**
-     * @test
-     * @dataProvider provideRootEnumPublicStaticMethods
-     *
      * @param string $publicStaticMethodName
      * @param array  $args
      * @throws ReflectionException
      */
-    public function thrown_even_if_root_enum_public_static_method_is_called_via_reflection(string $publicStaticMethodName, array $args) {
+    #[Test]
+    #[DataProvider('provideRootEnumPublicStaticMethods')]
+    public function thrown_even_if_root_enum_public_static_method_is_called_via_reflection(string $publicStaticMethodName, array $args): void {
 
         ($reflectedRootEnum = new ReflectionClass(Enum::class))
                 ->getMethod($publicStaticMethodName)
-                ->invokeArgs($reflectedRootEnum, $args);
+                ->invokeArgs(null, $args);
     }
 
-    public function provideRootEnumPublicStaticMethodsAndNonExistingName(): Generator {
+    public static function provideRootEnumPublicStaticMethodsAndNonExistingName(): Generator {
 
-        foreach ($this->provideRootEnumPublicStaticMethods() as $methodAndArgs) {
+        foreach (self::provideRootEnumPublicStaticMethods() as $methodAndArgs) {
             yield $methodAndArgs;
         }
         yield [self::NON_EXISTING_ENUM_NAME, []];
@@ -95,7 +96,7 @@ class RootEnumMethodCallExceptionTest extends TestCase {
      * @see Enum::fromValue
      * @see Enum::__callStatic
      */
-    public function provideRootEnumPublicStaticMethods(): Generator {
+    public static function provideRootEnumPublicStaticMethods(): Generator {
 
         $methods = (new ReflectionClass(Enum::class))
                 ->getMethods(ReflectionMethod::IS_STATIC);
@@ -108,16 +109,18 @@ class RootEnumMethodCallExceptionTest extends TestCase {
     }
 
     private static function createTestArguments(ReflectionMethod $method): array {
+        if ($method->getName() === 'filter') {
+            return [[]];
+        }
 
         $args = [];
         foreach ($method->getParameters() as $parameter) {
 
-            $typeHint = $parameter->getType()
-                    ? $parameter->getType()->getName()
-                    : '';
+            $type = $parameter->getType();
+            $typeHint = $type instanceof ReflectionNamedType ? $type->getName() : '';
 
-            if ($typeHint === '') {
-                // when an arg does not have a type hint, always required Enum const value as an arg.
+            if ($typeHint === '' || $typeHint === 'mixed') {
+                // Use an Enum value for mixed or untyped parameters.
                 $args[] = self::NON_EXISTING_ENUM_VALUE;
 
             } else if ($typeHint === 'string') {
@@ -126,6 +129,9 @@ class RootEnumMethodCallExceptionTest extends TestCase {
 
             } else if ($typeHint === 'array') {
                 $args[] = ['whatever'];
+
+            } else if ($typeHint === Closure::class) {
+                $args[] = static fn (Enum $element): bool => false;
             }
         }
         return $args;
