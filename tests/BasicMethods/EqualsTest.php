@@ -16,6 +16,8 @@ use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
 #[CoversMethod(Enum::class, 'equals')]
+#[CoversMethod(Enum::class, 'is')]
+#[CoversMethod(Enum::class, 'isNot')]
 class EqualsTest extends TestCase {
 
     /**
@@ -32,6 +34,16 @@ class EqualsTest extends TestCase {
 
         $this->baseInstance1 = EnumWithPublicConstructor::ELEMENT1();
         $this->baseInstance2 = EnumWithPublicConstructor::ELEMENT2();
+    }
+
+    public function testIsAndIsNotUseEnumEquality(): void {
+        $equivalent = new EnumWithPublicConstructor(EnumWithPublicConstructor::ELEMENT1);
+
+        $this->assertNotSame($equivalent, $this->baseInstance1);
+        $this->assertTrue($this->baseInstance1->is($equivalent));
+        $this->assertFalse($this->baseInstance1->isNot($equivalent));
+        $this->assertFalse($this->baseInstance1->is($this->baseInstance2));
+        $this->assertTrue($this->baseInstance1->isNot($this->baseInstance2));
     }
 
     #[Test]
