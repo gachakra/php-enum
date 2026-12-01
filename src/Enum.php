@@ -85,9 +85,8 @@ abstract class Enum {
     public final static function __callStatic(string $name, array $args): self {
         self::throwIfCalledViaRootEnum();
 
-        if (!empty($args)) {
-            throw new BadMethodCallException("No arguments required for Enum, but given");
-        }
+        empty($args)
+        || throw new BadMethodCallException("No arguments required for Enum, but given");
 
         return static::of($name);
     }
@@ -96,7 +95,7 @@ abstract class Enum {
      * Enum constructor.
      * @param bool|float|int|string|null $value
      */
-    protected function __construct(mixed $value) {
+    protected function __construct(bool|float|int|string|null $value) {
         $this->name = self::nameByValue($value);
         $this->scalar = $value;
     }
@@ -180,7 +179,7 @@ abstract class Enum {
      * @param bool|float|int|string|null $value
      * @return static
      */
-    public final static function fromValue($value): self {
+    public final static function fromValue(bool|float|int|string|null $value): self {
         self::throwIfCalledViaRootEnum();
 
         return static::of(self::nameByValue($value));
@@ -216,7 +215,7 @@ abstract class Enum {
         }
 
         try {
-            $constants = (new ReflectionClass($enum))->getConstants();
+            $constants = new ReflectionClass($enum)->getConstants();
         } catch (ReflectionException $e) {
             throw new RuntimeException($e->getMessage(), 0, $e);
         }
@@ -339,9 +338,7 @@ abstract class Enum {
      * @param bool|float|int|string|null $value
      * @return string
      */
-    private static function nameByValue($value): string {
-        self::throwAgainstUnsupportedValueType($value);
-
+    private static function nameByValue(bool|float|int|string|null $value): string {
         $name = array_search($value, static::constants(), true);
 
         $name === false && self::throwAgainstUnknownValue($value);
@@ -394,14 +391,6 @@ abstract class Enum {
         }
     }
 
-    private static function throwAgainstUnsupportedValueType($value): void {
-        if (is_scalar($value) || is_null($value)) {
-            return;
-        }
-        $type = gettype($value);
-        throw new UnsupportedEnumValueTypeException("Enum value must be scalar or null, but $type given");
-    }
-
     private static function throwAgainstUnknownName(string $name): void {
         $enum = static::class;
         throw new EnumDomainException("Unknown Enum name: [$enum::$name]");
@@ -412,4 +401,3 @@ abstract class Enum {
         throw new EnumDomainException("Unknown Enum value in $enum: [$value]");
     }
 }
-

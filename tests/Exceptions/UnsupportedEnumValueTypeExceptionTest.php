@@ -15,6 +15,8 @@ use Generator;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
+use Tests\BasicMethods\EnumWithPublicConstructor;
+use TypeError;
 
 class UnsupportedEnumValueTypeExceptionTest extends TestCase {
 
@@ -33,6 +35,12 @@ class UnsupportedEnumValueTypeExceptionTest extends TestCase {
         $publicMethod();
     }
 
+    #[Test]
+    public function fromValueRejectsArrayArgument(): void {
+        $this->expectException(TypeError::class);
+
+        EnumWithPublicConstructor::fromValue([]);
+    }
 
     public static function provideEnumPublicMethods(): Generator {
 
@@ -80,12 +88,6 @@ class UnsupportedEnumValueTypeExceptionTest extends TestCase {
         }];
         yield [function () {
             ArrayTypeEnum::of('NON_EXISTING_NAME');
-        }];
-        yield [function () {
-            ArrayTypeEnum::fromValue([]);
-        }];
-        yield [function () {
-            ArrayTypeEnum::fromValue(['array']);
         }];
         yield [function () {
             ArrayTypeEnum::fromValue('non_array');

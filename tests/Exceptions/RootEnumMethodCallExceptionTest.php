@@ -8,7 +8,6 @@
 
 namespace Tests\Exceptions;
 
-
 use Gachakra\PhpEnum\Enum;
 use Gachakra\PhpEnum\Exceptions\RootEnumMethodCallException;
 use Generator;
@@ -18,6 +17,7 @@ use PHPUnit\Framework\TestCase;
 use ReflectionClass;
 use ReflectionException;
 use ReflectionMethod;
+use ReflectionNamedType;
 
 class RootEnumMethodCallExceptionTest extends TestCase {
 
@@ -114,12 +114,11 @@ class RootEnumMethodCallExceptionTest extends TestCase {
         $args = [];
         foreach ($method->getParameters() as $parameter) {
 
-            $typeHint = $parameter->getType()
-                    ? $parameter->getType()->getName()
-                    : '';
+            $type = $parameter->getType();
+            $typeHint = $type instanceof ReflectionNamedType ? $type->getName() : '';
 
             if ($typeHint === '') {
-                // when an arg does not have a type hint, always required Enum const value as an arg.
+                // Use an Enum value for untyped parameters and the fromValue() union.
                 $args[] = self::NON_EXISTING_ENUM_VALUE;
 
             } else if ($typeHint === 'string') {
