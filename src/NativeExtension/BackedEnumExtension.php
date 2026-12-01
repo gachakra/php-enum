@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Notonza\PhpEnum\NativeExtension;
+namespace Notonza\PhpEnumEx\NativeExtension;
 
 use BackedEnum;
 

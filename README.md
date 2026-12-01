@@ -1,8 +1,10 @@
-# php-enum
+# PHP EnumEx
 
 **Same enum, different behavior.**
 
-Extend PHP's native enums with reusable behavior, context-specific wrappers, and collection operations.
+EnumEx (pronounced "enum-ex") stands for **Enum Extension**, bringing extra flexibility and expressiveness to PHP enums.
+
+Native enum extensions, reusable enum traits, and class-based enums for PHP >= 8.4.
 
 Define a native enum once:
 
@@ -61,7 +63,7 @@ EuropeAirmailRate::from($weight)->postage(); // 110
 
 The original enum remains unchanged. New strategies can be added without modifying its definition or existing strategies.
 
-See the [complete strategy example](https://github.com/gachakra/php-enum/blob/32d4fd6c9c95f5d9c52cccc59c5ab9d9f8dcc9c6/examples/NativeExtension/Strategies/AirmailPostage.php). Imports and generic PHPDoc are omitted here for brevity, and the rates are illustrative.
+See the [complete strategy example](https://github.com/gachakra/php-enum/blob/25f0bf2d4f8ab304a3d2509010e362484425e34c/examples/NativeExtension/Strategies/AirmailPostage.php). Imports and generic PHPDoc are omitted here for brevity, and the rates are illustrative.
 
 Native enums you control can also gain common operations directly through [traits](#native-enum-traits), without a wrapper:
 
@@ -93,14 +95,14 @@ The original class-based `Enum` remains available for existing applications and 
 
 ## Requirements and installation
 
-The Composer package is `notonza/php-enum` (formerly `gachakra/php-enum`). Its PSR-4 root namespace is `Notonza\PhpEnum`.
+The Composer package is `notonza/php-enumex` (formerly `gachakra/php-enum`). Its PSR-4 root namespace is `Notonza\PhpEnumEx`.
 
 The library requires PHP `^8.4`. Development and testing require PHP 8.4.1 or later within that range because of the PHPUnit version in `composer.lock`.
 
 To install into another project, use Composer once the package is available through your configured repository:
 
 ```bash
-composer require notonza/php-enum
+composer require notonza/php-enumex
 ```
 
 For local development from a Git checkout:
@@ -114,9 +116,9 @@ The public APIs are organized by approach:
 
 | Namespace | Purpose |
 | --- | --- |
-| `Notonza\PhpEnum\NativeExtension` | Native enum extension classes |
-| `Notonza\PhpEnum\NativeTraits` | Reusable native enum traits |
-| `Notonza\PhpEnum\ClassBased` | Original class-based Enum and its exceptions |
+| `Notonza\PhpEnumEx\NativeExtension` | Native enum extension classes |
+| `Notonza\PhpEnumEx\NativeTraits` | Reusable native enum traits |
+| `Notonza\PhpEnumEx\ClassBased` | Original class-based Enum and its exceptions |
 
 The `Internal` namespace is not a public API.
 
@@ -140,7 +142,7 @@ Keep presentation concerns out of the domain layer. An order status is a domain 
 The wrapper can also carry context such as a locale, which native enum cases cannot store as instance properties.
 
 ```php
-use Notonza\PhpEnum\NativeExtension\EnumExtension;
+use Notonza\PhpEnumEx\NativeExtension\EnumExtension;
 
 enum OrderStatus {
     case Pending;
@@ -185,14 +187,14 @@ $en->label(); // Paid
 $ja->is($en); // true: both wrap the same native case
 ```
 
-See [Presentation / OrderStatus](https://github.com/gachakra/php-enum/blob/32d4fd6c9c95f5d9c52cccc59c5ab9d9f8dcc9c6/examples/NativeExtension/Presentation/OrderStatus.php).
+See [Presentation / OrderStatus](https://github.com/gachakra/php-enum/blob/25f0bf2d4f8ab304a3d2509010e362484425e34c/examples/NativeExtension/Presentation/OrderStatus.php).
 
 #### 2. Extend an enum from a third-party library
 
 Suppose a vendor SDK exposes a `PaymentStatus` enum. Application-specific policies can be added without modifying the SDK or wrapping its values in a second enum definition.
 
 ```php
-use Notonza\PhpEnum\NativeExtension\EnumExtension;
+use Notonza\PhpEnumEx\NativeExtension\EnumExtension;
 use Examples\NativeExtension\External\Vendor\PaymentStatus;
 
 /** @extends EnumExtension<PaymentStatus> */
@@ -215,14 +217,14 @@ $policy->requiresNotification(); // true
 $policy->unwrap() === PaymentStatus::Failed; // true
 ```
 
-The example simulates a vendor SDK; replace the imported enum with the actual vendor type in an application. See [External / PaymentStatus](https://github.com/gachakra/php-enum/blob/32d4fd6c9c95f5d9c52cccc59c5ab9d9f8dcc9c6/examples/NativeExtension/External/PaymentStatus.php).
+The example simulates a vendor SDK; replace the imported enum with the actual vendor type in an application. See [External / PaymentStatus](https://github.com/gachakra/php-enum/blob/25f0bf2d4f8ab304a3d2509010e362484425e34c/examples/NativeExtension/External/PaymentStatus.php).
 
 #### 3. Share and specialize behavior through inheritance
 
 Native enums cannot inherit from other enums or classes. Extension classes can share implementation through an abstract parent and specialize it for distinct enum types.
 
 ```php
-use Notonza\PhpEnum\NativeExtension\BackedEnumExtension;
+use Notonza\PhpEnumEx\NativeExtension\BackedEnumExtension;
 
 /**
  * @template TCase of BackedEnum
@@ -245,14 +247,14 @@ ArticleAccess::from(ArticlePermission::Write)->canPublish(); // false
 UserAccess::from(UserPermission::Admin)->canDeleteUser(); // true
 ```
 
-See [Inheritance / Permission](https://github.com/gachakra/php-enum/blob/32d4fd6c9c95f5d9c52cccc59c5ab9d9f8dcc9c6/examples/NativeExtension/Inheritance/Permission.php).
+See [Inheritance / Permission](https://github.com/gachakra/php-enum/blob/25f0bf2d4f8ab304a3d2509010e362484425e34c/examples/NativeExtension/Inheritance/Permission.php).
 
 #### 4. Strategy: vary behavior without changing the enum
 
 Use a single native enum for weight categories and choose a strategy according to the destination. Each strategy receives the same type of enum case but supplies a different implementation. This example fixes the strategy constructor so the inherited factory can safely instantiate every subclass. If strategies require different constructor arguments, define factories in their concrete classes instead.
 
 ```php
-use Notonza\PhpEnum\NativeExtension\EnumExtension;
+use Notonza\PhpEnumEx\NativeExtension\EnumExtension;
 
 enum AirmailWeight: int {
     case UpTo25Grams = 25;
@@ -294,14 +296,14 @@ EuropeAirmailRate::from($weight)->postage(); // 110
 AfricaAirmailRate::from($weight)->postage(); // 130
 ```
 
-The rates are illustrative, not current postal rates. See [Strategies / AirmailPostage](https://github.com/gachakra/php-enum/blob/32d4fd6c9c95f5d9c52cccc59c5ab9d9f8dcc9c6/examples/NativeExtension/Strategies/AirmailPostage.php).
+The rates are illustrative, not current postal rates. See [Strategies / AirmailPostage](https://github.com/gachakra/php-enum/blob/25f0bf2d4f8ab304a3d2509010e362484425e34c/examples/NativeExtension/Strategies/AirmailPostage.php).
 
 #### 5. Backed enum extensions
 
 When the wrapper needs access to an int/string backing value, extend `BackedEnumExtension`. It adds `value()` and string conversion while retaining the original native case.
 
 ```php
-use Notonza\PhpEnum\NativeExtension\BackedEnumExtension;
+use Notonza\PhpEnumEx\NativeExtension\BackedEnumExtension;
 
 enum Currency: string {
     case JPY = 'JPY';
@@ -330,7 +332,7 @@ $currency->value(); // 'JPY'
 $currency->symbol(); // '¥'
 ```
 
-See [Backed / Currency](https://github.com/gachakra/php-enum/blob/32d4fd6c9c95f5d9c52cccc59c5ab9d9f8dcc9c6/examples/NativeExtension/Backed/Currency.php).
+See [Backed / Currency](https://github.com/gachakra/php-enum/blob/25f0bf2d4f8ab304a3d2509010e362484425e34c/examples/NativeExtension/Backed/Currency.php).
 
 For a simple method that naturally belongs to an enum you control, prefer an ordinary native enum method. A stateless helper or service may also be simpler than a wrapper when object state, inheritance, and instance-style APIs are not needed.
 
@@ -349,8 +351,8 @@ For a simple method that naturally belongs to an enum you control, prefer an ord
 For enums you own, use traits to add shared operations without wrapping the enum. This is useful when collection operations or debugging helpers should be available directly on several native enum types, but there is no need for an extension object:
 
 ```php
-use Notonza\PhpEnum\NativeTraits\BackedEnumCollections;
-use Notonza\PhpEnum\NativeTraits\EnumMethods;
+use Notonza\PhpEnumEx\NativeTraits\BackedEnumCollections;
+use Notonza\PhpEnumEx\NativeTraits\EnumMethods;
 
 enum Status: string {
     use BackedEnumCollections;
@@ -394,7 +396,7 @@ ShipmentStatus::joinValues();                    // ',0,1,2'
 ShipmentStatus::joinValues(';', skipEmpty: true); // '0;1;2'
 ```
 
-`JoinsEnumValues` is an example of an application-defined trait, not a library API. It builds on `values()` and optionally excludes empty strings while preserving valid values such as `'0'`. See [UseTrait / JoinsEnumValues](https://github.com/gachakra/php-enum/blob/32d4fd6c9c95f5d9c52cccc59c5ab9d9f8dcc9c6/examples/NativeTraits/UseTrait/JoinsEnumValues.php).
+`JoinsEnumValues` is an example of an application-defined trait, not a library API. It builds on `values()` and optionally excludes empty strings while preserving valid values such as `'0'`. See [UseTrait / JoinsEnumValues](https://github.com/gachakra/php-enum/blob/25f0bf2d4f8ab304a3d2509010e362484425e34c/examples/NativeTraits/UseTrait/JoinsEnumValues.php).
 
 ### Running the native enum examples
 
@@ -435,3 +437,5 @@ php -d zend.assertions=1 examples/NativeExtension/Presentation/OrderStatus.php
 The original class-based `Enum` is still part of this library. Its original README has been preserved, with current usage notes appended separately.
 
 [Read the Class-based Enum documentation](README-ClassBased.md).
+
+I call it いーなめ

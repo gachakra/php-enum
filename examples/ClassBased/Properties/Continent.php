@@ -13,7 +13,7 @@ namespace Examples\ClassBased\Properties;
 require_once __DIR__ . "/../../../vendor/autoload.php";
 
 use Override;
-use Notonza\PhpEnum\ClassBased\Enum;
+use Notonza\PhpEnumEx\ClassBased\Enum;
 
 /**
  * Class Continent

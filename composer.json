@@ -1,7 +1,7 @@
 {
-    "name": "notonza/php-enum",
+    "name": "notonza/php-enumex",
     "type": "library",
-    "description": "Native enum extensions, reusable enum traits, and class-based enums for PHP 8.4 and later",
+    "description": "Native enum extensions, reusable enum traits, and class-based enums for PHP >= 8.4",
     "keywords": [
         "php",
         "enum"
@@ -25,7 +25,7 @@
     },
     "autoload": {
         "psr-4": {
-            "Notonza\\PhpEnum\\": "src/"
+            "Notonza\\PhpEnumEx\\": "src/"
         }
     },
     "autoload-dev": {

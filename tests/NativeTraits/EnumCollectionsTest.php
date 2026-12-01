@@ -4,9 +4,9 @@
 
 namespace Tests\NativeTraits;
 
-use Notonza\PhpEnum\NativeTraits\BackedEnumCollections;
-use Notonza\PhpEnum\NativeTraits\EnumCollections;
-use Notonza\PhpEnum\NativeTraits\EnumMethods;
+use Notonza\PhpEnumEx\NativeTraits\BackedEnumCollections;
+use Notonza\PhpEnumEx\NativeTraits\EnumCollections;
+use Notonza\PhpEnumEx\NativeTraits\EnumMethods;
 use LogicException;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;

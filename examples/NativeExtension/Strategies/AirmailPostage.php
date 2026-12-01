@@ -6,7 +6,7 @@ namespace Examples\NativeExtension\Strategies;
 
 require_once __DIR__ . '/../../../vendor/autoload.php';
 
-use Notonza\PhpEnum\NativeExtension\EnumExtension;
+use Notonza\PhpEnumEx\NativeExtension\EnumExtension;
 
 enum AirmailWeight: int {
     case UpTo25Grams = 25;
