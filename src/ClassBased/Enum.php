@@ -328,24 +328,21 @@ abstract class Enum {
      * @return array<string, static>
      */
     public final static function filter(Closure|array $filtering): array {
+        return array_filter(static::elements(), self::collectionPredicate($filtering));
+    }
+
+    /**
+     * @param (Closure(static): bool)|array<array-key, static|bool|float|int|string|null> $excluding
+     * @return array<string, static>
+     */
+    public final static function except(Closure|array $excluding): array {
         $elements = static::elements();
+        $predicate = self::collectionPredicate($excluding);
 
-        if ($filtering instanceof Closure) {
-            return array_filter($elements, $filtering);
-        }
-
-        return array_filter($elements, static function (self $element) use ($filtering): bool {
-            foreach ($filtering as $candidate) {
-                $matches = $candidate instanceof self
-                    ? $element->equals($candidate)
-                    : $element->value() === $candidate;
-                if ($matches) {
-                    return true;
-                }
-            }
-
-            return false;
-        });
+        return array_filter(
+            $elements,
+            static fn (self $element): bool => !$predicate($element),
+        );
     }
 
     /**
@@ -362,21 +359,64 @@ abstract class Enum {
     }
 
     /**
-     * @param Closure(static): bool $excluding
+     * @param (Closure(static): bool)|array<array-key, static|bool|float|int|string|null> $filtering
      * @return Generator<string, static>
      */
-    public final static function iterateExcept(Closure $excluding): Generator {
+    public final static function iterateFilter(Closure|array $filtering): Generator {
         $elements = static::iterate();
+        $predicate = self::collectionPredicate($filtering);
 
-        $iterate = static function () use ($elements, $excluding): Generator {
+        $iterate = static function () use ($elements, $predicate): Generator {
             foreach ($elements as $name => $element) {
-                if (!$excluding($element)) {
+                if ($predicate($element)) {
                     yield $name => $element;
                 }
             }
         };
 
         return $iterate();
+    }
+
+    /**
+     * @param (Closure(static): bool)|array<array-key, static|bool|float|int|string|null> $excluding
+     * @return Generator<string, static>
+     */
+    public final static function iterateExcept(Closure|array $excluding): Generator {
+        $elements = static::iterate();
+        $predicate = self::collectionPredicate($excluding);
+
+        $iterate = static function () use ($elements, $predicate): Generator {
+            foreach ($elements as $name => $element) {
+                if (!$predicate($element)) {
+                    yield $name => $element;
+                }
+            }
+        };
+
+        return $iterate();
+    }
+
+    /**
+     * @param (Closure(static): bool)|array<array-key, static|bool|float|int|string|null> $condition
+     * @return Closure(static): bool
+     */
+    private static function collectionPredicate(Closure|array $condition): Closure {
+        if ($condition instanceof Closure) {
+            return $condition;
+        }
+
+        return static function (self $element) use ($condition): bool {
+            foreach ($condition as $candidate) {
+                $matches = $candidate instanceof self
+                    ? $element->equals($candidate)
+                    : $element->value() === $candidate;
+                if ($matches) {
+                    return true;
+                }
+            }
+
+            return false;
+        };
     }
 
     /**

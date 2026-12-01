@@ -101,18 +101,31 @@ $element->is(PublicEnumChild::elements()['ELEMENT1']); // true
 $element->is(PublicEnumChild::valueToElement()['element1']); // true
 ```
 
-`filter()` accepts a closure or an array of enum elements and values. It preserves the constant names as keys and compares raw values strictly.
+`filter()` returns matching elements, while `except()` returns non-matching elements. Both accept a closure or an array of enum elements and values, preserve constant names as keys and element order, compare enum elements by equality, and compare raw values strictly. An empty array matches no elements.
 
 ```php
 PublicEnumChild::filter(
     fn (PublicEnumChild $element): bool
-        => $element->isNot(PublicEnumChild::ELEMENT1()),
+        => $element->is(PublicEnumChild::ELEMENT1()),
 );
 PublicEnumChild::filter([
     'element1',
     PublicEnumChild::ELEMENT2,
     PublicEnumChild::ELEMENT3(),
 ]);
+PublicEnumChild::except([
+    PublicEnumChild::ELEMENT1(),
+]);
+```
+
+`iterate()` yields all elements as a Generator. `iterateFilter()` and `iterateExcept()` accept the same conditions as `filter()` and `except()`, but evaluate them lazily as the iterator advances. All three iterators preserve the element names as keys.
+
+```php
+foreach (PublicEnumChild::iterateExcept([
+    PublicEnumChild::ELEMENT1(),
+]) as $name => $element) {
+    // ...
+}
 ```
 
 ### Custom Methods
@@ -235,7 +248,7 @@ The method throws `EnumDomainException` if two distinct enum values produce the 
 
 ### Constants that share a method name
 
-PHP resolves method names case-insensitively. If `ExampleEnum` defines a `FILTER` constant, `ExampleEnum::FILTER()` resolves to the existing `filter()` method. Retrieve the enum element by its constant name with `ExampleEnum::of('FILTER')`.
+PHP resolves method names case-insensitively. If `ExampleEnum` defines a `FILTER` constant, `ExampleEnum::FILTER()` resolves to the existing `filter()` method. Retrieve the enum element by its constant name with `ExampleEnum::of('FILTER')`. The same applies to other collection method names, such as `EXCEPT` and `ITERATEFILTER`.
 
 ### Dispatching on enum objects
 

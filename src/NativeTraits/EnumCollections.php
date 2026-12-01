@@ -49,21 +49,21 @@ trait EnumCollections {
      * @return array<string, static>
      */
     public static function filter(Closure|array $filtering): array {
+        return array_filter(static::elements(), self::collectionPredicate($filtering));
+    }
+
+    /**
+     * @param (Closure(static): bool)|array<array-key, UnitEnum|int|string> $excluding
+     * @return array<string, static>
+     */
+    public static function except(Closure|array $excluding): array {
         $elements = static::elements();
-        if ($filtering instanceof Closure) {
-            return array_filter($elements, $filtering);
-        }
+        $predicate = self::collectionPredicate($excluding);
 
-        return array_filter($elements, static function (UnitEnum $case) use ($filtering): bool {
-            foreach ($filtering as $candidate) {
-                if ($case === $candidate
-                    || ($case instanceof BackedEnum && $case->value === $candidate)) {
-                    return true;
-                }
-            }
-
-            return false;
-        });
+        return array_filter(
+            $elements,
+            static fn (UnitEnum $case): bool => !$predicate($case),
+        );
     }
 
     /** @return Generator<string, static> */
@@ -72,15 +72,52 @@ trait EnumCollections {
     }
 
     /**
-     * @param Closure(static): bool $excluding
+     * @param (Closure(static): bool)|array<array-key, UnitEnum|int|string> $filtering
      * @return Generator<string, static>
      */
-    public static function iterateExcept(Closure $excluding): Generator {
+    public static function iterateFilter(Closure|array $filtering): Generator {
+        $predicate = self::collectionPredicate($filtering);
+
         foreach (static::iterate() as $name => $case) {
-            if (!$excluding($case)) {
+            if ($predicate($case)) {
                 yield $name => $case;
             }
         }
+    }
+
+    /**
+     * @param (Closure(static): bool)|array<array-key, UnitEnum|int|string> $excluding
+     * @return Generator<string, static>
+     */
+    public static function iterateExcept(Closure|array $excluding): Generator {
+        $predicate = self::collectionPredicate($excluding);
+
+        foreach (static::iterate() as $name => $case) {
+            if (!$predicate($case)) {
+                yield $name => $case;
+            }
+        }
+    }
+
+    /**
+     * @param (Closure(static): bool)|array<array-key, UnitEnum|int|string> $condition
+     * @return Closure(static): bool
+     */
+    private static function collectionPredicate(Closure|array $condition): Closure {
+        if ($condition instanceof Closure) {
+            return $condition;
+        }
+
+        return static function (UnitEnum $case) use ($condition): bool {
+            foreach ($condition as $candidate) {
+                if ($case === $candidate
+                    || ($case instanceof BackedEnum && $case->value === $candidate)) {
+                    return true;
+                }
+            }
+
+            return false;
+        };
     }
 
     public static function random(): static {
