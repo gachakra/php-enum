@@ -1,0 +1,9 @@
+# Development-only files are excluded from Composer dist archives.
+/.github export-ignore
+/.gitignore export-ignore
+/.gitattributes export-ignore
+/docker export-ignore
+/docker-compose.yml export-ignore
+/examples export-ignore
+/tests export-ignore
+/phpunit.xml export-ignore

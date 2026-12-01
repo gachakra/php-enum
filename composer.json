@@ -1,0 +1,38 @@
+{
+    "name": "notonza/php-enum",
+    "type": "library",
+    "description": "Native enum extensions, reusable enum traits, and class-based enums for PHP 8.4 and later",
+    "keywords": [
+        "php",
+        "enum"
+    ],
+    "license": "MIT",
+    "authors": [
+        {
+            "name": "Kangin Kim",
+            "email": "gachakra.kangin@notonza.dev"
+        }
+    ],
+    "require": {
+        "php": "^8.4"
+    },
+    "require-dev": {
+        "phpunit/phpunit": "^13.0"
+    },
+    "config": {
+        "optimize-autoloader": true,
+        "sort-packages": true
+    },
+    "autoload": {
+        "psr-4": {
+            "Notonza\\PhpEnum\\": "src/"
+        }
+    },
+    "autoload-dev": {
+        "psr-4": {
+            "Tests\\": "tests/"
+        }
+    },
+    "minimum-stability": "dev",
+    "prefer-stable": true
+}

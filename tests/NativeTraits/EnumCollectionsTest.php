@@ -1,0 +1,237 @@
+<?php
+
+// Deliberately weak typing: fromValue() must still avoid implicit coercion.
+
+namespace Tests\NativeTraits;
+
+use Notonza\PhpEnum\NativeTraits\BackedEnumCollections;
+use Notonza\PhpEnum\NativeTraits\EnumCollections;
+use Notonza\PhpEnum\NativeTraits\EnumMethods;
+use LogicException;
+use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\TestCase;
+use TypeError;
+use ValueError;
+
+enum PureStatus {
+    use EnumCollections;
+    use EnumMethods;
+
+    case Pending;
+    case Paid;
+    case Shipped;
+}
+
+enum NumericStatus: int {
+    use BackedEnumCollections;
+    use EnumMethods;
+
+    case Zero = 0;
+    case One  = 1;
+    case Two  = 2;
+}
+
+enum StringStatus: string {
+    use BackedEnumCollections;
+    use EnumMethods;
+
+    case Zero  = '0';
+    case Empty = '';
+}
+
+enum EmptyEnum {
+    use EnumCollections;
+}
+
+enum EmptyBackedEnum: int {
+    use BackedEnumCollections;
+}
+
+// Deliberate runtime misuse to verify the defensive contract.
+enum MisappliedBackedTrait {
+    use BackedEnumCollections;
+
+    case A;
+}
+
+enum EmptyMisappliedBackedTrait {
+    use BackedEnumCollections;
+}
+
+final class EnumCollectionsTest extends TestCase {
+
+    public function testPureCollections(): void {
+        $expected = [
+            'Pending' => PureStatus::Pending,
+            'Paid' => PureStatus::Paid,
+            'Shipped' => PureStatus::Shipped,
+        ];
+
+        $this->assertSame($expected, PureStatus::elements());
+        $this->assertSame(array_keys($expected), PureStatus::names());
+        $this->assertSame(3, PureStatus::count());
+        $this->assertSame(PureStatus::Paid, PureStatus::of('Paid'));
+        $this->assertTrue(PureStatus::has('Paid'));
+        $this->assertFalse(PureStatus::has('paid'));
+        $this->assertContains(PureStatus::random(), PureStatus::cases());
+        $this->assertSame($expected, iterator_to_array(PureStatus::iterate()));
+        $this->assertSame(['Paid' => PureStatus::Paid], PureStatus::filter(
+            static fn (PureStatus $case): bool => $case === PureStatus::Paid,
+        ));
+        $this->assertSame([
+            'Pending' => PureStatus::Pending,
+            'Shipped' => PureStatus::Shipped,
+        ], PureStatus::filter([PureStatus::Shipped, PureStatus::Pending, PureStatus::Pending]));
+        $this->assertSame([], PureStatus::filter(['Paid', NumericStatus::One]));
+        $this->assertSame([], PureStatus::filter([]));
+    }
+
+    public function testIterationIsLazyAndPreservesKeys(): void {
+        $calls = 0;
+        $iterated = PureStatus::iterateExcept(static function (PureStatus $case) use (&$calls): bool {
+            ++$calls;
+
+            return $case === PureStatus::Paid;
+        });
+
+        $this->assertSame(0, $calls);
+        $this->assertSame(PureStatus::Pending, $iterated->current());
+        $this->assertSame(1, $calls);
+        $this->assertSame([
+            'Pending' => PureStatus::Pending,
+            'Shipped' => PureStatus::Shipped,
+        ], iterator_to_array($iterated));
+        $this->assertSame(3, $calls);
+        $this->assertSame([], iterator_to_array(PureStatus::iterateExcept(static fn (): bool => true)));
+    }
+
+    public function testBackedCollectionsUseStrictValues(): void {
+        $this->assertSame([0, 1, 2], NumericStatus::values());
+        $this->assertSame([0 => NumericStatus::Zero, 1 => NumericStatus::One, 2 => NumericStatus::Two], NumericStatus::valueToElement());
+        $this->assertSame(NumericStatus::Zero, NumericStatus::fromValue(0));
+        $this->assertTrue(NumericStatus::hasValue(0));
+        $this->assertFalse(NumericStatus::hasValue('0'));
+        $this->assertFalse(NumericStatus::hasValue(false));
+        $this->assertSame([], NumericStatus::filter(['0', StringStatus::Zero]));
+        $this->assertSame(['Zero' => NumericStatus::Zero, 'Two' => NumericStatus::Two], NumericStatus::filter([NumericStatus::Two, 0]));
+        $this->assertSame(['0', ''], StringStatus::values());
+        $this->assertSame(StringStatus::Zero, StringStatus::fromValue('0'));
+        $this->assertSame(StringStatus::Empty, StringStatus::fromValue(''));
+        $this->assertSame([0 => StringStatus::Zero, '' => StringStatus::Empty], StringStatus::valueToElement());
+        $this->assertFalse(StringStatus::hasValue(0));
+    }
+
+    public function testUnknownName(): void {
+        $this->expectException(ValueError::class);
+
+        PureStatus::of('paid');
+    }
+
+    public function testNumericStringIsNotAnIntegerBackingValue(): void {
+        $this->expectException(ValueError::class);
+
+        NumericStatus::fromValue('0');
+    }
+
+    public function testIntegerIsNotAStringBackingValue(): void {
+        $this->expectException(ValueError::class);
+
+        StringStatus::fromValue(0);
+    }
+
+    #[DataProvider('invalidBackingValues')]
+    public function testUnsupportedValueTypes(mixed $value): void {
+        $this->assertFalse(NumericStatus::hasValue($value));
+        $this->expectException(TypeError::class);
+
+        NumericStatus::fromValue($value);
+    }
+
+    public static function invalidBackingValues(): iterable {
+        yield [false];
+        yield [0.0];
+        yield [null];
+        yield [[]];
+        yield [new \stdClass()];
+        yield [new class {
+            public function __toString(): string {
+                return '0';
+            }
+        }];
+    }
+
+    public function testStringableIsNotCoercedToStringBackingValue(): void {
+        $this->expectException(TypeError::class);
+
+        StringStatus::fromValue(new class {
+            public function __toString(): string {
+                return '0';
+            }
+        });
+    }
+
+    public function testDebugAndComparison(): void {
+        $this->assertTrue(PureStatus::Paid->is(PureStatus::Paid));
+        $this->assertTrue(PureStatus::Paid->isNot(PureStatus::Pending));
+        $this->assertFalse(NumericStatus::Zero->is(StringStatus::Zero));
+        $this->assertSame(PureStatus::class . '::Paid', PureStatus::Paid->canonicalName());
+        $this->assertSame(PureStatus::class . '::Paid', PureStatus::Paid->debugOutput());
+        $this->assertSame([
+            PureStatus::class . '::Pending',
+            PureStatus::class . '::Paid',
+            PureStatus::class . '::Shipped',
+        ], PureStatus::listDebugOutput());
+        $this->assertSame([
+            StringStatus::class . "::Zero / '0'",
+            StringStatus::class . "::Empty / ''",
+        ], StringStatus::listDebugOutput(' / '));
+        $this->assertSame(NumericStatus::class . '::Zero => 0', NumericStatus::Zero->debugOutput());
+    }
+
+    public function testUnknownIntegerBackingValue(): void {
+        $this->assertFalse(NumericStatus::hasValue(123));
+        $this->expectException(ValueError::class);
+
+        NumericStatus::fromValue(123);
+    }
+
+    public function testEmptyBackedEnumCollections(): void {
+        $this->assertSame([], EmptyBackedEnum::values());
+        $this->assertSame([], EmptyBackedEnum::valueToElement());
+        $this->assertFalse(EmptyBackedEnum::hasValue(0));
+        $this->expectException(ValueError::class);
+
+        EmptyBackedEnum::fromValue(0);
+    }
+
+    #[DataProvider('backedOperations')]
+    public function testBackedTraitRejectsPureEnums(string $enum, string $method, array $arguments): void {
+        $this->expectException(LogicException::class);
+        $this->expectExceptionMessage('BackedEnumCollections requires a backed enum');
+
+        $enum::$method(...$arguments);
+    }
+
+    public static function backedOperations(): iterable {
+        foreach ([MisappliedBackedTrait::class, EmptyMisappliedBackedTrait::class] as $enum) {
+            yield [$enum, 'values', []];
+            yield [$enum, 'hasValue', [0]];
+            yield [$enum, 'fromValue', ['']];
+            yield [$enum, 'fromValue', [false]];
+            yield [$enum, 'valueToElement', []];
+        }
+    }
+
+    public function testEmptyEnumCollections(): void {
+        $this->assertSame([], EmptyEnum::elements());
+        $this->assertSame([], EmptyEnum::names());
+        $this->assertSame(0, EmptyEnum::count());
+        $this->assertFalse(EmptyEnum::has('Unknown'));
+        $this->assertSame([], iterator_to_array(EmptyEnum::iterate()));
+        $this->assertSame([], EmptyEnum::filter([]));
+        $this->assertSame([], EmptyEnum::listDebugOutput());
+        $this->expectException(ValueError::class);
+
+        EmptyEnum::random();
+    }
+}
