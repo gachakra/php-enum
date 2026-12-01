@@ -243,6 +243,20 @@ Unlike native backed enums, class-based enums also support boolean, float, and n
 
 See [UseTrait / JoinsEnumValues](examples/ClassBased/UseTrait/JoinsEnumValues.php) and the [native enum counterpart](examples/NativeTraits/UseTrait/JoinsEnumValues.php). Both are example traits, not library APIs.
 
+### Share an empty case through inheritance
+
+Optional form fields sometimes represent an unselected option as either `null` or an empty string. A common application-defined base class, `StringEnumWithEmptyValue`, can normalize these two inputs and share an empty case across several string-valued class-based enums.
+
+```php
+ContactChannel::fromNullableString(null)->isEmpty(); // true
+ContactChannel::fromNullableString('email')->isNotEmpty(); // true
+DeliveryWindow::fromNullableString('0')->isNotEmpty(); // true
+```
+
+The base declares `EMPTY` as a final protected string constant so it is inherited and cannot be redefined. Its nullable factory uses late static binding to return the concrete subclass. Unknown non-empty values still fail the normal strict lookup; they are not silently replaced by the empty case. Use this pattern only for string-valued enums where the application explicitly treats null and an empty string as equivalent.
+
+See [Inheritance / StringEnumWithEmptyValue](examples/ClassBased/Inheritance/StringEnumWithEmptyValue.php). This is an application-specific example, not a library API.
+
 ### Class-based enum examples
 
 The original class-based enum examples are grouped under `examples/ClassBased/`:
@@ -251,6 +265,7 @@ The original class-based enum examples are grouped under `examples/ClassBased/`:
 php -d zend.assertions=1 examples/ClassBased/Attributes/Continent.php
 php -d zend.assertions=1 examples/ClassBased/BasicMethods/Continent.php
 php -d zend.assertions=1 examples/ClassBased/Inheritance/HotelPriceTable.php
+php -d zend.assertions=1 examples/ClassBased/Inheritance/StringEnumWithEmptyValue.php
 php -d zend.assertions=1 examples/ClassBased/Properties/Continent.php
 php -d zend.assertions=1 examples/ClassBased/Strategies/AirmailPostage.php
 php -d zend.assertions=1 examples/ClassBased/UseTrait/JoinsEnumValues.php
