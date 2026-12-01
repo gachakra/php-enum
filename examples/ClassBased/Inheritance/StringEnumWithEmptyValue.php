@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Examples\ClassBased\Inheritance\OptionalFormValues;
+namespace Examples\ClassBased\Inheritance;
 
 use Notonza\PhpEnum\ClassBased\Enum;
 use Notonza\PhpEnum\ClassBased\Exceptions\EnumDomainException;
@@ -37,17 +37,13 @@ abstract class StringEnumWithEmptyValue extends Enum {
 
 // Optional selections from a checkout form.
 final class ContactChannel extends StringEnumWithEmptyValue {
-    // @phpstan-ignore classConstant.unused (Enum::constants() reads cases through reflection.)
-    private const string EMAIL = 'email';
-    // @phpstan-ignore classConstant.unused (Enum::constants() reads cases through reflection.)
-    private const string PHONE = 'phone';
+    private const string EMAIL = 'email'; // @phpstan-ignore classConstant.unused (Enum::constants() reads cases through reflection.)
+    private const string PHONE = 'phone'; // @phpstan-ignore classConstant.unused (Enum::constants() reads cases through reflection.)
 }
 
 final class DeliveryWindow extends StringEnumWithEmptyValue {
-    // @phpstan-ignore classConstant.unused (Enum::constants() reads cases through reflection.)
-    private const string MORNING = '0';
-    // @phpstan-ignore classConstant.unused (Enum::constants() reads cases through reflection.)
-    private const string AFTERNOON = '1';
+    private const string MORNING   = '0'; // @phpstan-ignore classConstant.unused (Enum::constants() reads cases through reflection.)
+    private const string AFTERNOON = '1'; // @phpstan-ignore classConstant.unused (Enum::constants() reads cases through reflection.)
 }
 
 // Missing and explicitly empty inputs select the same inherited case.

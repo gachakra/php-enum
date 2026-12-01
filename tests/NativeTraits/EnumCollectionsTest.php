@@ -27,15 +27,15 @@ enum NumericStatus: int {
     use EnumMethods;
 
     case Zero = 0;
-    case One = 1;
-    case Two = 2;
+    case One  = 1;
+    case Two  = 2;
 }
 
 enum StringStatus: string {
     use BackedEnumCollections;
     use EnumMethods;
 
-    case Zero = '0';
+    case Zero  = '0';
     case Empty = '';
 }
 

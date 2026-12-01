@@ -110,7 +110,7 @@ class EnumLookupTest extends TestCase {
 final class LookupEnumFixture extends Enum {
 
     private const string FILTER = 'example';
-    private const string ZERO = '0';
+    private const string ZERO   = '0';
 
     public static function constructFrom(mixed $value): self {
         return new self($value);
@@ -119,13 +119,13 @@ final class LookupEnumFixture extends Enum {
 
 final class BooleanLookupEnumFixture extends Enum {
 
-    private const bool ON = true;
+    private const bool ON  = true;
     private const bool OFF = false;
 }
 
 final class FloatLookupEnumFixture extends Enum {
 
-    private const float ZERO = 0.0;
+    private const float ZERO     = 0.0;
     private const float FRACTION = 1.25;
     private const NONE = null;
 }

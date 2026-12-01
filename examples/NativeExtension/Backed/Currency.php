@@ -2,6 +2,8 @@
 
 declare(strict_types=1);
 
+namespace Examples\NativeExtension\Backed;
+
 require_once __DIR__ . '/../../../vendor/autoload.php';
 
 use Notonza\PhpEnum\NativeExtension\BackedEnumExtension;
@@ -32,4 +34,4 @@ $currency = CurrencyFormatter::from(Currency::JPY);
 assert($currency->value() === 'JPY');
 assert((string) $currency === 'JPY');
 assert($currency->symbol() === '¥');
-assert($currency->debugOutput() === "Currency::JPY => 'JPY'");
+assert($currency->debugOutput() === Currency::class . "::JPY => 'JPY'");

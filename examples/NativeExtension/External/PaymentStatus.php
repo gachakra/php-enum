@@ -6,10 +6,10 @@ namespace Examples\NativeExtension\External\Vendor {
 
     // Simulated third-party SDK: application code cannot modify this enum.
     enum PaymentStatus: string {
-        case Succeeded = 'succeeded';
+        case Succeeded  = 'succeeded';
         case Processing = 'processing';
-        case Failed = 'failed';
-        case Refunded = 'refunded';
+        case Failed     = 'failed';
+        case Refunded   = 'refunded';
     }
 }
 
@@ -30,13 +30,13 @@ namespace Examples\NativeExtension\External {
         public function isCompleted(): bool {
             return match ($this->unwrap()) {
                 PaymentStatus::Succeeded, PaymentStatus::Refunded => true,
-                PaymentStatus::Processing, PaymentStatus::Failed => false,
+                PaymentStatus::Processing, PaymentStatus::Failed  => false,
             };
         }
 
         public function requiresNotification(): bool {
             return match ($this->unwrap()) {
-                PaymentStatus::Succeeded, PaymentStatus::Failed => true,
+                PaymentStatus::Succeeded, PaymentStatus::Failed    => true,
                 PaymentStatus::Processing, PaymentStatus::Refunded => false,
             };
         }

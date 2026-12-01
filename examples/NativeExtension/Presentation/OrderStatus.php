@@ -29,16 +29,16 @@ final readonly class OrderStatusPresentation extends EnumExtension {
 
     public function label(): string {
         return match ($this->locale) {
-            'ja' => match ($this->unwrap()) {
-                OrderStatus::Pending => '支払い待ち',
-                OrderStatus::Paid => '支払い済み',
-                OrderStatus::Shipped => '発送済み',
+            'ja'    => match ($this->unwrap()) {
+                OrderStatus::Pending   => '支払い待ち',
+                OrderStatus::Paid      => '支払い済み',
+                OrderStatus::Shipped   => '発送済み',
                 OrderStatus::Cancelled => 'キャンセル済み',
             },
-            'en' => match ($this->unwrap()) {
-                OrderStatus::Pending => 'Pending',
-                OrderStatus::Paid => 'Paid',
-                OrderStatus::Shipped => 'Shipped',
+            'en'    => match ($this->unwrap()) {
+                OrderStatus::Pending   => 'Pending',
+                OrderStatus::Paid      => 'Paid',
+                OrderStatus::Shipped   => 'Shipped',
                 OrderStatus::Cancelled => 'Cancelled',
             },
             default => throw new DomainException('Unsupported locale: ' . $this->locale),
@@ -47,9 +47,9 @@ final readonly class OrderStatusPresentation extends EnumExtension {
 
     public function color(): string {
         return match ($this->unwrap()) {
-            OrderStatus::Pending => 'yellow',
-            OrderStatus::Paid => 'blue',
-            OrderStatus::Shipped => 'green',
+            OrderStatus::Pending   => 'yellow',
+            OrderStatus::Paid      => 'blue',
+            OrderStatus::Shipped   => 'green',
             OrderStatus::Cancelled => 'gray',
         };
     }

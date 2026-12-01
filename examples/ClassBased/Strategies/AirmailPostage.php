@@ -8,8 +8,11 @@
 
 declare(strict_types=1);
 
+namespace Examples\ClassBased\Strategies;
+
 require_once __DIR__ . "/../../../vendor/autoload.php";
 
+use OutOfRangeException;
 use Notonza\PhpEnum\ClassBased\Enum;
 use Notonza\PhpEnum\ClassBased\Exceptions\EnumDomainException;
 
@@ -59,13 +62,13 @@ interface Postage {
  */
 final class AirmailDestination extends Enum implements Destination {
 
-    private const string AFRICA = 'Africa';
-    private const string ASIA = 'Asia';
-    private const string EUROPE = 'Europe';
+    private const string AFRICA        = 'Africa';
+    private const string ASIA          = 'Asia';
+    private const string EUROPE        = 'Europe';
     private const string NORTH_AMERICA = 'North America';
     private const string SOUTH_AMERICA = 'South America';
-    private const string ANTARCTICA = 'Antarctica';
-    private const string AUSTRALIA = 'Australia';
+    private const string ANTARCTICA    = 'Antarctica';
+    private const string AUSTRALIA     = 'Australia';
 
     /** @return AirmailPostage */
     public function postage(Mail $mail): Postage {
@@ -116,7 +119,7 @@ final class AirmailWeightType extends Enum implements WeightType {
 
 class Airmail implements Mail {
 
-    private int $grams;
+    private int        $grams;
     private WeightType $weightType;
 
     public static function fromGrams(int $grams): self {

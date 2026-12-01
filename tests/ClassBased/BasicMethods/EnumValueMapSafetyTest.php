@@ -138,23 +138,23 @@ class EnumValueMapSafetyTest extends TestCase {
 
 final class SafeBooleanMapFixture extends Enum {
 
-    private const bool ON = true;
+    private const bool ON  = true;
     private const bool OFF = false;
     private const NONE = null;
 }
 
 final class SafeStringMapFixture extends Enum {
 
-    private const string ZERO = '0';
+    private const string ZERO   = '0';
     private const string PADDED = '01';
-    private const string TEXT = 'text';
+    private const string TEXT   = 'text';
 }
 
 final class SafeFloatMapFixture extends Enum {
 
-    private const float ONE = 1.0;
-    private const float NEGATIVE = -2.0;
-    private const float MINIMUM = PHP_INT_MIN * 1.0;
+    private const float ONE          = 1.0;
+    private const float NEGATIVE     = -2.0;
+    private const float MINIMUM      = PHP_INT_MIN * 1.0;
     private const float MAXIMUM_SAFE = (PHP_INT_MAX - 1023) * 1.0;
 }
 
@@ -202,7 +202,7 @@ final class SubnormalFloatMapFixture extends Enum {
 
 final class CloseFloatMapFixture extends Enum {
 
-    private const float FIRST = 0.1;
+    private const float FIRST  = 0.1;
     private const float SECOND = 0.10000000000000002;
     private const NONE = null;
 }

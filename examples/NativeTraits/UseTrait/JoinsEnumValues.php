@@ -33,9 +33,9 @@ enum ShipmentStatus: string {
     use JoinsEnumValues;
 
     case Unspecified = '';
-    case Pending = '0';
-    case Shipped = '1';
-    case Delivered = '2';
+    case Pending     = '0';
+    case Shipped     = '1';
+    case Delivered   = '2';
 }
 
 // Produce delimited value lists for API filters and export configuration.
