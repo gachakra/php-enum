@@ -2,7 +2,7 @@
 
 **Same enum, different behavior.**
 
-EnumEx stands for **Enum Extension**, bringing extra flexibility and expressiveness to PHP enums.
+EnumEx (pronounced "enum-ex") stands for **Enum Extension**, bringing extra flexibility and expressiveness to PHP enums.
 
 Native enum extensions, reusable enum traits, and class-based enums for PHP >= 8.4.
 
