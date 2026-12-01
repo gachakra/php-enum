@@ -4,32 +4,42 @@ Inspired by this article https://qiita.com/Hiraku/items/71e385b56dcaa37629fe (Ja
 
 See the [main README](README.md) for native enum extensions and traits.
 
-## Requirements and quick start
+Define enum elements as class constants and add your own methods to encapsulate domain-specific behavior. Unlike native backed enums, class-based enums can use float values directly, as in this weight conversion example.
 
-The library requires PHP `^8.4`. Development and testing require PHP 8.4.1 or later within that range because of the PHPUnit version in `composer.lock`. The following development and example commands are for a Git checkout of the corresponding version; examples and Docker files are intentionally excluded from Composer dist archives.
+```php
+use Notonza\PhpEnumEx\ClassBased\Enum;
 
-```bash
-composer install
-vendor/bin/phpunit
-```
+/**
+ * Method annotations for IDE support.
+ *
+ * @method static self GRAM()
+ * @method static self KILOGRAM()
+ * @method static self POUND()
+ */
+final class WeightUnit extends Enum {
 
-```bash
-docker compose up -d --build --remove-orphans
-docker compose logs -f php
-```
+    private const float GRAM     = 1.0;
+    private const float KILOGRAM = 1000.0;
+    private const float POUND    = 453.59237;
 
-Docker is a CLI-only development environment; no HTTP service or host port is published. The `--remove-orphans` option also removes the obsolete Nginx service if you used an older checkout.
+    public function toGrams(float $weight): float {
+        return $weight * $this->value();
+    }
 
-Wait until the PHP service logs show `Composer installation complete`. On the first run, dependencies may still be installing after the container starts. Press Ctrl+C to stop following the logs (the PHP container remains running), then enter the PHP container and run the example:
+    public function convert(float $weight, self $to): float {
+        return $this->toGrams($weight) / $to->value();
+    }
+}
 
-```bash
-docker compose exec php bash
-php -d zend.assertions=1 examples/ClassBased/BasicMethods/Continent.php
+WeightUnit::KILOGRAM()->toGrams(2); // 2000.0
+
+WeightUnit::KILOGRAM()->convert(2, WeightUnit::GRAM());  // 2000.0
+WeightUnit::POUND()->convert(1, WeightUnit::KILOGRAM()); // 0.45359237
 ```
 
 ## When to use class-based enums
 
-The original class-based implementation remains supported. For new code, prefer native enums unless the set of constants itself needs to be inherited or changed, or an existing integration requires the original API. For example, seasonal subclasses can add or override room-price constants (see [Inheritance / HotelPriceTable](https://github.com/gachakra/php-enum/blob/25f0bf2d4f8ab304a3d2509010e362484425e34c/examples/ClassBased/Inheritance/HotelPriceTable.php)). For a fixed set of rooms with different pricing behavior, native enums with separate strategies may be a better fit.
+The original class-based implementation remains supported. For new code, prefer native enums unless the set of constants itself needs to be inherited or changed, backing values beyond int and string are needed, or an existing integration requires the original API. For example, seasonal subclasses can add or override room-price constants (see [Inheritance / HotelPriceTable](https://github.com/gachakra/php-enum/blob/25f0bf2d4f8ab304a3d2509010e362484425e34c/examples/ClassBased/Inheritance/HotelPriceTable.php)). For a fixed set of rooms with different pricing behavior, native enums with separate strategies may be a better fit.
 
 ## Usage
 
@@ -44,8 +54,6 @@ Inherit the protected constructor or define an accessible protected/public const
 use Notonza\PhpEnumEx\ClassBased\Enum;
 
 /**
- * Method annotations for IDE support.
- *
  * @method static self ELEMENT1()
  * @method static self ELEMENT2()
  */
@@ -97,7 +105,11 @@ $element->is(PublicEnumChild::valueToElement()['element1']); // true
 
 ```php
 PublicEnumChild::filter(fn (PublicEnumChild $element): bool => $element->is(PublicEnumChild::ELEMENT1()));
-PublicEnumChild::filter(['element1', PublicEnumChild::ELEMENT2, PublicEnumChild::ELEMENT3()]);
+PublicEnumChild::filter([
+    'element1',
+    PublicEnumChild::ELEMENT2,
+    PublicEnumChild::ELEMENT3(),
+]);
 ```
 
 ### Custom Methods
@@ -327,6 +339,29 @@ DeliveryWindow::fromNullableString('0')->isNotEmpty(); // true
 The base declares `EMPTY` as a final protected string constant so it is inherited and cannot be redefined. Its nullable factory accepts `mixed` so that it can reject non-string, non-null inputs with `TypeError` before PHP can coerce them, even when the caller uses weak typing. It normalizes null to the empty string and uses late static binding to return the concrete subclass. Unknown non-empty strings still fail the normal strict lookup; they are not silently replaced by the empty case. Use this pattern only for string-valued enums where the application explicitly treats null and an empty string as equivalent.
 
 See [Inheritance / StringEnumWithEmptyValue](https://github.com/gachakra/php-enum/blob/25f0bf2d4f8ab304a3d2509010e362484425e34c/examples/ClassBased/Inheritance/StringEnumWithEmptyValue.php). This is an application-specific example, not a library API.
+
+## Requirements and quick start
+
+The library requires PHP `^8.4`. Development and testing require PHP 8.4.1 or later within that range because of the PHPUnit version in `composer.lock`. The following development and example commands are for a Git checkout of the corresponding version; examples and Docker files are intentionally excluded from Composer dist archives.
+
+```bash
+composer install
+vendor/bin/phpunit
+```
+
+```bash
+docker compose up -d --build --remove-orphans
+docker compose logs -f php
+```
+
+Docker is a CLI-only development environment; no HTTP service or host port is published. The `--remove-orphans` option also removes the obsolete Nginx service if you used an older checkout.
+
+Wait until the PHP service logs show `Composer installation complete`. On the first run, dependencies may still be installing after the container starts. Press Ctrl+C to stop following the logs (the PHP container remains running), then enter the PHP container and run the example:
+
+```bash
+docker compose exec php bash
+php -d zend.assertions=1 examples/ClassBased/BasicMethods/Continent.php
+```
 
 ## Class-based enum examples
 
