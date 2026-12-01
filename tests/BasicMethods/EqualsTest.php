@@ -16,6 +16,8 @@ use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
 #[CoversMethod(Enum::class, 'equals')]
+#[CoversMethod(Enum::class, 'is')]
+#[CoversMethod(Enum::class, 'isNot')]
 class EqualsTest extends TestCase {
 
     /**
@@ -32,6 +34,16 @@ class EqualsTest extends TestCase {
 
         $this->baseInstance1 = EnumWithPublicConstructor::ELEMENT1();
         $this->baseInstance2 = EnumWithPublicConstructor::ELEMENT2();
+    }
+
+    public function testIsAndIsNotUseEnumEquality(): void {
+        $equivalent = new EnumWithPublicConstructor(EnumWithPublicConstructor::ELEMENT1);
+
+        $this->assertNotSame($equivalent, $this->baseInstance1);
+        $this->assertTrue($this->baseInstance1->is($equivalent));
+        $this->assertFalse($this->baseInstance1->isNot($equivalent));
+        $this->assertFalse($this->baseInstance1->is($this->baseInstance2));
+        $this->assertTrue($this->baseInstance1->isNot($this->baseInstance2));
     }
 
     #[Test]
@@ -83,8 +95,13 @@ class EqualsTest extends TestCase {
 
     #[Test]
     public function not_equal_to_the_same_name_value_instances_in_another_enum(): void {
-        
-            $this->assertFalse($this->baseInstance1->equals(EnumWithProtectedConstructor::ELEMENT1()));
+            $other = EnumWithProtectedConstructor::ELEMENT1();
+
+            $this->assertSame($this->baseInstance1->name(), $other->name());
+            $this->assertSame($this->baseInstance1->value(), $other->value());
+            $this->assertFalse($this->baseInstance1->equals($other));
+            $this->assertFalse($this->baseInstance1->is($other));
+            $this->assertTrue($this->baseInstance1->isNot($other));
 
             $this->assertFalse($this->baseInstance1->equals(EnumWithProtectedConstructor::of('ELEMENT1')));
             $this->assertFalse($this->baseInstance1->equals(EnumWithProtectedConstructor::fromValue('element1')));
