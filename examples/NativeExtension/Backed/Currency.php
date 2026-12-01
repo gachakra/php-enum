@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 require_once __DIR__ . '/../../../vendor/autoload.php';
 
-use Gachakra\PhpEnum\BackedEnumExtension;
+use Notonza\PhpEnum\NativeExtension\BackedEnumExtension;
 
 enum Currency: string {
     case JPY = 'JPY';

@@ -1,7 +1,7 @@
 {
-    "name": "gachakra/php-enum",
-    "type": "vcs",
-    "description": "Class-based enums for PHP 8.4 and later",
+    "name": "notonza/php-enum",
+    "type": "library",
+    "description": "Native enum extensions, reusable enum traits, and class-based enums for PHP 8.4 and later",
     "keywords": [
         "php",
         "enum"
@@ -25,7 +25,7 @@
     },
     "autoload": {
         "psr-4": {
-            "Gachakra\\PhpEnum\\": "src/"
+            "Notonza\\PhpEnum\\": "src/"
         }
     },
     "autoload-dev": {

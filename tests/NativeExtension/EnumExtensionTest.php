@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace Tests\NativeExtension;
 
-use Gachakra\PhpEnum\BackedEnumExtension;
-use Gachakra\PhpEnum\EnumExtension;
+use Notonza\PhpEnum\NativeExtension\BackedEnumExtension;
+use Notonza\PhpEnum\NativeExtension\EnumExtension;
 use LogicException;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;

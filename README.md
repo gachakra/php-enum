@@ -61,7 +61,7 @@ EuropeAirmailRate::from($weight)->postage(); // 110
 
 The original enum remains unchanged. New strategies can be added without modifying its definition or existing strategies.
 
-See the [complete strategy example](examples/NativeExtension/Strategies/AirmailPostage.php). Imports and generic PHPDoc are omitted here for brevity, and the rates are illustrative.
+See the [complete strategy example](https://github.com/gachakra/php-enum/blob/5c8770558271eeedddcf88817889d12b3d5322e7/examples/NativeExtension/Strategies/AirmailPostage.php). Imports and generic PHPDoc are omitted here for brevity, and the rates are illustrative.
 
 Native enums you control can also gain common operations directly through [traits](#native-enum-traits), without a wrapper:
 
@@ -93,12 +93,32 @@ The original class-based `Enum` remains available for existing applications and 
 
 ## Requirements and installation
 
+The Composer package is `notonza/php-enum` (formerly `gachakra/php-enum`). Its PSR-4 root namespace is `Notonza\PhpEnum`.
+
 The library requires PHP `^8.4`. Development and testing require PHP 8.4.1 or later within that range because of the PHPUnit version in `composer.lock`.
+
+To install into another project, use Composer once the package is available through your configured repository:
+
+```bash
+composer require notonza/php-enum
+```
+
+For local development from a Git checkout:
 
 ```bash
 composer install
 vendor/bin/phpunit
 ```
+
+The public APIs are organized by approach:
+
+| Namespace | Purpose |
+| --- | --- |
+| `Notonza\PhpEnum\NativeExtension` | Native enum extension classes |
+| `Notonza\PhpEnum\NativeTraits` | Reusable native enum traits |
+| `Notonza\PhpEnum\ClassBased` | Original class-based Enum and its exceptions |
+
+The `Internal` namespace is not a public API.
 
 ## Choosing an approach
 
@@ -120,7 +140,7 @@ Keep presentation concerns out of the domain layer. An order status is a domain 
 The wrapper can also carry context such as a locale, which native enum cases cannot store as instance properties.
 
 ```php
-use Gachakra\PhpEnum\EnumExtension;
+use Notonza\PhpEnum\NativeExtension\EnumExtension;
 
 enum OrderStatus {
     case Pending;
@@ -165,14 +185,14 @@ $en->label(); // Paid
 $ja->is($en); // true: both wrap the same native case
 ```
 
-See [Presentation / OrderStatus](examples/NativeExtension/Presentation/OrderStatus.php).
+See [Presentation / OrderStatus](https://github.com/gachakra/php-enum/blob/5c8770558271eeedddcf88817889d12b3d5322e7/examples/NativeExtension/Presentation/OrderStatus.php).
 
 #### 2. Extend an enum from a third-party library
 
 Suppose a vendor SDK exposes a `PaymentStatus` enum. Application-specific policies can be added without modifying the SDK or wrapping its values in a second enum definition.
 
 ```php
-use Gachakra\PhpEnum\EnumExtension;
+use Notonza\PhpEnum\NativeExtension\EnumExtension;
 use Examples\NativeExtension\External\Vendor\PaymentStatus;
 
 /** @extends EnumExtension<PaymentStatus> */
@@ -195,14 +215,14 @@ $policy->requiresNotification(); // true
 $policy->unwrap() === PaymentStatus::Failed; // true
 ```
 
-The example simulates a vendor SDK; replace the imported enum with the actual vendor type in an application. See [External / PaymentStatus](examples/NativeExtension/External/PaymentStatus.php).
+The example simulates a vendor SDK; replace the imported enum with the actual vendor type in an application. See [External / PaymentStatus](https://github.com/gachakra/php-enum/blob/5c8770558271eeedddcf88817889d12b3d5322e7/examples/NativeExtension/External/PaymentStatus.php).
 
 #### 3. Share and specialize behavior through inheritance
 
 Native enums cannot inherit from other enums or classes. Extension classes can share implementation through an abstract parent and specialize it for distinct enum types.
 
 ```php
-use Gachakra\PhpEnum\BackedEnumExtension;
+use Notonza\PhpEnum\NativeExtension\BackedEnumExtension;
 
 /**
  * @template TCase of BackedEnum
@@ -225,14 +245,14 @@ ArticleAccess::from(ArticlePermission::Write)->canPublish(); // false
 UserAccess::from(UserPermission::Admin)->canDeleteUser(); // true
 ```
 
-See [Inheritance / Permission](examples/NativeExtension/Inheritance/Permission.php).
+See [Inheritance / Permission](https://github.com/gachakra/php-enum/blob/5c8770558271eeedddcf88817889d12b3d5322e7/examples/NativeExtension/Inheritance/Permission.php).
 
 #### 4. Strategy: vary behavior without changing the enum
 
 Use a single native enum for weight categories and choose a strategy according to the destination. Each strategy receives the same type of enum case but supplies a different implementation. This example fixes the strategy constructor so the inherited factory can safely instantiate every subclass. If strategies require different constructor arguments, define factories in their concrete classes instead.
 
 ```php
-use Gachakra\PhpEnum\EnumExtension;
+use Notonza\PhpEnum\NativeExtension\EnumExtension;
 
 enum AirmailWeight: int {
     case UpTo25Grams = 25;
@@ -274,14 +294,14 @@ EuropeAirmailRate::from($weight)->postage(); // 110
 AfricaAirmailRate::from($weight)->postage(); // 130
 ```
 
-The rates are illustrative, not current postal rates. See [Strategies / AirmailPostage](examples/NativeExtension/Strategies/AirmailPostage.php).
+The rates are illustrative, not current postal rates. See [Strategies / AirmailPostage](https://github.com/gachakra/php-enum/blob/5c8770558271eeedddcf88817889d12b3d5322e7/examples/NativeExtension/Strategies/AirmailPostage.php).
 
 #### 5. Backed enum extensions
 
 When the wrapper needs access to an int/string backing value, extend `BackedEnumExtension`. It adds `value()` and string conversion while retaining the original native case.
 
 ```php
-use Gachakra\PhpEnum\BackedEnumExtension;
+use Notonza\PhpEnum\NativeExtension\BackedEnumExtension;
 
 enum Currency: string {
     case JPY = 'JPY';
@@ -310,7 +330,7 @@ $currency->value(); // 'JPY'
 $currency->symbol(); // '¥'
 ```
 
-See [Backed / Currency](examples/NativeExtension/Backed/Currency.php).
+See [Backed / Currency](https://github.com/gachakra/php-enum/blob/5c8770558271eeedddcf88817889d12b3d5322e7/examples/NativeExtension/Backed/Currency.php).
 
 For a simple method that naturally belongs to an enum you control, prefer an ordinary native enum method. A stateless helper or service may also be simpler than a wrapper when object state, inheritance, and instance-style APIs are not needed.
 
@@ -329,8 +349,8 @@ For a simple method that naturally belongs to an enum you control, prefer an ord
 For enums you own, use traits to add shared operations without wrapping the enum. This is useful when collection operations or debugging helpers should be available directly on several native enum types, but there is no need for an extension object:
 
 ```php
-use Gachakra\PhpEnum\Traits\BackedEnumCollections;
-use Gachakra\PhpEnum\Traits\EnumMethods;
+use Notonza\PhpEnum\NativeTraits\BackedEnumCollections;
+use Notonza\PhpEnum\NativeTraits\EnumMethods;
 
 enum Status: string {
     use BackedEnumCollections;
@@ -355,9 +375,30 @@ Status::Paid->debugOutput(); // Status::Paid => 'paid'
 - `valueToElement()` follows PHP array key conversion rules: integer-like string keys become integers.
 - Traits are opt-in and introduce method names that must not conflict with other methods in the enum. They do not replace the native `cases()`, `from()`, or `tryFrom()` APIs.
 
+### Combine library traits with your own traits
+
+The library's collection methods can serve as building blocks for application-specific traits. For example, a custom `JoinsEnumValues` trait can turn all backing values into a comma- or semicolon-delimited list for an API filter or export configuration.
+
+```php
+enum ShipmentStatus: string {
+    use BackedEnumCollections;
+    use JoinsEnumValues;
+
+    case Unspecified = '';
+    case Pending = '0';
+    case Shipped = '1';
+    case Delivered = '2';
+}
+
+ShipmentStatus::joinValues();                    // ',0,1,2'
+ShipmentStatus::joinValues(';', skipEmpty: true); // '0;1;2'
+```
+
+`JoinsEnumValues` is an example of an application-defined trait, not a library API. It builds on `values()` and optionally excludes empty strings while preserving valid values such as `'0'`. See [UseTrait / JoinsEnumValues](https://github.com/gachakra/php-enum/blob/5c8770558271eeedddcf88817889d12b3d5322e7/examples/NativeTraits/UseTrait/JoinsEnumValues.php).
+
 ### Running the native enum examples
 
-Run each script independently after `composer install` (assertions enabled):
+The examples are available in the linked source revision, not in the Composer dist archive. To run them, use a Git checkout of the corresponding version and run `composer install` first. Run each script independently with assertions enabled:
 
 ```bash
 php -d zend.assertions=1 examples/NativeExtension/Presentation/OrderStatus.php
@@ -366,16 +407,21 @@ php -d zend.assertions=1 examples/NativeExtension/Inheritance/Permission.php
 php -d zend.assertions=1 examples/NativeExtension/Strategies/AirmailPostage.php
 php -d zend.assertions=1 examples/NativeExtension/Backed/Currency.php
 php -d zend.assertions=1 examples/NativeTraits/Collections/EnumCollections.php
+php -d zend.assertions=1 examples/NativeTraits/UseTrait/JoinsEnumValues.php
 ```
 
 ## Running examples in Docker
 
+From a Git checkout (not the installed Composer package):
+
 ```bash
-docker compose up -d --build
+docker compose up -d --build --remove-orphans
 docker compose logs -f php
 ```
 
-Wait until the PHP service logs show `Composer installation complete`. On the first run, dependencies may still be installing after the container starts. Press Ctrl+C to stop following the logs (the containers remain running), then enter the PHP container and run the example:
+Docker is a CLI-only development environment; no HTTP service or host port is published. The `--remove-orphans` option also removes the obsolete Nginx service if you used an older checkout.
+
+Wait until the PHP service logs show `Composer installation complete`. On the first run, dependencies may still be installing after the container starts. Press Ctrl+C to stop following the logs (the PHP container remains running), then enter the PHP container and run the example:
 
 ```bash
 docker compose exec php bash

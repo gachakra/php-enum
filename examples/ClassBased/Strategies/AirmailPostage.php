@@ -10,8 +10,8 @@ declare(strict_types=1);
 
 require_once __DIR__ . "/../../../vendor/autoload.php";
 
-use Gachakra\PhpEnum\Enum;
-use Gachakra\PhpEnum\Exceptions\EnumDomainException;
+use Notonza\PhpEnum\ClassBased\Enum;
+use Notonza\PhpEnum\ClassBased\Exceptions\EnumDomainException;
 
 
 /**
@@ -19,7 +19,7 @@ use Gachakra\PhpEnum\Exceptions\EnumDomainException;
  * just a simple simple example.
  *
  * Interface Destination
- * @package Gachakra\PhpEnum\Examples\Strategies
+ * @package Examples\ClassBased\Strategies
  */
 interface Destination {
 
