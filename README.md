@@ -1,6 +1,6 @@
 # PHP EnumEx
 
-[![Latest Stable Version](https://poser.pugx.org/notonza/php-enumex/v)](https://packagist.org/packages/notonza/php-enumex)
+[![Latest Stable Version](https://img.shields.io/packagist/v/notonza/php-enumex)](https://packagist.org/packages/notonza/php-enumex)
 
 **Same enum, different behavior.**
 
