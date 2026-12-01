@@ -15,6 +15,8 @@ php examples/BasicMethods/Continent.php # or another example php file
 #### Using a Private or Protected Constructor
 ```php
 /**
+ * Method annotations for IDE support.
+ *
  * @method static self ELEMENT1
  * @method static self ELEMENT2
  */
@@ -102,8 +104,6 @@ Inherit the protected constructor or define an accessible protected/public const
 use Notonza\PhpEnumEx\ClassBased\Enum;
 
 /**
- * Method annotations for IDE support.
- *
  * @method static self ELEMENT1()
  * @method static self ELEMENT2()
  */
