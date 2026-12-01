@@ -104,7 +104,10 @@ $element->is(PublicEnumChild::valueToElement()['element1']); // true
 `filter()` accepts a closure or an array of enum elements and values. It preserves the constant names as keys and compares raw values strictly.
 
 ```php
-PublicEnumChild::filter(fn (PublicEnumChild $element): bool => $element->is(PublicEnumChild::ELEMENT1()));
+PublicEnumChild::filter(
+    fn (PublicEnumChild $element): bool
+        => $element->is(PublicEnumChild::ELEMENT1()),
+);
 PublicEnumChild::filter([
     'element1',
     PublicEnumChild::ELEMENT2,
