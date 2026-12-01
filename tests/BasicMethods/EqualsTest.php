@@ -95,8 +95,13 @@ class EqualsTest extends TestCase {
 
     #[Test]
     public function not_equal_to_the_same_name_value_instances_in_another_enum(): void {
-        
-            $this->assertFalse($this->baseInstance1->equals(EnumWithProtectedConstructor::ELEMENT1()));
+            $other = EnumWithProtectedConstructor::ELEMENT1();
+
+            $this->assertSame($this->baseInstance1->name(), $other->name());
+            $this->assertSame($this->baseInstance1->value(), $other->value());
+            $this->assertFalse($this->baseInstance1->equals($other));
+            $this->assertFalse($this->baseInstance1->is($other));
+            $this->assertTrue($this->baseInstance1->isNot($other));
 
             $this->assertFalse($this->baseInstance1->equals(EnumWithProtectedConstructor::of('ELEMENT1')));
             $this->assertFalse($this->baseInstance1->equals(EnumWithProtectedConstructor::fromValue('element1')));

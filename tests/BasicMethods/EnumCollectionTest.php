@@ -6,6 +6,7 @@ namespace Tests\BasicMethods;
 
 use Gachakra\PhpEnum\Enum;
 use PHPUnit\Framework\TestCase;
+use ValueError;
 
 class EnumCollectionTest extends TestCase {
 
@@ -59,10 +60,47 @@ class EnumCollectionTest extends TestCase {
         $this->assertSame(['THIRD', 'FIRST', 'SECOND'], $visited);
     }
 
-    public function testEmptyEnumHasNoElementsToIterate(): void {
+    public function testIteratorsDeferConstructionAndShareCachedElements(): void {
+        $all = LazyEnumFixture::iterate();
+        $remaining = LazyEnumFixture::iterateExcept(static fn (LazyEnumFixture $element): bool => false);
+
+        $this->assertSame(0, LazyEnumFixture::$constructed);
+        $elements = iterator_to_array($all);
+        $this->assertSame(1, LazyEnumFixture::$constructed);
+        $this->assertSame(['ONLY' => LazyEnumFixture::of('ONLY')], $elements);
+        $this->assertSame($elements, iterator_to_array($remaining));
+        $this->assertSame(1, LazyEnumFixture::$constructed);
+    }
+
+    public function testEmptyEnumCollectionOperationsReturnEmptyResults(): void {
         $this->assertSame(0, EmptyEnumFixture::count());
+        $this->assertSame([], EmptyEnumFixture::constants());
         $this->assertSame([], EmptyEnumFixture::elements());
+        $this->assertSame([], EmptyEnumFixture::names());
+        $this->assertSame([], EmptyEnumFixture::values());
+        $this->assertSame([], EmptyEnumFixture::toStrings());
+        $this->assertSame([], EmptyEnumFixture::valueToElement());
+        $this->assertSame([], EmptyEnumFixture::listDebugOutput());
         $this->assertSame([], iterator_to_array(EmptyEnumFixture::iterate()));
+    }
+
+    public function testEmptyEnumDoesNotInvokeFilteringCallbacks(): void {
+        $calls = 0;
+        $predicate = static function (EmptyEnumFixture $element) use (&$calls): bool {
+            $calls++;
+            return false;
+        };
+
+        $this->assertSame([], EmptyEnumFixture::filter([]));
+        $this->assertSame([], EmptyEnumFixture::filter($predicate));
+        $this->assertSame([], iterator_to_array(EmptyEnumFixture::iterateExcept($predicate)));
+        $this->assertSame(0, $calls);
+    }
+
+    public function testRandomOnAnEmptyEnumThrowsValueError(): void {
+        $this->expectException(ValueError::class);
+
+        EmptyEnumFixture::random();
     }
 }
 
@@ -74,4 +112,16 @@ final class CollectionEnumFixture extends Enum {
 }
 
 final class EmptyEnumFixture extends Enum {
+}
+
+final class LazyEnumFixture extends Enum {
+
+    private const string ONLY = 'only';
+
+    public static int $constructed = 0;
+
+    protected function __construct(string $value) {
+        parent::__construct($value);
+        self::$constructed++;
+    }
 }

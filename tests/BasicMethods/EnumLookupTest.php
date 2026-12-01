@@ -8,6 +8,7 @@ namespace Tests\BasicMethods;
 use BadMethodCallException;
 use Gachakra\PhpEnum\Enum;
 use Gachakra\PhpEnum\Exceptions\EnumDomainException;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Stringable;
 use TypeError;
@@ -36,6 +37,43 @@ class EnumLookupTest extends TestCase {
 
         $this->expectException(EnumDomainException::class);
         LookupEnumFixture::fromValue(0);
+    }
+
+    /** @param class-string<Enum> $enum */
+    #[DataProvider('provideSpecialValues')]
+    public function testLookupPreservesTheTypeAndReturnsTheCachedElement(string $enum, string $name, bool|float|null $value): void {
+        $this->assertTrue($enum::hasValue($value));
+        $element = $enum::fromValue($value);
+
+        $this->assertSame($value, $element->value());
+        $this->assertSame($enum::of($name), $element);
+    }
+
+    /** @return iterable<string, array{class-string<Enum>, string, bool|float|null}> */
+    public static function provideSpecialValues(): iterable {
+        yield 'true' => [BooleanLookupEnumFixture::class, 'ON', true];
+        yield 'false' => [BooleanLookupEnumFixture::class, 'OFF', false];
+        yield 'zero float' => [FloatLookupEnumFixture::class, 'ZERO', 0.0];
+        yield 'fractional float' => [FloatLookupEnumFixture::class, 'FRACTION', 1.25];
+        yield 'null' => [FloatLookupEnumFixture::class, 'NONE', null];
+    }
+
+    /** @param class-string<Enum> $enum */
+    #[DataProvider('provideMissingScalarValues')]
+    public function testWeakLookupRejectsScalarsThatOnlyMatchAfterCoercion(string $enum, int|string $value): void {
+        $this->assertFalse($enum::hasValue($value));
+        $this->expectException(EnumDomainException::class);
+
+        $enum::fromValue($value);
+    }
+
+    /** @return iterable<string, array{class-string<Enum>, int|string}> */
+    public static function provideMissingScalarValues(): iterable {
+        yield 'integer zero is not false' => [BooleanLookupEnumFixture::class, 0];
+        yield 'integer one is not true' => [BooleanLookupEnumFixture::class, 1];
+        yield 'integer zero is not float zero' => [FloatLookupEnumFixture::class, 0];
+        yield 'numeric string is not a float' => [FloatLookupEnumFixture::class, '1.25'];
+        yield 'empty string is not null' => [FloatLookupEnumFixture::class, ''];
     }
 
     public function testConstantWithAMethodNameIsAccessibleThroughOf(): void {
@@ -77,4 +115,17 @@ final class LookupEnumFixture extends Enum {
     public static function constructFrom(mixed $value): self {
         return new self($value);
     }
+}
+
+final class BooleanLookupEnumFixture extends Enum {
+
+    private const bool ON = true;
+    private const bool OFF = false;
+}
+
+final class FloatLookupEnumFixture extends Enum {
+
+    private const float ZERO = 0.0;
+    private const float FRACTION = 1.25;
+    private const NONE = null;
 }
