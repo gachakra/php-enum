@@ -25,8 +25,12 @@ final class AirmailRate {
 foreach (['asia' => [90, 160], 'europe' => [110, 190], 'africa' => [130, 230]] as $destination => $expected) {
     $rateType = AirmailRate::resolve($destination); // returns class-string
 
+    // Workaround for PHPStan's dynamic first-class callable type inference.
+    /** @phpstan-var \Closure(AirmailWeight): AirmailRateStrategy $rateFactory */
+    $rateFactory = $rateType::from(...);
+
     $rates = EnumCollection::of(AirmailWeight::class)
-        ->wrapCasesAs($rateType::from(...));
+        ->wrapCasesAs($rateFactory);
 
     assert(calculatePostage($rates->fromValue(25)) === $expected[0]);
     assert(calculatePostage($rates->fromValue(50)) === $expected[1]);
