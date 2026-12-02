@@ -19,7 +19,6 @@ use Notonza\PhpEnumEx\EnumCase;
 use Notonza\PhpEnumEx\EnumCollection;
 
 enum ByteUnit: int {
-
     case BYTE     = 1;
     case KIBIBYTE = 1 << 10;
     case MEBIBYTE = 1 << 20;
@@ -93,7 +92,6 @@ use Notonza\PhpEnumEx\EnumCase;
 use Notonza\PhpEnumEx\EnumCollection;
 
 enum FilePermission: int {
-
     case READ    = 1 << 0;
     case WRITE   = 1 << 1;
     case EXECUTE = 1 << 2;
@@ -485,7 +483,7 @@ final readonly class CurrencyFormatter extends EnumCase {
 
     public function format(int|float $amount, bool $grouping = true): string {
         $decimals = match ($this->unwrap()) {
-            Currency::JPY => 0,
+            Currency::JPY                => 0,
             Currency::USD, Currency::EUR => 2,
         };
 
@@ -624,7 +622,6 @@ An int-backed enum can represent individual permission flags. A bitwise OR combi
 use Notonza\PhpEnumEx\EnumTraits\EnumCollections;
 
 enum FilePermission: int {
-
     use EnumCollections;
 
     case READ    = 1 << 0;
