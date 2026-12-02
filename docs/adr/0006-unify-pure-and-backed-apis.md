@@ -39,6 +39,7 @@ Reuse stable internal algorithms for logical values, strict lookup, array matchi
 
 ## Alternatives considered
 
+- Naming the wrapper-selection method `casesAs()` or `wrapCaseAs()`: prefer `wrapCasesAs()` because the operation selects the wrapping policy for all cases in a collection, even though the factory receives one native case at a time. A shorter `casesAs()` alias may be considered later if usage warrants it; it is not part of the current v2 API or a commitment to add it. Any future alias must preserve the same generic type inference, immutability, lazy generation and native-case identity contract.
 - Separate pure/backed public classes and dispatch with a factory: previously accepted, now unnecessary once their contracts coincide. A custom subclass can still enforce a domain-specific native enum type through its constructor.
 - Keep BackedEnumCollections separate: redundant under the shared logical-value contract.
 - Define from()/tryFrom() in the common trait: conflicts with PHP's native backed enum methods.
