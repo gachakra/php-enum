@@ -241,6 +241,41 @@ A fluent alternative such as as(CompositeOrder::Sensitive)->with(CompositeDuplic
 
 A separate readonly CompositeType value object containing the two enums was also considered. It might represent the combined policy if a real use warrants it, but it is not required by the two-argument API. Do not make CompositeType depend on constructing EnumComposite if EnumComposite itself requires CompositeType to construct; avoid circular initialization. The factored design is a useful example of composition without requiring the library to bootstrap itself.
 
+### Default construction (follow-up proposal)
+
+The owner also wants a default composite, rather than requiring every caller to choose both policies. A proposed default is Sensitive + Preserve: retain every supplied case in input order and give that order significance in structural comparison. This loses no information and does not reject a valid native case merely because it is repeated. The owner has requested a default; the particular pair remains a recommendation for confirmation.
+
+```php
+$composite = EnumComposite::of(
+    Country::Japan,
+    Country::France,
+    Country::Japan,
+);
+```
+
+This would be equivalent to as(CompositeOrder::Sensitive, CompositeDuplicates::Preserve)->of(...) and would align the standard factory with EnumCase::of() and EnumCollection::of(). The ordinary factory should construct the standard base instance rather than infer a subclass constructor.
+
+A further candidate is to provide defaults on both parameters of as():
+
+```php
+public static function as(
+    CompositeOrder $order = CompositeOrder::Sensitive,
+    CompositeDuplicates $duplicates = CompositeDuplicates::Preserve,
+): EnumCompositeBuilder;
+```
+
+Here EnumCompositeBuilder is only a provisional return type. This permits either positional order selection or named selection of the duplicate policy:
+
+```php
+EnumComposite::as(CompositeOrder::Insensitive)
+    ->of(...$cases);
+
+EnumComposite::as(duplicates: CompositeDuplicates::Remove)
+    ->of(...$cases);
+```
+
+An immutable builder and a direct factory should use the same construction and validation path. Do not confuse the default behavior with a shortcut that promises unique cases. The default pair, named-argument labels, as() signature and intermediate type still require agreement and verification; no implementation is authorized here.
+
 ### Additional validation and open decisions
 
 Before implementation, decide whether the independent-policy proposal supersedes the four-case CompositeType design; confirm names, input normalization order, exception contract, defaults (or require both policies), equality across construction histories, and where the policies live. Verify all six combinations, including repeated identical cases from multiple unpacked arrays, distinct cases with colliding names/backing values, order reversals, first-occurrence retention if adopted, duplicate rejection, and equality of retained representations constructed by different routes. Do not introduce runtime code, aliases, or a release on the basis of this follow-up alone.
