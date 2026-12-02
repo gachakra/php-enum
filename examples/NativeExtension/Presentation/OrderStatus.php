@@ -71,10 +71,18 @@ assert($ja->color() === 'blue');
 assert($ja->is($en)); // Same case, different presentation state.
 assert($ja->unwrap() === $status);
 
-$statuses = EnumCollection::of(OrderStatus::class)->wrapCasesAs(
-    static fn (OrderStatus $case) => new OrderStatusPresentation($case, 'ja'),
+$statuses = EnumCollection::of(OrderStatus::class);
+$japanese = $statuses->wrapCasesAs(
+    static fn (OrderStatus $case)
+        => new OrderStatusPresentation($case, 'ja'),
+);
+$english = $statuses->wrapCasesAs(
+    static fn (OrderStatus $case)
+        => new OrderStatusPresentation($case, 'en'),
 );
 
 assert($statuses->fromValue('Paid')->value() === 'Paid');
-assert((string) $statuses->fromName('Paid') === '支払い済み');
-assert($statuses->fromName('Paid')->is($en));
+assert((string) $japanese->fromName('Paid') === '支払い済み');
+assert($english->fromName('Paid')->label() === 'Paid');
+assert($japanese->fromName('Paid')->is($english->fromName('Paid')));
+assert($japanese->fromName('Paid')->is($en));

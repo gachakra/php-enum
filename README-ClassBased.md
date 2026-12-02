@@ -37,11 +37,46 @@ WeightUnit::KILOGRAM()->convert(2, WeightUnit::GRAM());  // 2000.0
 WeightUnit::POUND()->convert(1, WeightUnit::KILOGRAM()); // 0.45359237
 ```
 
+Integer values can also be used directly in domain-specific methods. For example, byte units can use bit shifts to define exact powers of two and expose both numeric and formatted values.
+
+```php
+/**
+ * @method static self BYTE()
+ * @method static self KIBIBYTE()
+ * @method static self MEBIBYTE()
+ * @method static self GIBIBYTE()
+ */
+final class ByteUnit extends Enum {
+
+    private const int BYTE     = 1;
+    private const int KIBIBYTE = 1 << 10;
+    private const int MEBIBYTE = 1 << 20;
+    private const int GIBIBYTE = 1 << 30;
+
+    public function bytes(): int {
+        return (int)$this->value();
+    }
+
+    public function formattedBytes(): string {
+        return number_format($this->bytes());
+    }
+}
+
+ByteUnit::MEBIBYTE()->bytes();          // 1048576
+ByteUnit::MEBIBYTE()->formattedBytes(); // '1,048,576'
+```
+
+See [BasicMethods / ByteUnit](https://github.com/gachakra/php-enumex/blob/553c95e735aa88df371a59084cadb263815aba50/examples/ClassBased/BasicMethods/ByteUnit.php) and the [native enum extension counterpart](README.md#byte-units-same-enum-different-formatting).
+
 ## When to use class-based enums
 
-The original class-based implementation remains supported. For new code, prefer native enums unless the set of constants itself needs to be inherited or changed, backing values beyond int and string are needed, or an existing integration requires the original API. For example, seasonal subclasses can add or override room-price constants (see [Inheritance / HotelPriceTable](https://github.com/gachakra/php-enum/blob/25f0bf2d4f8ab304a3d2509010e362484425e34c/examples/ClassBased/Inheritance/HotelPriceTable.php)). For a fixed set of rooms with different pricing behavior, native enums with separate strategies may be a better fit.
+The original class-based implementation remains supported. For new code, prefer native enums unless the set of constants itself needs to be inherited or changed, backing values beyond int and string are needed, or an existing integration requires the original API. For example, seasonal subclasses can add or override room-price constants (see [Inheritance / HotelPriceTable](https://github.com/gachakra/php-enumex/blob/553c95e735aa88df371a59084cadb263815aba50/examples/ClassBased/Inheritance/HotelPriceTable.php)). For a fixed set of rooms with different pricing behavior, native enums with separate strategies may be a better fit.
 
 ## Usage
+
+### Constant value contract
+
+Class-based enum constants support `bool`, `float`, `int`, `string` and `null`. All non-null constants in an enum, including inherited constants, must have the same PHP type; at most one `null` constant may coexist. Constant values must be unique under strict comparison. Arrays, objects and `NAN` are not supported; `INF` and `-INF` are allowed. See [Value-to-element maps and special float values](#value-to-element-maps-and-special-float-values) for the separate rules on PHP array keys.
 
 ### Class Definition
 
@@ -90,7 +125,7 @@ new PublicEnumChild(PublicEnumChild::ELEMENT2); // Create a new enum element ins
 
 ### Basic Methods
 
-The original `equals()` method remains available; `is()` is an alias. The examples here use `is()`.
+The original `equals()` method remains available; `is()` is an alias. The examples here use `is()` and `isNot()`.
 
 ```php
 $element = PublicEnumChild::ELEMENT1();
@@ -104,19 +139,23 @@ $element->is(PublicEnumChild::valueToElement()['element1']); // true
 `filter()` returns matching elements, while `except()` returns non-matching elements. Both accept a closure or an array of enum elements and values, preserve constant names as keys and element order, compare enum elements by equality, and compare raw values strictly. An empty array matches no elements.
 
 ```php
-PublicEnumChild::filter(
-    fn (PublicEnumChild $element): bool
-        => $element->is(PublicEnumChild::ELEMENT1()),
-);
 PublicEnumChild::filter([
     'element1',
     PublicEnumChild::ELEMENT2,
     PublicEnumChild::ELEMENT3(),
 ]);
+
+PublicEnumChild::filter(
+    fn (PublicEnumChild $element): bool
+        => $element->isNot(PublicEnumChild::ELEMENT1()),
+);
+
 PublicEnumChild::except([
     PublicEnumChild::ELEMENT1(),
 ]);
 ```
+
+The last two calls return the same elements: `except()` expresses the exclusion directly.
 
 `iterate()` yields all elements as a Generator. `iterateFilter()` and `iterateExcept()` accept the same conditions as `filter()` and `except()`, but evaluate them lazily as the iterator advances. All three iterators preserve the element names as keys.
 
@@ -238,6 +277,69 @@ The integer codes represent both stored values and progression order in this exa
 
 This example assumes a sequential workflow without branching states such as cancellation or returns.
 
+### Extend bit flags through inheritance
+
+Class-based enums can extend a set of integer permission flags by adding constants in a subclass. The inherited methods use late static binding so that the same collection operations work on the extended set.
+
+```php
+use Notonza\PhpEnumEx\ClassBased\Enum;
+
+class FilePermission extends Enum {
+
+    public const int READ    = 1 << 0;
+    public const int WRITE   = 1 << 1;
+    public const int EXECUTE = 1 << 2;
+
+    public function isGrantedBy(int $mask): bool {
+        $flag = $this->value();
+        if (!is_int($flag)) {
+            throw new \LogicException('Permission flag must be an integer');
+        }
+
+        return ($mask & $flag) === $flag;
+    }
+
+    /** @return array<string, static> */
+    public static function granted(int $mask): array {
+        return static::filter(
+            fn (self $permission): bool
+                => $permission->isGrantedBy($mask),
+        );
+    }
+
+    /** @return array<string, static> */
+    public static function denied(int $mask): array {
+        return static::except(
+            fn (self $permission): bool
+                => $permission->isGrantedBy($mask),
+        );
+    }
+}
+
+final class ExtendedFilePermission extends FilePermission {
+
+    public const int DELETE = 1 << 3;
+    public const int SHARE  = 1 << 4;
+}
+
+$mask = ExtendedFilePermission::READ
+      | ExtendedFilePermission::WRITE
+      | ExtendedFilePermission::SHARE;
+
+ExtendedFilePermission::SHARE()->isGrantedBy($mask);  // true
+ExtendedFilePermission::DELETE()->isGrantedBy($mask); // false
+
+$granted = ExtendedFilePermission::granted($mask); // READ, WRITE, SHARE
+$denied = ExtendedFilePermission::denied($mask);   // EXECUTE, DELETE
+
+$granted['SHARE'] === ExtendedFilePermission::SHARE(); // true
+FilePermission::has('SHARE'); // false
+```
+
+The mask remains an integer, while the collections contain enum elements of the called class. Each flag uses a distinct bit. The base class retains its original set of permissions; the subclass adds two flags without changing the inherited matching logic. The comments describe membership, not ordering across inherited constants.
+
+See [Inheritance / FilePermission](https://github.com/gachakra/php-enumex/blob/553c95e735aa88df371a59084cadb263815aba50/examples/ClassBased/Inheritance/FilePermission.php) and the [native enum trait counterpart](README.md#working-with-bit-flags).
+
 ### Value-to-element maps and special float values
 
 `valueToElement()` uses PHP array keys (`int|string`). Integer and string values retain PHP's usual key semantics (including conversion of integer-like strings), booleans map to `0` / `1`, and `null` maps to the empty string. A float uses an integer key when it can be converted to an integer without loss; otherwise it uses a locale-independent round-trip string representation. The formatter tries increasing significant-digit precision (1 through 17) with `sprintf()`'s `%h` specifier and selects the first representation that converts back to the original float. This preserves distinct double-precision float values without depending on or changing PHP's `precision` and `serialize_precision` settings. For example, `0.1` becomes `'0.1'`, `0.10000000000000002` becomes `'0.10000000000000002'`, `1.25` and `1.75` become `'1.25'` and `'1.75'`, `1.0` becomes the integer key `1`, and infinities become `'INF'` and `'-INF'`. Very small or large values may use scientific notation. The enum's stored value remains a float; use `fromValue()` to look up a case by its original float without formatting a key.
@@ -252,7 +354,7 @@ PHP resolves method names case-insensitively. If `ExampleEnum` defines a `FILTER
 
 ### Dispatching on enum objects
 
-`switch` compares enum objects with `==`, the same comparison as `Enum::is()`. Separate instances of the same class with equal properties can match. Both functions below use `AirmailWeightType` from the [AirMail example](https://github.com/gachakra/php-enum/blob/25f0bf2d4f8ab304a3d2509010e362484425e34c/examples/ClassBased/Strategies/AirmailPostage.php).
+`switch` compares enum objects with `==`, the same comparison as `Enum::is()`. Separate instances of the same class with equal properties can match. Both functions below use `AirmailWeightType` from the [AirMail example](https://github.com/gachakra/php-enumex/blob/553c95e735aa88df371a59084cadb263815aba50/examples/ClassBased/Strategies/AirmailPostage.php).
 
 ```php
 use Examples\ClassBased\Strategies\AirmailWeightType;
@@ -337,7 +439,7 @@ ShipmentStatus::joinValues(';', skipEmpty: true); // '0;1;2'
 
 Unlike native backed enums, class-based enums also support boolean, float, and null values. This example converts scalar values and null to strings using PHP's normal string conversion rules; `skipEmpty` excludes only the original empty string, not other falsy values such as `0` or `'0'`. The output format is application-specific, not a reversible encoding.
 
-See [UseTrait / JoinsEnumValues](https://github.com/gachakra/php-enum/blob/25f0bf2d4f8ab304a3d2509010e362484425e34c/examples/ClassBased/UseTrait/JoinsEnumValues.php) and the [native enum counterpart](https://github.com/gachakra/php-enum/blob/25f0bf2d4f8ab304a3d2509010e362484425e34c/examples/NativeTraits/UseTrait/JoinsEnumValues.php). Both are example traits, not library APIs.
+See [UseTrait / JoinsEnumValues](https://github.com/gachakra/php-enumex/blob/553c95e735aa88df371a59084cadb263815aba50/examples/ClassBased/UseTrait/JoinsEnumValues.php) and the [native enum counterpart](https://github.com/gachakra/php-enumex/blob/553c95e735aa88df371a59084cadb263815aba50/examples/NativeTraits/UseTrait/JoinsEnumValues.php). Both are example traits, not library APIs.
 
 ### Share an empty case through inheritance
 
@@ -354,39 +456,24 @@ DeliveryWindow::fromNullableString('0')->isNotEmpty(); // true
 
 The base declares `EMPTY` as a final protected string constant so it is inherited and cannot be redefined. Its nullable factory accepts `mixed` so that it can reject non-string, non-null inputs with `TypeError` before PHP can coerce them, even when the caller uses weak typing. It normalizes null to the empty string and uses late static binding to return the concrete subclass. Unknown non-empty strings still fail the normal strict lookup; they are not silently replaced by the empty case. Use this pattern only for string-valued enums where the application explicitly treats null and an empty string as equivalent.
 
-See [Inheritance / StringEnumWithEmptyValue](https://github.com/gachakra/php-enum/blob/25f0bf2d4f8ab304a3d2509010e362484425e34c/examples/ClassBased/Inheritance/StringEnumWithEmptyValue.php). This is an application-specific example, not a library API.
+See [Inheritance / StringEnumWithEmptyValue](https://github.com/gachakra/php-enumex/blob/553c95e735aa88df371a59084cadb263815aba50/examples/ClassBased/Inheritance/StringEnumWithEmptyValue.php). This is an application-specific example, not a library API.
 
 ## Requirements and quick start
 
-The library requires PHP `^8.4`. Development and testing require PHP 8.4.1 or later within that range because of the PHPUnit version in `composer.lock`. The following development and example commands are for a Git checkout of the corresponding version; examples and Docker files are intentionally excluded from Composer dist archives.
+See the main README for [PHP requirements, installation and local development](README.md#requirements-and-installation) and [running examples in Docker](README.md#running-examples-in-docker).
 
-```bash
-composer install
-vendor/bin/phpunit
-```
-
-```bash
-docker compose up -d --build --remove-orphans
-docker compose logs -f php
-```
-
-Docker is a CLI-only development environment; no HTTP service or host port is published. The `--remove-orphans` option also removes the obsolete Nginx service if you used an older checkout.
-
-Wait until the PHP service logs show `Composer installation complete`. On the first run, dependencies may still be installing after the container starts. Press Ctrl+C to stop following the logs (the PHP container remains running), then enter the PHP container and run the example:
-
-```bash
-docker compose exec php bash
-php -d zend.assertions=1 examples/ClassBased/BasicMethods/Continent.php
-```
+From a Git checkout with dependencies installed, run the following class-based examples with assertions enabled. The examples and Docker files are not included in Composer dist archives.
 
 ## Class-based enum examples
 
-In a Git checkout, the class-based enum examples are grouped under `examples/ClassBased/`. The sample links above point to the corresponding source revision and remain usable when reading the README from an installed dist archive:
+In a Git checkout, the class-based enum examples are grouped under `examples/ClassBased/`. The sample links above point to a fixed GitHub source revision. Run the examples from that checkout, not from the installed Composer dist archive:
 
 ```bash
 php -d zend.assertions=1 examples/ClassBased/Attributes/Continent.php
 php -d zend.assertions=1 examples/ClassBased/BasicMethods/Continent.php
+php -d zend.assertions=1 examples/ClassBased/BasicMethods/ByteUnit.php
 php -d zend.assertions=1 examples/ClassBased/Inheritance/HotelPriceTable.php
+php -d zend.assertions=1 examples/ClassBased/Inheritance/FilePermission.php
 php -d zend.assertions=1 examples/ClassBased/Inheritance/StringEnumWithEmptyValue.php
 php -d zend.assertions=1 examples/ClassBased/Properties/Continent.php
 php -d zend.assertions=1 examples/ClassBased/Strategies/AirmailPostage.php
