@@ -18,7 +18,9 @@ use UnitEnum;
 readonly class EnumCase implements Stringable {
 
     /**
-     * Constructs a standard wrapper, not an arbitrary subclass.
+     * Creates a new standard EnumCase wrapper around the supplied native case, not an instance of a calling subclass.
+     * The native case is retained unchanged; repeated calls do not cache wrappers.
+     *
      * @template T of UnitEnum
      * @param T $case
      * @return self<T>
@@ -27,18 +29,34 @@ readonly class EnumCase implements Stringable {
         return new self($case);
     }
 
+    /**
+     * Returns the stable logical value: the case name for pure enums or its int/string backing value for backed enums.
+     */
     final public function value(): int|string {
         return NativeCaseValue::of($this->unwrap());
     }
 
+    /**
+     * Converts the logical value to a string by default.
+     * Subclasses may override this for presentation without changing value() or case identity.
+     */
     public function __toString(): string {
         return (string) $this->value();
     }
 
-    /** @param TCase $case */
+    /**
+     * Stores the original native case; subclasses must call this constructor before accessing case data.
+     *
+     * @param TCase $case
+     */
     protected function __construct(private UnitEnum $case) {}
 
-    /** @return TCase */
+    /**
+     * Returns the exact original native enum case.
+     *
+     * @return TCase
+     * @throws LogicException If a subclass did not call the parent constructor.
+     */
     final public function unwrap(): UnitEnum {
         // @phpstan-ignore isset.initializedProperty (Subclasses may omit the parent constructor.)
         if (!isset($this->case)) {
@@ -48,12 +66,16 @@ readonly class EnumCase implements Stringable {
         return $this->case;
     }
 
+    /**
+     * Returns the native case name, with its original spelling and case.
+     */
     final public function name(): string {
         return $this->unwrap()->name;
     }
 
     /**
-     * Compares the wrapped case, ignoring wrapper class and additional state.
+     * Checks whether the supplied native case or wrapper represents the exact same native case.
+     * Wrapper class and additional state are ignored.
      *
      * @param UnitEnum|self<*> $other
      */
@@ -61,15 +83,27 @@ readonly class EnumCase implements Stringable {
         return $this->unwrap() === ($other instanceof self ? $other->unwrap() : $other);
     }
 
-    /** @param UnitEnum|self<*> $other */
+    /**
+     * Returns true when the supplied native case or wrapper represents a different native case.
+     *
+     * @param UnitEnum|self<*> $other
+     */
     final public function isNot(UnitEnum|self $other): bool {
         return !$this->is($other);
     }
 
+    /**
+     * Returns the original native enum's fully qualified class name followed by :: and the case name.
+     */
     final public function canonicalName(): string {
         return CaseFormatter::canonicalName($this->unwrap());
     }
 
+    /**
+     * Returns the canonical name and, for backed enums, the exported backing value.
+     *
+     * @param string $delimiter Separator between the canonical name and backing value.
+     */
     final public function debugOutput(string $delimiter = ' => '): string {
         return CaseFormatter::debugOutput($this->unwrap(), $delimiter);
     }

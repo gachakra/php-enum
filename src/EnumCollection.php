@@ -27,8 +27,12 @@ use ValueError;
 readonly class EnumCollection implements Countable, IteratorAggregate {
 
     /**
+     * Initializes a read-only view of all cases of the given native enum with an explicit wrapper factory.
+     * Subclasses must supply a factory that returns the declared element type and wraps the exact input case.
+     *
      * @param class-string<TCase> $enumClass
      * @param Closure(TCase): TElement $factory
+     * @throws InvalidArgumentException If the class is not a native enum.
      */
     protected function __construct(
         private string $enumClass,
@@ -40,12 +44,16 @@ readonly class EnumCollection implements Countable, IteratorAggregate {
     }
 
     /**
-     * Constructs a standard collection, not an arbitrary subclass.
+     * Creates a standard collection, not an instance of a calling subclass.
+     * Without a factory, each requested case is wrapped in a fresh EnumCase; a custom factory may carry context.
+     * The factory runs only when a wrapper is needed, and its result must wrap the exact input case.
+     *
      * @template T of UnitEnum
      * @template TWrapped of EnumCase<T>
      * @param class-string<T> $enumClass
      * @param (Closure(T): TWrapped)|null $factory
      * @return ($factory is null ? self<T, EnumCase<T>> : self<T, TWrapped>)
+     * @throws InvalidArgumentException If the class is not a native enum.
      */
     final public static function of(string $enumClass, ?Closure $factory = null): self {
         if ($factory === null) {
@@ -58,7 +66,12 @@ readonly class EnumCollection implements Countable, IteratorAggregate {
         return new self($enumClass, $factory);
     }
 
-    /** @return class-string<TCase> */
+    /**
+     * Returns the native enum class represented by this collection.
+     *
+     * @return class-string<TCase>
+     * @throws LogicException If a subclass did not call the parent constructor.
+     */
     final protected function enumClass(): string {
         if (!isset($this->enumClass)) {
             throw new LogicException(static::class . ' must call parent::__construct() with a native enum class');
@@ -67,7 +80,11 @@ readonly class EnumCollection implements Countable, IteratorAggregate {
         return $this->enumClass;
     }
 
-    /** @return list<TCase> */
+    /**
+     * Returns the original native cases in declaration order without creating wrappers.
+     *
+     * @return list<TCase>
+     */
     final protected function cases(): array {
         $enumClass = $this->enumClass();
 
@@ -94,53 +111,105 @@ readonly class EnumCollection implements Countable, IteratorAggregate {
         }
     }
 
-    /** @return array<string, TElement> */
+    /**
+     * Creates wrappers for all declared cases, keyed by case name in declaration order.
+     *
+     * @return array<string, TElement>
+     */
     final public function elements(): array {
         return iterator_to_array($this->iterate());
     }
 
-    /** @return list<string> */
+    /**
+     * Returns the declared case names in declaration order.
+     * Does not invoke the wrapper factory.
+     *
+     * @return list<string>
+     */
     final public function names(): array {
         return array_map(static fn (UnitEnum $case): string => $case->name, $this->cases());
     }
 
+    /**
+     * Returns the number of declared cases, including zero for an empty enum.
+     * Does not invoke the wrapper factory.
+     */
     final public function count(): int {
         return count($this->cases());
     }
 
+    /**
+     * Checks whether the exact case name exists. Non-string inputs return false without coercion.
+     * Does not invoke the wrapper factory.
+     */
     final public function has(mixed $name): bool {
         return NativeCaseLookup::hasName($this->cases(), $name);
     }
 
-    /** @return TElement */
+    /**
+     * Returns a factory-created wrapper for the case with the exact, case-sensitive name.
+     * Factory exceptions propagate unchanged.
+     *
+     * @return TElement
+     * @throws \TypeError If the name is not a string.
+     * @throws ValueError If no case has that name.
+     */
     final public function fromName(mixed $name): EnumCase {
         return $this->tryFromName($name)
             ?? throw new ValueError('Unknown enum case: ' . $this->enumClass() . '::' . $name);
     }
 
-    /** @return TElement|null */
+    /**
+     * Returns a factory-created wrapper for the exact case name, or null if no case matches.
+     * No wrapper is created on a miss; factory exceptions are not caught.
+     *
+     * @return TElement|null
+     * @throws \TypeError If the name is not a string.
+     */
     final public function tryFromName(mixed $name): ?EnumCase {
         $case = NativeCaseLookup::byName($this->cases(), $name);
 
         return $case === null ? null : $this->wrap($case);
     }
 
-    /** @return list<int|string> */
+    /**
+     * Returns logical values in declaration order: case names for pure enums, backing values for backed enums.
+     * Does not invoke the wrapper factory.
+     *
+     * @return list<int|string>
+     */
     final public function values(): array {
         return array_map(NativeCaseValue::of(...), $this->cases());
     }
 
+    /**
+     * Checks whether an exact logical value exists. Non-int/string inputs return false; no coercion is performed.
+     * Does not invoke the wrapper factory.
+     */
     final public function hasValue(mixed $value): bool {
         return NativeCaseLookup::hasValue($this->cases(), $value);
     }
 
-    /** @return TElement */
+    /**
+     * Returns a factory-created wrapper for the case with the exact logical value, without scalar coercion.
+     * Factory exceptions propagate unchanged.
+     *
+     * @return TElement
+     * @throws \TypeError If the value is neither int nor string.
+     * @throws ValueError If no case has that exact value.
+     */
     final public function fromValue(mixed $value): EnumCase {
         return $this->tryFromValue($value)
             ?? throw new ValueError('Unknown enum value for ' . $this->enumClass() . ': ' . var_export($value, true));
     }
 
-    /** @return TElement|null */
+    /**
+     * Returns a factory-created wrapper for the exact logical value, or null if no case matches.
+     * No wrapper is created on a miss; factory exceptions are not caught.
+     *
+     * @return TElement|null
+     * @throws \TypeError If the value is neither int nor string.
+     */
     final public function tryFromValue(mixed $value): ?EnumCase {
         $case = NativeCaseLookup::byValue($this->cases(), $value);
 
@@ -148,9 +217,12 @@ readonly class EnumCollection implements Countable, IteratorAggregate {
     }
 
     /**
-     * PHP converts integer-like string keys to integers.
-     * Native values within one enum have a single type and are unique.
+     * Creates a map of logical values to wrappers in declaration order.
+     * PHP converts integer-like string array keys to integers; the logical values remain unchanged.
+     * Duplicate keys are rejected before invoking any wrapper factory.
+     *
      * @return array<int|string, TElement>
+     * @throws LogicException If two cases produce the same array key.
      */
     final public function valueToElement(): array {
         $elements = [];
@@ -162,6 +234,10 @@ readonly class EnumCollection implements Countable, IteratorAggregate {
     }
 
     /**
+     * Returns wrappers for matching cases, keyed by case name in declaration order.
+     * A closure receives one wrapper per evaluated case; array selectors match native identity, wrapper identity or exact logical value.
+     * Array selection creates wrappers only for selected cases. An empty array matches nothing.
+     *
      * @param (Closure(TElement): bool)|array<array-key, mixed> $filtering
      * @return array<string, TElement>
      */
@@ -170,6 +246,9 @@ readonly class EnumCollection implements Countable, IteratorAggregate {
     }
 
     /**
+     * Returns wrappers for cases not matched by the conditions accepted by filter().
+     * Preserves name keys and declaration order; an empty array excludes nothing.
+     *
      * @param (Closure(TElement): bool)|array<array-key, mixed> $excluding
      * @return array<string, TElement>
      */
@@ -177,19 +256,31 @@ readonly class EnumCollection implements Countable, IteratorAggregate {
         return iterator_to_array($this->iterateExcept($excluding));
     }
 
-    /** @return Generator<string, TElement> */
+    /**
+     * Lazily creates and yields a wrapper for every declared case, keyed by case name in declaration order.
+     * The collection does not cache generated wrappers.
+     *
+     * @return Generator<string, TElement>
+     */
     final public function iterate(): Generator {
         foreach ($this->cases() as $case) {
             yield $case->name => $this->wrap($case);
         }
     }
 
-    /** @return Generator<string, TElement> */
+    /**
+     * Returns the lazy name-keyed iterator used by foreach, with the same behavior as iterate().
+     *
+     * @return Generator<string, TElement>
+     */
     final public function getIterator(): Generator {
         return $this->iterate();
     }
 
     /**
+     * Lazily yields matching wrappers using the same conditions, order and keys as filter().
+     * Only evaluated closure candidates or selected array candidates are wrapped as iteration advances.
+     *
      * @param (Closure(TElement): bool)|array<array-key, mixed> $filtering
      * @return Generator<string, TElement>
      */
@@ -198,6 +289,9 @@ readonly class EnumCollection implements Countable, IteratorAggregate {
     }
 
     /**
+     * Lazily yields non-matching wrappers using the same conditions, order and keys as except().
+     * Only evaluated closure candidates or retained array candidates are wrapped as iteration advances.
+     *
      * @param (Closure(TElement): bool)|array<array-key, mixed> $excluding
      * @return Generator<string, TElement>
      */
@@ -222,14 +316,26 @@ readonly class EnumCollection implements Countable, IteratorAggregate {
         }
     }
 
-    /** @return TElement */
+    /**
+     * Randomly selects a declared native case and creates a wrapper for it.
+     *
+     * @return TElement
+     * @throws ValueError If the enum has no cases.
+     */
     final public function random(): EnumCase {
         $cases = $this->cases();
 
         return $this->wrap($cases[array_rand($cases)]);
     }
 
-    /** @return list<string> */
+    /**
+     * Returns debug strings for all cases in declaration order.
+     * Pure cases use their canonical names; backed cases append their exported backing values using the supplied delimiter.
+     * Does not invoke the wrapper factory.
+     *
+     * @return list<string>
+     * @param string $delimiter Separator between a backed case name and its value.
+     */
     final public function listDebugOutput(string $delimiter = ' => '): array {
         return array_map(
             static fn (UnitEnum $case): string => CaseFormatter::debugOutput($case, $delimiter),
