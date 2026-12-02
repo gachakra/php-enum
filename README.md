@@ -774,6 +774,8 @@ When merging requirements, a repeated verification is needed only once, and the 
 | Sensitive | Sequence | Ordered unique sequence | Ordered unique sequence (validated) |
 | Insensitive | Multiset | Set | Set (validated) |
 
+For more policy examples, see [Composite / ConstructionPolicies](https://github.com/gachakra/php-enumex/blob/e6cf23b108ef571c17604a77a4e2cc14e55122a8/examples/NativeExtension/Composite/ConstructionPolicies.php): merge or validate an ordered workflow, compare package contents including quantities, and validate an unordered set of notification channels. Together with the examples above, these cover all six construction-policy combinations.
+
 ### Structural equality
 
 `equalsExactly()` compares the retained sequence; `equalsIgnoringOrder()` compares multiplicities without order. Both ignore the construction and comparison policies. `equals()` requires the same order policy on both operands and uses the corresponding comparison. Subclass and additional state do not affect these comparisons.
@@ -966,6 +968,7 @@ The examples use directory-based `Examples\...` namespaces and are available in 
 php -d zend.assertions=1 examples/NativeExtension/Presentation/OrderStatus.php
 php -d zend.assertions=1 examples/NativeExtension/Composition/OrderStatusBadge.php
 php -d zend.assertions=1 examples/NativeExtension/Composite/EnumComposite.php
+php -d zend.assertions=1 examples/NativeExtension/Composite/ConstructionPolicies.php
 php -d zend.assertions=1 examples/NativeExtension/External/PaymentStatus.php
 php -d zend.assertions=1 examples/NativeExtension/Inheritance/Permission.php
 php -d zend.assertions=1 examples/NativeExtension/Strategies/AirmailPostage.php
