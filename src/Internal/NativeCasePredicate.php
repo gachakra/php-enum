@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Notonza\PhpEnumEx\Internal;
 
-use BackedEnum;
+use Notonza\PhpEnumEx\EnumCase;
 use Closure;
 use UnitEnum;
 
@@ -15,7 +15,7 @@ final class NativeCasePredicate {
     }
 
     /**
-     * Matches native case identity or strictly equal backing values; other entries do not match.
+     * Matches native case identity (including wrappers) or strictly equal logical values.
      *
      * @template TCase of UnitEnum
      * @param (Closure(TCase): bool)|array<array-key, mixed> $condition
@@ -26,28 +26,21 @@ final class NativeCasePredicate {
             return $condition;
         }
 
-        return static function (UnitEnum $case) use ($condition): bool {
-            foreach ($condition as $candidate) {
-                if (self::matchesCandidate($case, $candidate)) {
-                    return true;
-                }
-            }
-
-            return false;
-        };
+        return static fn (UnitEnum $case): bool => self::matches($case, $condition);
     }
 
-    /**
-     * Native traits do not treat pure case names as backing values.
-     * Collection wrappers opt in to their logical value instead.
-     */
-    public static function matchesCandidate(
-        UnitEnum $case,
-        mixed $candidate,
-        bool $includePureName = false,
-    ): bool {
-        return $case === $candidate
-            || (($includePureName || $case instanceof BackedEnum)
-                && NativeCaseValue::of($case) === $candidate);
+    /** @param array<array-key, mixed> $condition */
+    public static function matches(UnitEnum $case, array $condition): bool {
+        foreach ($condition as $candidate) {
+            if ($candidate instanceof EnumCase) {
+                $candidate = $candidate->unwrap();
+            }
+
+            if ($case === $candidate || NativeCaseValue::of($case) === $candidate) {
+                return true;
+            }
+        }
+
+        return false;
     }
 }

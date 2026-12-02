@@ -2,10 +2,10 @@
 
 declare(strict_types=1);
 
-namespace Notonza\PhpEnumEx\NativeExtension;
+namespace Notonza\PhpEnumEx;
 
 use Notonza\PhpEnumEx\Internal\CaseFormatter;
-use BackedEnum;
+use Notonza\PhpEnumEx\Internal\NativeCaseValue;
 use LogicException;
 use Stringable;
 use UnitEnum;
@@ -15,21 +15,21 @@ use UnitEnum;
  *
  * @template TCase of UnitEnum
  */
-abstract readonly class EnumCase implements Stringable {
+readonly class EnumCase implements Stringable {
 
     /**
      * Constructs a standard wrapper, not an arbitrary subclass.
      * @template T of UnitEnum
      * @param T $case
-     * @return (T is BackedEnum ? BackedEnumCase<T> : UnitEnumCase<T>)
+     * @return self<T>
      */
     final public static function of(UnitEnum $case): self {
-        return $case instanceof BackedEnum
-            ? new BackedEnumCase($case)
-            : new UnitEnumCase($case);
+        return new self($case);
     }
 
-    abstract public function value(): int|string;
+    final public function value(): int|string {
+        return NativeCaseValue::of($this->unwrap());
+    }
 
     public function __toString(): string {
         return (string) $this->value();

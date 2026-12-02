@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Examples\NativeTraits\UseTrait;
 
-use Notonza\PhpEnumEx\EnumTraits\BackedEnumCollections;
+use Notonza\PhpEnumEx\EnumTraits\EnumCollections;
 
 require_once __DIR__ . '/../../../vendor/autoload.php';
 
@@ -29,7 +29,7 @@ trait JoinsEnumValues {
 
 // Status codes used by an external shipment API.
 enum ShipmentStatus: string {
-    use BackedEnumCollections;
+    use EnumCollections;
     use JoinsEnumValues;
 
     case Unspecified = '';

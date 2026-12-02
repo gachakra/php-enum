@@ -2,9 +2,8 @@
 
 declare(strict_types=1);
 
-namespace Notonza\PhpEnumEx\NativeCollection;
+namespace Notonza\PhpEnumEx;
 
-use BackedEnum;
 use Closure;
 use Countable;
 use Generator;
@@ -14,10 +13,7 @@ use LogicException;
 use Notonza\PhpEnumEx\Internal\CaseFormatter;
 use Notonza\PhpEnumEx\Internal\NativeCasePredicate;
 use Notonza\PhpEnumEx\Internal\NativeCaseValue;
-use Notonza\PhpEnumEx\NativeExtension\BackedEnumCase;
-use Notonza\PhpEnumEx\NativeExtension\EnumCase;
-use Notonza\PhpEnumEx\NativeExtension\UnitEnumCase;
-use TypeError;
+use Notonza\PhpEnumEx\Internal\NativeCaseLookup;
 use UnitEnum;
 use ValueError;
 
@@ -28,7 +24,7 @@ use ValueError;
  * @template TElement of EnumCase
  * @implements IteratorAggregate<string, TElement>
  */
-abstract readonly class EnumCollection implements Countable, IteratorAggregate {
+readonly class EnumCollection implements Countable, IteratorAggregate {
 
     /**
      * @param class-string<TCase> $enumClass
@@ -49,12 +45,10 @@ abstract readonly class EnumCollection implements Countable, IteratorAggregate {
      * @template TWrapped of EnumCase
      * @param class-string<T> $enumClass
      * @param (Closure(T): TWrapped)|null $factory
-     * @return ($factory is null ? EnumCollection<T, (T is BackedEnum ? BackedEnumCase<T> : UnitEnumCase<T>)> : EnumCollection<T, TWrapped>)
+     * @return ($factory is null ? self<T, EnumCase<T>> : self<T, TWrapped>)
      */
     final public static function of(string $enumClass, ?Closure $factory = null): self {
-        return is_a($enumClass, BackedEnum::class, true)
-            ? new BackedEnumCollection($enumClass, $factory)
-            : new UnitEnumCollection($enumClass, $factory);
+        return new self($enumClass, $factory);
     }
 
     /** @return class-string<TCase> */
@@ -90,10 +84,8 @@ abstract readonly class EnumCollection implements Countable, IteratorAggregate {
     private function wrap(UnitEnum $case): EnumCase {
         $wrapped = $this->extend($case);
 
-        if ($wrapped->unwrap() !== $case
-            || ($case instanceof BackedEnum && !$wrapped instanceof BackedEnumCase)
-            || (!$case instanceof BackedEnum && !$wrapped instanceof UnitEnumCase)) {
-            throw new LogicException('Case factory must wrap the exact native case using the corresponding case wrapper');
+        if ($wrapped->unwrap() !== $case) {
+            throw new LogicException('Case factory must wrap the exact native case');
         }
 
         return $wrapped;
@@ -114,18 +106,20 @@ abstract readonly class EnumCollection implements Countable, IteratorAggregate {
     }
 
     final public function has(string $name): bool {
-        return in_array($name, $this->names(), true);
+        return NativeCaseLookup::byName($this->cases(), $name) !== null;
     }
 
     /** @return TElement */
     final public function fromName(string $name): EnumCase {
-        foreach ($this->cases() as $case) {
-            if ($case->name === $name) {
-                return $this->wrap($case);
-            }
-        }
+        return $this->tryFromName($name)
+            ?? throw new ValueError('Unknown enum case: ' . $this->enumClass() . '::' . $name);
+    }
 
-        throw new ValueError('Unknown enum case: ' . $this->enumClass() . '::' . $name);
+    /** @return TElement|null */
+    final public function tryFromName(string $name): ?EnumCase {
+        $case = NativeCaseLookup::byName($this->cases(), $name);
+
+        return $case === null ? null : $this->wrap($case);
     }
 
     /** @return list<int|string> */
@@ -134,23 +128,20 @@ abstract readonly class EnumCollection implements Countable, IteratorAggregate {
     }
 
     final public function hasValue(mixed $value): bool {
-        return in_array($value, $this->values(), true);
+        return NativeCaseLookup::hasValue($this->cases(), $value);
     }
 
     /** @return TElement */
     final public function fromValue(mixed $value): EnumCase {
-        $cases = $this->cases();
-        if (!is_int($value) && !is_string($value)) {
-            throw new TypeError('Enum value must be int or string, but ' . get_debug_type($value) . ' given');
-        }
+        return $this->tryFromValue($value)
+            ?? throw new ValueError('Unknown enum value for ' . $this->enumClass() . ': ' . var_export($value, true));
+    }
 
-        foreach ($cases as $case) {
-            if (NativeCaseValue::of($case) === $value) {
-                return $this->wrap($case);
-            }
-        }
+    /** @return TElement|null */
+    final public function tryFromValue(mixed $value): ?EnumCase {
+        $case = NativeCaseLookup::byValue($this->cases(), $value);
 
-        throw new ValueError('Unknown enum value for ' . $this->enumClass() . ': ' . var_export($value, true));
+        return $case === null ? null : $this->wrap($case);
     }
 
     /**
@@ -227,24 +218,10 @@ abstract readonly class EnumCollection implements Countable, IteratorAggregate {
                 if ((bool) $condition($wrapped) !== $negate) {
                     yield $case->name => $wrapped;
                 }
-            } elseif ($this->matches($case, $condition) !== $negate) {
+            } elseif (NativeCasePredicate::matches($case, $condition) !== $negate) {
                 yield $case->name => $this->wrap($case);
             }
         }
-    }
-
-    private function matches(UnitEnum $case, array $condition): bool {
-        foreach ($condition as $candidate) {
-            if ($candidate instanceof EnumCase) {
-                $candidate = $candidate->unwrap();
-            }
-
-            if (NativeCasePredicate::matchesCandidate($case, $candidate, true)) {
-                return true;
-            }
-        }
-
-        return false;
     }
 
     /** @return TElement */

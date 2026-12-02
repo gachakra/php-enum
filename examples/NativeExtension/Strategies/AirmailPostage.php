@@ -6,15 +6,15 @@ namespace Examples\NativeExtension\Strategies;
 
 require_once __DIR__ . '/../../../vendor/autoload.php';
 
-use Notonza\PhpEnumEx\NativeExtension\BackedEnumCase;
+use Notonza\PhpEnumEx\EnumCase;
 
 enum AirmailWeight: int {
     case UpTo25Grams = 25;
     case UpTo50Grams = 50;
 }
 
-/** @extends BackedEnumCase<AirmailWeight> */
-abstract readonly class AirmailRateStrategy extends BackedEnumCase {
+/** @extends EnumCase<AirmailWeight> */
+abstract readonly class AirmailRateStrategy extends EnumCase {
 
     final protected function __construct(AirmailWeight $weight) {
         parent::__construct($weight);

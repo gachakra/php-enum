@@ -5,10 +5,15 @@ declare(strict_types=1);
 namespace Notonza\PhpEnumEx\EnumTraits;
 
 use Notonza\PhpEnumEx\Internal\CaseFormatter;
+use Notonza\PhpEnumEx\Internal\NativeCaseValue;
 use UnitEnum;
 
 /** @phpstan-require-implements UnitEnum */
 trait EnumMethods {
+
+    public function value(): int|string {
+        return NativeCaseValue::of($this);
+    }
 
     public function is(UnitEnum $other): bool {
         return $this === $other;

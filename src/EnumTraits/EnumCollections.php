@@ -7,6 +7,8 @@ namespace Notonza\PhpEnumEx\EnumTraits;
 use Closure;
 use Notonza\PhpEnumEx\Internal\CaseFormatter;
 use Notonza\PhpEnumEx\Internal\NativeCasePredicate;
+use Notonza\PhpEnumEx\Internal\NativeCaseLookup;
+use Notonza\PhpEnumEx\Internal\NativeCaseValue;
 use Generator;
 use UnitEnum;
 use ValueError;
@@ -34,17 +36,56 @@ trait EnumCollections {
     }
 
     public static function has(string $name): bool {
-        return array_key_exists($name, static::elements());
+        return NativeCaseLookup::byName(static::cases(), $name) !== null;
     }
 
     public static function of(string $name): static {
-        return static::elements()[$name]
+        return static::fromName($name);
+    }
+
+    public static function fromName(string $name): static {
+        return static::tryFromName($name)
             ?? throw new ValueError('Unknown enum case: ' . static::class . '::' . $name);
+    }
+
+    public static function tryFromName(string $name): ?static {
+        return NativeCaseLookup::byName(static::cases(), $name);
+    }
+
+    /** @return list<int|string> */
+    public static function values(): array {
+        return array_map(NativeCaseValue::of(...), static::cases());
+    }
+
+    public static function hasValue(mixed $value): bool {
+        return NativeCaseLookup::hasValue(static::cases(), $value);
+    }
+
+    public static function fromValue(mixed $value): static {
+        return static::tryFromValue($value)
+            ?? throw new ValueError('Unknown enum value for ' . static::class . ': ' . var_export($value, true));
+    }
+
+    public static function tryFromValue(mixed $value): ?static {
+        return NativeCaseLookup::byValue(static::cases(), $value);
+    }
+
+    /**
+     * PHP converts integer-like string keys to integers.
+     * @return array<int|string, static>
+     */
+    public static function valueToElement(): array {
+        $elements = [];
+        foreach (static::cases() as $case) {
+            $elements[NativeCaseValue::of($case)] = $case;
+        }
+
+        return $elements;
     }
 
     /**
      * Preserves declaration order and case names. Array entries match by case identity
-     * or strictly equal backing value; other entries do not match.
+     * (including wrappers) or strictly equal logical value; other entries do not match.
      *
      * @param (Closure(static): bool)|array<array-key, mixed> $filtering
      * @return array<string, static>

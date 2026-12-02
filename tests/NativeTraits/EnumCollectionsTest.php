@@ -5,10 +5,8 @@
 namespace Tests\NativeTraits;
 
 use Closure;
-use Notonza\PhpEnumEx\EnumTraits\BackedEnumCollections;
 use Notonza\PhpEnumEx\EnumTraits\EnumCollections;
 use Notonza\PhpEnumEx\EnumTraits\EnumMethods;
-use LogicException;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use TypeError;
@@ -24,7 +22,7 @@ enum PureStatus {
 }
 
 enum NumericStatus: int {
-    use BackedEnumCollections;
+    use EnumCollections;
     use EnumMethods;
 
     case Zero = 0;
@@ -33,7 +31,7 @@ enum NumericStatus: int {
 }
 
 enum StringStatus: string {
-    use BackedEnumCollections;
+    use EnumCollections;
     use EnumMethods;
 
     case Zero  = '0';
@@ -45,18 +43,7 @@ enum EmptyEnum {
 }
 
 enum EmptyBackedEnum: int {
-    use BackedEnumCollections;
-}
-
-// Deliberate runtime misuse to verify the defensive contract.
-enum MisappliedBackedTrait {
-    use BackedEnumCollections;
-
-    case A;
-}
-
-enum EmptyMisappliedBackedTrait {
-    use BackedEnumCollections;
+    use EnumCollections;
 }
 
 // Application-defined methods must not replace the library's matching logic.
@@ -78,7 +65,7 @@ trait ApplicationCollectionPredicate {
 }
 
 enum EnumWithTraitCollectionPredicate: string {
-    use BackedEnumCollections;
+    use EnumCollections;
     use ApplicationCollectionPredicate;
 
     case Pending = 'pending';
@@ -109,13 +96,24 @@ final class EnumCollectionsTest extends TestCase {
             'Pending' => PureStatus::Pending,
             'Shipped' => PureStatus::Shipped,
         ], PureStatus::filter([PureStatus::Shipped, PureStatus::Pending, PureStatus::Pending]));
-        $this->assertSame([], PureStatus::filter(['Paid', NumericStatus::One]));
+        $this->assertSame(['Paid' => PureStatus::Paid], PureStatus::filter(['Paid', NumericStatus::One]));
         $this->assertSame([], PureStatus::filter([]));
+        $this->assertSame(['Pending', 'Paid', 'Shipped'], PureStatus::values());
+        $this->assertSame($expected, PureStatus::valueToElement());
+        $this->assertSame(PureStatus::Paid, PureStatus::fromValue('Paid'));
+        $this->assertSame(PureStatus::Paid, PureStatus::fromName('Paid'));
+        $this->assertSame(PureStatus::Paid, PureStatus::tryFromName('Paid'));
+        $this->assertSame(PureStatus::Paid, PureStatus::tryFromValue('Paid'));
+        $this->assertNull(PureStatus::tryFromName('paid'));
+        $this->assertNull(PureStatus::tryFromValue('paid'));
+        $this->assertTrue(PureStatus::hasValue('Paid'));
+        $this->assertSame('Paid', PureStatus::Paid->value());
+        $this->assertSame(['Paid' => PureStatus::Paid], PureStatus::filter([\Notonza\PhpEnumEx\EnumCase::of(PureStatus::Paid)]));
     }
 
     public function testSelectionAndExclusionShareStrictMatching(): void {
         $cases = [
-            [PureStatus::class, [PureStatus::Shipped, PureStatus::Pending, PureStatus::Pending, 'Paid', NumericStatus::One], ['Pending' => PureStatus::Pending, 'Shipped' => PureStatus::Shipped], ['Paid' => PureStatus::Paid]],
+            [PureStatus::class, [PureStatus::Shipped, PureStatus::Pending, PureStatus::Pending, NumericStatus::One], ['Pending' => PureStatus::Pending, 'Shipped' => PureStatus::Shipped], ['Paid' => PureStatus::Paid]],
             [NumericStatus::class, [NumericStatus::Two, 0, '1'], ['Zero' => NumericStatus::Zero, 'Two' => NumericStatus::Two], ['One' => NumericStatus::One]],
             [StringStatus::class, [0, '0', NumericStatus::Zero], ['Zero' => StringStatus::Zero], ['Empty' => StringStatus::Empty]],
         ];
@@ -216,6 +214,11 @@ final class EnumCollectionsTest extends TestCase {
 
     public function testBackedCollectionsUseStrictValues(): void {
         $this->assertSame([0, 1, 2], NumericStatus::values());
+        $this->assertSame(0, NumericStatus::Zero->value());
+        $this->assertNull(NumericStatus::tryFromValue('0'));
+        $this->assertSame(NumericStatus::Zero, NumericStatus::tryFromValue(0));
+        $this->assertNull(StringStatus::tryFromValue(0));
+        $this->assertSame(StringStatus::Zero, StringStatus::tryFromValue('0'));
         $this->assertSame([0 => NumericStatus::Zero, 1 => NumericStatus::One, 2 => NumericStatus::Two], NumericStatus::valueToElement());
         $this->assertSame(NumericStatus::Zero, NumericStatus::fromValue(0));
         $this->assertTrue(NumericStatus::hasValue(0));
@@ -311,24 +314,6 @@ final class EnumCollectionsTest extends TestCase {
         $this->expectException(ValueError::class);
 
         EmptyBackedEnum::fromValue(0);
-    }
-
-    #[DataProvider('backedOperations')]
-    public function testBackedTraitRejectsPureEnums(string $enum, string $method, array $arguments): void {
-        $this->expectException(LogicException::class);
-        $this->expectExceptionMessage('BackedEnumCollections requires a backed enum');
-
-        $enum::$method(...$arguments);
-    }
-
-    public static function backedOperations(): iterable {
-        foreach ([MisappliedBackedTrait::class, EmptyMisappliedBackedTrait::class] as $enum) {
-            yield [$enum, 'values', []];
-            yield [$enum, 'hasValue', [0]];
-            yield [$enum, 'fromValue', ['']];
-            yield [$enum, 'fromValue', [false]];
-            yield [$enum, 'valueToElement', []];
-        }
     }
 
     public function testEmptyEnumCollections(): void {

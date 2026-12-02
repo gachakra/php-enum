@@ -4,12 +4,10 @@ declare(strict_types=1);
 
 namespace Tests\NativeExtension;
 
-use Notonza\PhpEnumEx\NativeExtension\BackedEnumCase;
-use Notonza\PhpEnumEx\NativeExtension\UnitEnumCase;
+use Notonza\PhpEnumEx\EnumCase;
 use LogicException;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
-use TypeError;
 
 enum PureStatus {
     case Pending;
@@ -25,24 +23,24 @@ enum OtherStatus: string {
     case Paid = 'paid';
 }
 
-/** @extends UnitEnumCase<PureStatus> */
-final readonly class StatusPresentation extends UnitEnumCase {
+/** @extends EnumCase<PureStatus> */
+final readonly class StatusPresentation extends EnumCase {
 
     public function __construct(PureStatus $case, public string $locale) {
         parent::__construct($case);
     }
 }
 
-/** @extends UnitEnumCase<PureStatus> */
-final readonly class StatusPolicy extends UnitEnumCase {
+/** @extends EnumCase<PureStatus> */
+final readonly class StatusPolicy extends EnumCase {
 
     public static function from(PureStatus $case): self {
         return new self($case);
     }
 }
 
-/** @extends BackedEnumCase<BackedStatus> */
-final readonly class StatusFormatter extends BackedEnumCase {
+/** @extends EnumCase<BackedStatus> */
+final readonly class StatusFormatter extends EnumCase {
 
     public static function from(BackedStatus $case): self {
         return new self($case);
@@ -79,19 +77,22 @@ final class EnumCaseTest extends TestCase {
         $this->assertTrue($status->isNot(OtherStatus::Paid));
     }
 
-    public function testBackedExtensionRejectsPureEnum(): void {
-        $this->expectException(TypeError::class);
+    public function testStandardFactoriesAndLogicalValues(): void {
+        $pure = EnumCase::of(PureStatus::Paid);
+        $backed = EnumCase::of(BackedStatus::Paid);
 
-        new readonly class(PureStatus::Paid) extends BackedEnumCase {
-            public function __construct(PureStatus $case) {
-                parent::__construct($case);
-            }
-        };
+        $this->assertSame('Paid', $pure->value());
+        $this->assertSame('Paid', (string) $pure);
+        $this->assertSame('paid', $backed->value());
+        $this->assertSame('paid', (string) $backed);
+        $this->assertNotSame($pure, EnumCase::of(PureStatus::Paid));
+        $this->assertTrue($pure->is(EnumCase::of(PureStatus::Paid)));
+        $this->assertSame(EnumCase::class, StatusPresentation::of(PureStatus::Paid)::class);
     }
 
     #[DataProvider('caseAccessOperations')]
     public function testMissingParentConstructorFailsClearly(string $method, array $arguments): void {
-        $broken = new readonly class extends UnitEnumCase {
+        $broken = new readonly class extends EnumCase {
             public function __construct() {
             }
         };
@@ -105,6 +106,8 @@ final class EnumCaseTest extends TestCase {
     public static function caseAccessOperations(): iterable {
         yield ['unwrap', []];
         yield ['name', []];
+        yield ['value', []];
+        yield ['__toString', []];
         yield ['is', [PureStatus::Paid]];
         yield ['isNot', [PureStatus::Paid]];
         yield ['canonicalName', []];
@@ -112,7 +115,7 @@ final class EnumCaseTest extends TestCase {
     }
 
     public function testComparisonRejectsUninitializedOtherExtension(): void {
-        $broken = new readonly class extends UnitEnumCase {
+        $broken = new readonly class extends EnumCase {
             public function __construct() {
             }
         };
@@ -123,7 +126,7 @@ final class EnumCaseTest extends TestCase {
     }
 
     public function testMissingBackedParentConstructorFailsClearly(): void {
-        $broken = new readonly class extends BackedEnumCase {
+        $broken = new readonly class extends EnumCase {
             public function __construct() {
             }
         };
@@ -135,7 +138,7 @@ final class EnumCaseTest extends TestCase {
     }
 
     public function testIntegerBackingValue(): void {
-        $status = new readonly class(\Tests\NativeExtension\NumericStatus::Zero) extends BackedEnumCase {
+        $status = new readonly class(\Tests\NativeExtension\NumericStatus::Zero) extends EnumCase {
             public function __construct(NumericStatus $case) {
                 parent::__construct($case);
             }
