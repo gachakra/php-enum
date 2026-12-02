@@ -7,7 +7,8 @@ namespace Examples\NativeExtension\Presentation;
 require_once __DIR__ . '/../../../vendor/autoload.php';
 
 use DomainException;
-use Notonza\PhpEnumEx\NativeExtension\EnumExtension;
+use Notonza\PhpEnumEx\EnumCase;
+use Notonza\PhpEnumEx\EnumCollection;
 
 enum OrderStatus {
     case Pending;
@@ -20,8 +21,8 @@ enum OrderStatus {
     }
 }
 
-/** @extends EnumExtension<OrderStatus> */
-final readonly class OrderStatusPresentation extends EnumExtension {
+/** @extends EnumCase<OrderStatus> */
+final readonly class OrderStatusPresentation extends EnumCase {
 
     public function __construct(OrderStatus $status, private string $locale) {
         parent::__construct($status);
@@ -45,6 +46,10 @@ final readonly class OrderStatusPresentation extends EnumExtension {
         };
     }
 
+    public function __toString(): string {
+        return $this->label();
+    }
+
     public function color(): string {
         return match ($this->unwrap()) {
             OrderStatus::Pending   => 'yellow',
@@ -65,3 +70,11 @@ assert($en->label() === 'Paid');
 assert($ja->color() === 'blue');
 assert($ja->is($en)); // Same case, different presentation state.
 assert($ja->unwrap() === $status);
+
+$statuses = EnumCollection::of(OrderStatus::class)->wrapCasesAs(
+    static fn (OrderStatus $case) => new OrderStatusPresentation($case, 'ja'),
+);
+
+assert($statuses->fromValue('Paid')->value() === 'Paid');
+assert((string) $statuses->fromName('Paid') === '支払い済み');
+assert($statuses->fromName('Paid')->is($en));

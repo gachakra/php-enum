@@ -6,9 +6,8 @@ namespace Examples\NativeTraits\Collections;
 
 require_once __DIR__ . '/../../../vendor/autoload.php';
 
-use Notonza\PhpEnumEx\NativeTraits\BackedEnumCollections;
-use Notonza\PhpEnumEx\NativeTraits\EnumCollections;
-use Notonza\PhpEnumEx\NativeTraits\EnumMethods;
+use Notonza\PhpEnumEx\EnumTraits\EnumCollections;
+use Notonza\PhpEnumEx\EnumTraits\EnumMethods;
 
 enum DayOfWeek {
     use EnumCollections;
@@ -20,7 +19,7 @@ enum DayOfWeek {
 }
 
 enum OrderStatus: string {
-    use BackedEnumCollections;
+    use EnumCollections;
     use EnumMethods;
 
     case Pending = 'pending';

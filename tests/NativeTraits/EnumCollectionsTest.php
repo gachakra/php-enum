@@ -5,10 +5,8 @@
 namespace Tests\NativeTraits;
 
 use Closure;
-use Notonza\PhpEnumEx\NativeTraits\BackedEnumCollections;
-use Notonza\PhpEnumEx\NativeTraits\EnumCollections;
-use Notonza\PhpEnumEx\NativeTraits\EnumMethods;
-use LogicException;
+use Notonza\PhpEnumEx\EnumTraits\EnumCollections;
+use Notonza\PhpEnumEx\EnumTraits\EnumMethods;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use TypeError;
@@ -24,7 +22,7 @@ enum PureStatus {
 }
 
 enum NumericStatus: int {
-    use BackedEnumCollections;
+    use EnumCollections;
     use EnumMethods;
 
     case Zero = 0;
@@ -33,7 +31,7 @@ enum NumericStatus: int {
 }
 
 enum StringStatus: string {
-    use BackedEnumCollections;
+    use EnumCollections;
     use EnumMethods;
 
     case Zero  = '0';
@@ -45,18 +43,7 @@ enum EmptyEnum {
 }
 
 enum EmptyBackedEnum: int {
-    use BackedEnumCollections;
-}
-
-// Deliberate runtime misuse to verify the defensive contract.
-enum MisappliedBackedTrait {
-    use BackedEnumCollections;
-
-    case A;
-}
-
-enum EmptyMisappliedBackedTrait {
-    use BackedEnumCollections;
+    use EnumCollections;
 }
 
 // Application-defined methods must not replace the library's matching logic.
@@ -78,14 +65,150 @@ trait ApplicationCollectionPredicate {
 }
 
 enum EnumWithTraitCollectionPredicate: string {
-    use BackedEnumCollections;
+    use EnumCollections;
     use ApplicationCollectionPredicate;
 
     case Pending = 'pending';
     case Paid = 'paid';
 }
 
+enum EnumWithOwnLookup: int {
+    use EnumCollections;
+
+    case Pending = 0;
+    case Paid = 1;
+
+    public static function tryFromValue(mixed $value): ?self {
+        return self::Paid;
+    }
+
+    public static function tryFromName(mixed $name): ?self {
+        return self::Paid;
+    }
+
+    public static function fromName(mixed $name): self {
+        return self::Paid;
+    }
+}
+
+enum EnumWithOwnTryLookup: int {
+    use EnumCollections;
+
+    case Pending = 0;
+    case Paid = 1;
+
+    public static function tryFromName(mixed $name): ?self {
+        return self::Paid;
+    }
+}
+
+enum EnumWithOwnComparison {
+    use EnumMethods;
+
+    case North;
+    case South;
+
+    public function is(\UnitEnum $other): bool {
+        return $other instanceof self;
+    }
+}
+
+enum EnumWithOwnElements {
+    use EnumCollections;
+
+    case Pending;
+    case Paid;
+
+    public static function elements(): array {
+        return ['Paid' => self::Paid];
+    }
+}
+
+enum EnumWithOwnIteration {
+    use EnumCollections;
+
+    case Pending;
+    case Paid;
+
+    public static function iterate(): \Generator {
+        yield 'Paid' => self::Paid;
+    }
+}
+
 final class EnumCollectionsTest extends TestCase {
+
+    public function testApplicationComparisonDoesNotChangeLibraryIsNot(): void {
+        $this->assertTrue(EnumWithOwnComparison::North->is(EnumWithOwnComparison::South));
+        $this->assertTrue(EnumWithOwnComparison::North->isNot(EnumWithOwnComparison::South));
+        $this->assertFalse(EnumWithOwnComparison::North->isNot(EnumWithOwnComparison::North));
+        $this->assertTrue(EnumWithOwnComparison::North->isNot(PureStatus::Pending));
+    }
+
+    public function testCollectionMethodsDoNotDelegateToApplicationOverrides(): void {
+        $this->assertSame(['Paid' => EnumWithOwnElements::Paid], EnumWithOwnElements::elements());
+        $this->assertSame(['Paid' => EnumWithOwnIteration::Paid], iterator_to_array(EnumWithOwnIteration::iterate()));
+        $this->assertSame([
+            'Pending' => EnumWithOwnElements::Pending,
+            'Paid' => EnumWithOwnElements::Paid,
+        ], iterator_to_array(EnumWithOwnElements::iterate()));
+
+        foreach ([EnumWithOwnElements::class, EnumWithOwnIteration::class] as $enum) {
+            $all = ['Pending' => $enum::Pending, 'Paid' => $enum::Paid];
+            $this->assertSame(['Pending', 'Paid'], $enum::names());
+            foreach ([[], [$enum::Pending], static fn (): bool => true, static fn (): bool => false] as $condition) {
+                $expected = array_filter($all, $condition instanceof Closure
+                    ? $condition
+                    : static fn ($case): bool => in_array($case, $condition, true));
+                $remaining = array_diff_key($all, $expected);
+                $this->assertSame($expected, $enum::filter($condition));
+                $this->assertSame($remaining, $enum::except($condition));
+                $this->assertSame($expected, iterator_to_array($enum::iterateFilter($condition)));
+                $this->assertSame($remaining, iterator_to_array($enum::iterateExcept($condition)));
+            }
+        }
+    }
+
+
+    public function testApplicationLookupMethodsDoNotReplaceLibraryLookup(): void {
+        $this->assertSame(EnumWithOwnLookup::Pending, EnumWithOwnLookup::of('Pending'));
+        $this->assertSame(EnumWithOwnLookup::Pending, EnumWithOwnLookup::fromValue(0));
+        $this->assertSame(EnumWithOwnTryLookup::Pending, EnumWithOwnTryLookup::fromName('Pending'));
+        $this->assertFalse(EnumWithOwnLookup::has('missing'));
+        $this->assertFalse(EnumWithOwnLookup::hasValue(false));
+
+        $this->expectException(ValueError::class);
+        EnumWithOwnLookup::of('missing');
+    }
+
+    public function testCustomLookupCannotBypassStrictValueTypes(): void {
+        $this->expectException(TypeError::class);
+        EnumWithOwnLookup::fromValue(false);
+    }
+
+    public function testCustomTryNameCannotBypassMissingName(): void {
+        $this->expectException(ValueError::class);
+        EnumWithOwnTryLookup::fromName('missing');
+    }
+
+    #[DataProvider('invalidNameInputs')]
+    public function testStrictNameInput(string $method, mixed $name): void {
+        $this->assertFalse(PureStatus::has($name));
+        $this->expectException(TypeError::class);
+        PureStatus::$method($name);
+    }
+
+    public static function invalidNameInputs(): iterable {
+        foreach (['of', 'fromName', 'tryFromName'] as $method) {
+            foreach ([0, false, null, [], new class {
+                public function __toString(): string {
+                    return 'Paid';
+                }
+            }] as $name) {
+                yield [$method, $name];
+            }
+        }
+    }
+
 
     public function testPureCollections(): void {
         $expected = [
@@ -109,13 +232,24 @@ final class EnumCollectionsTest extends TestCase {
             'Pending' => PureStatus::Pending,
             'Shipped' => PureStatus::Shipped,
         ], PureStatus::filter([PureStatus::Shipped, PureStatus::Pending, PureStatus::Pending]));
-        $this->assertSame([], PureStatus::filter(['Paid', NumericStatus::One]));
+        $this->assertSame(['Paid' => PureStatus::Paid], PureStatus::filter(['Paid', NumericStatus::One]));
         $this->assertSame([], PureStatus::filter([]));
+        $this->assertSame(['Pending', 'Paid', 'Shipped'], PureStatus::values());
+        $this->assertSame($expected, PureStatus::valueToElement());
+        $this->assertSame(PureStatus::Paid, PureStatus::fromValue('Paid'));
+        $this->assertSame(PureStatus::Paid, PureStatus::fromName('Paid'));
+        $this->assertSame(PureStatus::Paid, PureStatus::tryFromName('Paid'));
+        $this->assertSame(PureStatus::Paid, PureStatus::tryFromValue('Paid'));
+        $this->assertNull(PureStatus::tryFromName('paid'));
+        $this->assertNull(PureStatus::tryFromValue('paid'));
+        $this->assertTrue(PureStatus::hasValue('Paid'));
+        $this->assertSame('Paid', PureStatus::Paid->value());
+        $this->assertSame(['Paid' => PureStatus::Paid], PureStatus::filter([\Notonza\PhpEnumEx\EnumCase::of(PureStatus::Paid)]));
     }
 
     public function testSelectionAndExclusionShareStrictMatching(): void {
         $cases = [
-            [PureStatus::class, [PureStatus::Shipped, PureStatus::Pending, PureStatus::Pending, 'Paid', NumericStatus::One], ['Pending' => PureStatus::Pending, 'Shipped' => PureStatus::Shipped], ['Paid' => PureStatus::Paid]],
+            [PureStatus::class, [PureStatus::Shipped, PureStatus::Pending, PureStatus::Pending, NumericStatus::One], ['Pending' => PureStatus::Pending, 'Shipped' => PureStatus::Shipped], ['Paid' => PureStatus::Paid]],
             [NumericStatus::class, [NumericStatus::Two, 0, '1'], ['Zero' => NumericStatus::Zero, 'Two' => NumericStatus::Two], ['One' => NumericStatus::One]],
             [StringStatus::class, [0, '0', NumericStatus::Zero], ['Zero' => StringStatus::Zero], ['Empty' => StringStatus::Empty]],
         ];
@@ -216,6 +350,11 @@ final class EnumCollectionsTest extends TestCase {
 
     public function testBackedCollectionsUseStrictValues(): void {
         $this->assertSame([0, 1, 2], NumericStatus::values());
+        $this->assertSame(0, NumericStatus::Zero->value());
+        $this->assertNull(NumericStatus::tryFromValue('0'));
+        $this->assertSame(NumericStatus::Zero, NumericStatus::tryFromValue(0));
+        $this->assertNull(StringStatus::tryFromValue(0));
+        $this->assertSame(StringStatus::Zero, StringStatus::tryFromValue('0'));
         $this->assertSame([0 => NumericStatus::Zero, 1 => NumericStatus::One, 2 => NumericStatus::Two], NumericStatus::valueToElement());
         $this->assertSame(NumericStatus::Zero, NumericStatus::fromValue(0));
         $this->assertTrue(NumericStatus::hasValue(0));
@@ -311,24 +450,6 @@ final class EnumCollectionsTest extends TestCase {
         $this->expectException(ValueError::class);
 
         EmptyBackedEnum::fromValue(0);
-    }
-
-    #[DataProvider('backedOperations')]
-    public function testBackedTraitRejectsPureEnums(string $enum, string $method, array $arguments): void {
-        $this->expectException(LogicException::class);
-        $this->expectExceptionMessage('BackedEnumCollections requires a backed enum');
-
-        $enum::$method(...$arguments);
-    }
-
-    public static function backedOperations(): iterable {
-        foreach ([MisappliedBackedTrait::class, EmptyMisappliedBackedTrait::class] as $enum) {
-            yield [$enum, 'values', []];
-            yield [$enum, 'hasValue', [0]];
-            yield [$enum, 'fromValue', ['']];
-            yield [$enum, 'fromValue', [false]];
-            yield [$enum, 'valueToElement', []];
-        }
     }
 
     public function testEmptyEnumCollections(): void {

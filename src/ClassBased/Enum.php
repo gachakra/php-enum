@@ -35,7 +35,7 @@ use TypeError;
  * - only `scalar` and `null` value allowed as Enum subclass const value (`array` not allowed so far)
  * - NAN is not allowed as an Enum constant value
  * - duplicated consts' values are not allowed in an Enum
- * - all the consts' values must be the same type
+ * - all non-null constant values must be the same type; one null value may coexist
  * - magic element access through `__callStatic()` can be shadowed by an existing method whose name
  *   matches the constant case-insensitively. Use `of('FILTER')` for a constant named `FILTER`.
  *
@@ -49,6 +49,9 @@ use TypeError;
  * - use @see Enum::equals() to compare 2 Enums to avoid mistaking like using `===` in code
  *
  * Class Enum
+ * Examples below assume App\Currency extends Enum and declares integer constants
+ * JPY = 392, USD = 840 and EUR = 978 in that order, using the default constructor and string conversion.
+ *
  * @package Enum
  */
 abstract class Enum {
@@ -84,9 +87,19 @@ abstract class Enum {
     private bool|float|int|string|null $scalar;
 
     /**
+     * Resolves an argument-free static method call as an exact constant name and returns its cached element.
+     * An existing method with a matching name takes precedence; use of() in that case.
+     *
+     * Example:
+     * Currency::JPY(); // cached Currency element for JPY
+     * Currency::JPY(392); // throws BadMethodCallException
+     *
      * @param string $name
      * @param array<array-key, mixed> $args
      * @return static
+     * @throws BadMethodCallException If arguments are supplied.
+     * @throws EnumDomainException If the constant name is unknown.
+     * @throws RootEnumMethodCallException If called directly on the abstract root Enum.
      */
     public final static function __callStatic(string $name, array $args): self {
         self::throwIfCalledViaRootEnum();
@@ -98,9 +111,16 @@ abstract class Enum {
     }
 
     /**
-     * Enum constructor.
+     * Initializes an element from a declared constant value using strict value lookup.
+     * Direct construction does not register the new instance in the static element cache.
+     *
+     * Example:
+     * // Inside a subclass constructor:
+     * parent::__construct(392); // initializes the JPY element
+     *
      * @param bool|float|int|string|null $value
      * @throws TypeError If the value has an unsupported type.
+     * @throws EnumDomainException If no declared constant has the exact value.
      */
     protected function __construct(mixed $value) {
         self::throwAgainstUnsupportedValueType($value);
@@ -110,6 +130,11 @@ abstract class Enum {
     }
 
     /**
+     * Returns the name of the constant represented by this element.
+     *
+     * Example:
+     * Currency::JPY()->name(); // 'JPY'
+     *
      * @return string
      */
     public final function name(): string {
@@ -117,6 +142,11 @@ abstract class Enum {
     }
 
     /**
+     * Returns the original scalar or null constant value without string conversion.
+     *
+     * Example:
+     * Currency::JPY()->value(); // 392
+     *
      * @return bool|float|int|string|null
      */
     public final function value(): bool|float|int|string|null {
@@ -124,7 +154,12 @@ abstract class Enum {
     }
 
     /**
-     * able to be overridden
+     * Converts the original value using PHP's standard string conversion.
+     * Subclasses may override the presentation without changing the stored value.
+     *
+     * Example:
+     * (string) Currency::JPY(); // '392' (default implementation)
+     *
      * @return string
      */
     public function __toString(): string {
@@ -132,7 +167,11 @@ abstract class Enum {
     }
 
     /**
-     * "Enum\Class\Fqcn::NAME"
+     * Returns the concrete enum class's fully qualified name followed by :: and the constant name.
+     *
+     * Example:
+     * Currency::JPY()->canonicalName(); // 'App\Currency::JPY'
+     *
      * @return string
      */
     public final function canonicalName(): string {
@@ -140,7 +179,11 @@ abstract class Enum {
     }
 
     /**
-     * "Enum\Class\Fqcn::NAME => const_value"
+     * Returns the canonical name followed by the exported constant value using the supplied delimiter.
+     *
+     * Example:
+     * Currency::JPY()->debugOutput(); // 'App\Currency::JPY => 392'
+     *
      * @param string $delimiter
      * @return string
      */
@@ -149,24 +192,53 @@ abstract class Enum {
         return $this->canonicalName() . $delimiter . var_export($this->scalar, true);
     }
 
+    /**
+     * Compares enum objects using PHP object equality (==), including their class and properties.
+     * Separate instances can be equal; this does not require identical object references (===).
+     *
+     * Example:
+     * Currency::JPY()->equals(Currency::JPY()); // true
+     * Currency::JPY()->equals(Currency::USD()); // false
+     */
     public final function equals(self $other): bool {
         return $this == $other;
     }
 
     /**
+     * Returns true when this element is equal to the other enum object, using equals().
+     *
+     * Example:
+     * Currency::JPY()->is(Currency::JPY()); // true
+     * Currency::JPY()->is(Currency::USD()); // false
+     *
      * @see self::equals()
      */
     public final function is(self $other): bool {
         return $this->equals($other);
     }
 
+    /**
+     * Returns true when this element is not equal to the other enum object.
+     *
+     * Example:
+     * Currency::JPY()->isNot(Currency::USD()); // true
+     * Currency::JPY()->isNot(Currency::JPY()); // false
+     */
     public final function isNot(self $other): bool {
         return !$this->is($other);
     }
 
     /**
+     * Returns the cached element for the exact, case-sensitive constant name.
+     *
+     * Example:
+     * Currency::of('JPY'); // cached Currency element for JPY
+     * Currency::of('GBP'); // throws EnumDomainException
+     *
      * @param string $name
      * @return static
+     * @throws EnumDomainException If the name is unknown.
+     * @throws RootEnumMethodCallException If called directly on the abstract root Enum.
      */
     public final static function of(string $name): self {
         self::throwIfCalledViaRootEnum();
@@ -176,9 +248,18 @@ abstract class Enum {
     }
 
     /**
+     * Returns the cached element whose declared scalar or null value strictly matches the input.
+     * No numeric or string coercion is performed.
+     *
+     * Example:
+     * Currency::fromValue(392); // Currency::JPY()
+     * Currency::fromValue('392'); // throws EnumDomainException
+     *
      * @param bool|float|int|string|null $value
      * @return static
      * @throws TypeError If the value has an unsupported type.
+     * @throws EnumDomainException If the value is not declared.
+     * @throws RootEnumMethodCallException If called directly on the abstract root Enum.
      */
     public final static function fromValue(mixed $value): self {
         self::throwIfCalledViaRootEnum();
@@ -188,8 +269,15 @@ abstract class Enum {
     }
 
     /**
-     * [const1_name => enum_instance_of_const1, const2_name => enum_instance_of_const2...]
+     * Returns all elements keyed by constant name in the order supplied by reflection.
+     * Initializes and caches the declared elements for each concrete enum class.
+     *
+     * Example:
+     * Currency::elements();
+     * // ['JPY' => Currency::JPY(), 'USD' => Currency::USD(), 'EUR' => Currency::EUR()]
+     *
      * @return array<string, static>
+     * @throws RootEnumMethodCallException If called directly on the abstract root Enum.
      */
     public final static function elements(): array {
         self::throwIfCalledViaRootEnum();
@@ -206,8 +294,18 @@ abstract class Enum {
     }
 
     /**
-     * [const1_name => const1_value, const2_name => const2_value...]
+     * Returns all reflected constant names and original values, including inherited constants.
+     * Validates supported scalar/null types, rejects NAN and duplicate values, and requires a single non-null value type.
+     *
+     * Example:
+     * Currency::constants(); // ['JPY' => 392, 'USD' => 840, 'EUR' => 978]
+     *
      * @return array<string, bool|float|int|string|null>
+     * @throws DuplicateEnumValueException If constant values are duplicated.
+     * @throws MultipleEnumValueTypeException If non-null constant values have different types.
+     * @throws UnsupportedEnumValueTypeException If a value is unsupported or NAN.
+     * @throws RuntimeException If reflection fails.
+     * @throws RootEnumMethodCallException If called directly on the abstract root Enum.
      */
     public final static function constants(): array {
         self::throwIfCalledViaRootEnum();
@@ -227,8 +325,13 @@ abstract class Enum {
     }
 
     /**
-     * [const1_name, const2_name...]
+     * Returns the reflected constant names in their original order.
+     *
+     * Example:
+     * Currency::names(); // ['JPY', 'USD', 'EUR']
+     *
      * @return list<string>
+     * @throws RootEnumMethodCallException If called directly on the abstract root Enum.
      */
     public final static function names(): array {
         self::throwIfCalledViaRootEnum();
@@ -238,8 +341,13 @@ abstract class Enum {
     }
 
     /**
-     * [const1_value, const2_value...]
+     * Returns the original scalar or null values in reflected constant order.
+     *
+     * Example:
+     * Currency::values(); // [392, 840, 978]
+     *
      * @return list<bool|float|int|string|null>
+     * @throws RootEnumMethodCallException If called directly on the abstract root Enum.
      */
     public final static function values(): array {
         self::throwIfCalledViaRootEnum();
@@ -249,8 +357,14 @@ abstract class Enum {
     }
 
     /**
-     * [const1_name => const1_toString_value, const2_name => const2_toString_value...]
+     * Returns constant names mapped to PHP string conversions of their original values.
+     * This does not call custom element __toString() methods.
+     *
+     * Example:
+     * Currency::toStrings(); // ['JPY' => '392', 'USD' => '840', 'EUR' => '978']
+     *
      * @return array<string, string>
+     * @throws RootEnumMethodCallException If called directly on the abstract root Enum.
      */
     public final static function toStrings(): array {
         self::throwIfCalledViaRootEnum();
@@ -260,14 +374,19 @@ abstract class Enum {
     }
 
     /**
-     * Maps values to elements using PHP array key semantics.
+     * Maps original values to cached elements using PHP array key semantics.
      * Booleans map to 0/1, null to an empty string, and integer-like strings follow PHP key conversion.
      * Floats use integer keys when exactly representable; otherwise they use a locale-independent
      * string representation with the first significant-digit precision that round-trips (up to 17),
      * or INF / -INF for infinities.
      *
+     * Example:
+     * Currency::valueToElement();
+     * // [392 => Currency::JPY(), 840 => Currency::USD(), 978 => Currency::EUR()]
+     *
      * @return array<array-key, static>
      * @throws EnumDomainException If distinct values produce the same PHP array key.
+     * @throws RootEnumMethodCallException If called directly on the abstract root Enum.
      */
     public final static function valueToElement(): array {
         self::throwIfCalledViaRootEnum();
@@ -324,16 +443,36 @@ abstract class Enum {
     }
 
     /**
+     * Returns matching cached elements with original name keys and reflected constant order.
+     * A closure receives each element; array entries match enum equality via equals() or an exact scalar/null value.
+     * An empty array matches nothing.
+     *
+     * Example:
+     * Currency::filter([Currency::JPY()]); // ['JPY' => Currency::JPY()]
+     * Currency::filter([392]); // ['JPY' => Currency::JPY()]
+     * Currency::filter(fn (Currency $c): bool => $c->value() === 978);
+     * // ['EUR' => Currency::EUR()]
+     *
      * @param (Closure(static): bool)|array<array-key, static|bool|float|int|string|null> $filtering
      * @return array<string, static>
+     * @throws RootEnumMethodCallException If called directly on the abstract root Enum.
      */
     public final static function filter(Closure|array $filtering): array {
         return array_filter(static::elements(), self::collectionPredicate($filtering));
     }
 
     /**
+     * Returns cached elements not matched by the same conditions as filter(), preserving name keys and order.
+     * An empty array excludes nothing.
+     *
+     * Example:
+     * Currency::except([Currency::JPY()]);
+     * // ['USD' => Currency::USD(), 'EUR' => Currency::EUR()]
+     * Currency::except([392]); // same result
+     *
      * @param (Closure(static): bool)|array<array-key, static|bool|float|int|string|null> $excluding
      * @return array<string, static>
+     * @throws RootEnumMethodCallException If called directly on the abstract root Enum.
      */
     public final static function except(Closure|array $excluding): array {
         $elements = static::elements();
@@ -346,7 +485,15 @@ abstract class Enum {
     }
 
     /**
+     * Returns a lazy iterator over cached elements keyed by constant name in reflected constant order.
+     * Element initialization may construct all elements when iteration first begins.
+     *
+     * Example:
+     * iterator_to_array(Currency::iterate());
+     * // ['JPY' => Currency::JPY(), 'USD' => Currency::USD(), 'EUR' => Currency::EUR()]
+     *
      * @return Generator<string, static>
+     * @throws RootEnumMethodCallException If called directly on the abstract root Enum.
      */
     public final static function iterate(): Generator {
         self::throwIfCalledViaRootEnum();
@@ -359,8 +506,16 @@ abstract class Enum {
     }
 
     /**
+     * Lazily yields matching elements with the same conditions, keys and order as filter().
+     * Closure predicates are evaluated as iteration advances; element initialization is still collection-wide.
+     *
+     * Example:
+     * iterator_to_array(Currency::iterateFilter([840]));
+     * // ['USD' => Currency::USD()]
+     *
      * @param (Closure(static): bool)|array<array-key, static|bool|float|int|string|null> $filtering
      * @return Generator<string, static>
+     * @throws RootEnumMethodCallException If called directly on the abstract root Enum.
      */
     public final static function iterateFilter(Closure|array $filtering): Generator {
         $elements = static::iterate();
@@ -378,8 +533,16 @@ abstract class Enum {
     }
 
     /**
+     * Lazily yields non-matching elements with the same conditions, keys and order as except().
+     * Closure predicates are evaluated as iteration advances; element initialization is still collection-wide.
+     *
+     * Example:
+     * iterator_to_array(Currency::iterateExcept([392]));
+     * // ['USD' => Currency::USD(), 'EUR' => Currency::EUR()]
+     *
      * @param (Closure(static): bool)|array<array-key, static|bool|float|int|string|null> $excluding
      * @return Generator<string, static>
+     * @throws RootEnumMethodCallException If called directly on the abstract root Enum.
      */
     public final static function iterateExcept(Closure|array $excluding): Generator {
         $elements = static::iterate();
@@ -420,7 +583,16 @@ abstract class Enum {
     }
 
     /**
+     * Returns a list of debug strings in reflected constant order.
+     *
+     * Example:
+     * Currency::listDebugOutput();
+     * // ['App\Currency::JPY => 392', 'App\Currency::USD => 840',
+     * //  'App\Currency::EUR => 978']
+     *
      * @return list<string>
+     * @param string $delimiter Separator between the canonical name and exported constant value.
+     * @throws RootEnumMethodCallException If called directly on the abstract root Enum.
      */
     public final static function listDebugOutput(string $delimiter = ' => '): array {
         return array_values(array_map(
@@ -430,7 +602,14 @@ abstract class Enum {
     }
 
     /**
+     * Returns a randomly selected cached element.
+     *
+     * Example:
+     * Currency::random(); // e.g. Currency::USD()
+     *
      * @return static
+     * @throws \ValueError If no elements exist.
+     * @throws RootEnumMethodCallException If called directly on the abstract root Enum.
      */
     public final static function random(): self {
         self::throwIfCalledViaRootEnum();
@@ -439,7 +618,13 @@ abstract class Enum {
     }
 
     /**
+     * Returns the number of reflected constants without constructing elements.
+     *
+     * Example:
+     * Currency::count(); // 3
+     *
      * @return int
+     * @throws RootEnumMethodCallException If called directly on the abstract root Enum.
      */
     public final static function count(): int {
         self::throwIfCalledViaRootEnum();
@@ -448,8 +633,15 @@ abstract class Enum {
     }
 
     /**
+     * Checks whether the given constant name exists using PHP array-key lookup.
+     *
+     * Example:
+     * Currency::has('JPY'); // true
+     * Currency::has('jpy'); // false
+     *
      * @param string $name
      * @return bool
+     * @throws RootEnumMethodCallException If called directly on the abstract root Enum.
      */
     public final static function has(string $name): bool {
         self::throwIfCalledViaRootEnum();
@@ -458,8 +650,16 @@ abstract class Enum {
     }
 
     /**
+     * Checks whether the original value is strictly equal to a declared constant value.
+     * Unsupported input types simply do not match a valid enum.
+     *
+     * Example:
+     * Currency::hasValue(392); // true
+     * Currency::hasValue('392'); // false
+     *
      * @param mixed $value
      * @return bool
+     * @throws RootEnumMethodCallException If called directly on the abstract root Enum.
      */
     public final static function hasValue($value): bool {
         self::throwIfCalledViaRootEnum();

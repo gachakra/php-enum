@@ -14,6 +14,9 @@ namespace Notonza\PhpEnumEx\ClassBased\Exceptions;
 
 use LogicException;
 
+/**
+ * Indicates that non-null constants of a class-based enum have different value types.
+ */
 class MultipleEnumValueTypeException extends LogicException {
 
 }
