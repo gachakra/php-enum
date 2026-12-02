@@ -178,7 +178,7 @@ The public APIs are organized by approach:
 
 | Namespace | Purpose |
 | --- | --- |
-| `Notonza\PhpEnumEx` | `EnumCase` and `EnumCollection` |
+| `Notonza\PhpEnumEx` | `EnumCase`, `EnumCollection`, and `EnumComposite` |
 | `Notonza\PhpEnumEx\EnumTraits` | `EnumMethods` and `EnumCollections` |
 | `Notonza\PhpEnumEx\ClassBased` | Original class-based Enum and its exceptions |
 
@@ -191,6 +191,7 @@ The `Internal` namespace is not a public API.
 | Native enum | The default for a fixed set of domain values and intrinsic domain behavior. |
 | `EnumCase` | Add behavior outside an enum, reuse behavior through inheritance, or carry additional state. |
 | `EnumCollection` | Work with every case of an enum, optionally with a context-specific wrapper factory. |
+| `EnumComposite` | Represent several native cases as a single structured value with explicit comparison and duplicate policies. |
 | Native enum traits | Add common collection, comparison, and debugging operations to enums you own. |
 | Class-based `Enum` | Maintain existing integrations or model enum-like constant sets that can be extended or overridden through inheritance. |
 
@@ -572,6 +573,89 @@ foreach ($statuses->iterateOnly([OrderStatus::Paid]) as $name => $case) {
 Array selection matches native case identity (including the case inside an `EnumCase` wrapper) or exact logical values, not wrapper reference identity. An empty array matches nothing: inclusion returns no elements and exclusion retains all elements. Closure selectors receive the configured wrapper. Array selection constructs only retained wrappers; closure selection constructs one wrapper per evaluated case.
 
 The same selection operations are available as static methods on the native collection trait and [Class-based Enum](README-ClassBased.md). To exclude cases using a closure, use `reject()` or `iterateReject()`, not `except()` or `iterateExcept()`.
+
+## Native Enum Composites
+
+`EnumComposite` represents several native enum cases as one readonly value. Unlike an EnumCase wrapper's additional context, all retained cases participate in structural comparison. Cases may belong to different enum types or repeat the same type.
+
+```php
+use Notonza\PhpEnumEx\CompositeDuplicates;
+use Notonza\PhpEnumEx\CompositeOrder;
+use Notonza\PhpEnumEx\EnumComposite;
+
+enum Country {
+    case Japan;
+    case France;
+}
+
+$route = EnumComposite::of(
+    Country::Japan,
+    Country::France,
+    Country::Japan,
+);
+
+$route->unwrap(); // [Country::Japan, Country::France, Country::Japan]
+$route->at(1);    // Country::France
+count($route);    // 3
+```
+
+The default preserves input order and duplicates. Select other policies before supplying the cases:
+
+```php
+$countries = EnumComposite::as(
+    CompositeOrder::Insensitive,
+    CompositeDuplicates::Remove,
+)->of(
+    Country::Japan,
+    Country::France,
+    Country::Japan,
+);
+
+$countries->unwrap(); // [Country::Japan, Country::France]
+$countries->equalsIgnoringOrder(
+    EnumComposite::of(Country::France, Country::Japan),
+); // true
+```
+
+Both order policies preserve iteration order. Duplicate handling is a construction policy: Preserve retains occurrences, Remove retains the first occurrence of each case, and Reject throws InvalidArgumentException if a case is repeated. Duplicate detection uses native case identity, not names or backing values.
+
+`equalsExactly()` compares the retained sequence; `equalsIgnoringOrder()` compares multiplicities without order. Both ignore the construction and comparison policies. `equals()` requires the same order policy on both operands and uses the corresponding comparison. Subclass and additional state do not affect these comparisons.
+
+Use `has()`, `hasAll()`, and `hasAny()` to check membership. Repeated targets in hasAll() require repeated occurrences. Empty and singleton composites are supported; hasAll() with no targets is true and hasAny() with no targets is false. `at()` throws OutOfBoundsException for a missing zero-based index. Named variadic keys are not retained.
+
+### Domain-specific composites
+
+A subclass can name the roles of its components and add behavior. For example, an order status and a user role can form a cancellation policy:
+
+```php
+final readonly class OrderStatusPolicy extends EnumComposite {
+
+    public function __construct(
+        public OrderStatus $status,
+        public UserRole $role,
+    ) {
+        parent::__construct(
+            CompositeOrder::Insensitive,
+            CompositeDuplicates::Reject,
+            $status,
+            $role,
+        );
+    }
+
+    public function canCancel(): bool {
+        return match ([$this->status, $this->role]) {
+            [OrderStatus::Pending, UserRole::Admin] => true,
+            [OrderStatus::Pending, UserRole::Guest] => true,
+            [OrderStatus::Paid, UserRole::Admin]    => true,
+            default                               => false,
+        };
+    }
+}
+```
+
+Use the native cases directly in a match expression when order matters, or use the composite's comparison and membership methods for order-independent decisions. The standard of() and as()->of() factories always create a standard EnumComposite, not a subclass.
+
+See [EnumComposite](https://github.com/gachakra/php-enumex/blob/2c1ff6d5da130e94e021c403c30ba1ae7bc15150/examples/NativeExtension/Composite/EnumComposite.php) for runnable examples, including typed subclasses, dynamic requirements and duplicate rejection.
 
 ## Native Enum Traits
 
