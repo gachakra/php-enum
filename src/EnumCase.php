@@ -78,7 +78,7 @@ readonly class EnumCase implements Stringable {
      * @return TCase
      * @throws LogicException If a subclass did not call the parent constructor.
      */
-    final public function unwrap(): UnitEnum {
+    final public function unwrap(): UnitEnum { // @phpstan-ignore throws.unusedType (Subclasses may omit the parent constructor.)
         // @phpstan-ignore isset.initializedProperty (Subclasses may omit the parent constructor.)
         if (!isset($this->case)) {
             throw new LogicException(static::class . ' must call parent::__construct() with a native enum case');

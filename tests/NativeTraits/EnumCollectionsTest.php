@@ -102,7 +102,72 @@ enum EnumWithOwnTryLookup: int {
     }
 }
 
+enum EnumWithOwnComparison {
+    use EnumMethods;
+
+    case North;
+    case South;
+
+    public function is(\UnitEnum $other): bool {
+        return $other instanceof self;
+    }
+}
+
+enum EnumWithOwnElements {
+    use EnumCollections;
+
+    case Pending;
+    case Paid;
+
+    public static function elements(): array {
+        return ['Paid' => self::Paid];
+    }
+}
+
+enum EnumWithOwnIteration {
+    use EnumCollections;
+
+    case Pending;
+    case Paid;
+
+    public static function iterate(): \Generator {
+        yield 'Paid' => self::Paid;
+    }
+}
+
 final class EnumCollectionsTest extends TestCase {
+
+    public function testApplicationComparisonDoesNotChangeLibraryIsNot(): void {
+        $this->assertTrue(EnumWithOwnComparison::North->is(EnumWithOwnComparison::South));
+        $this->assertTrue(EnumWithOwnComparison::North->isNot(EnumWithOwnComparison::South));
+        $this->assertFalse(EnumWithOwnComparison::North->isNot(EnumWithOwnComparison::North));
+        $this->assertTrue(EnumWithOwnComparison::North->isNot(PureStatus::Pending));
+    }
+
+    public function testCollectionMethodsDoNotDelegateToApplicationOverrides(): void {
+        $this->assertSame(['Paid' => EnumWithOwnElements::Paid], EnumWithOwnElements::elements());
+        $this->assertSame(['Paid' => EnumWithOwnIteration::Paid], iterator_to_array(EnumWithOwnIteration::iterate()));
+        $this->assertSame([
+            'Pending' => EnumWithOwnElements::Pending,
+            'Paid' => EnumWithOwnElements::Paid,
+        ], iterator_to_array(EnumWithOwnElements::iterate()));
+
+        foreach ([EnumWithOwnElements::class, EnumWithOwnIteration::class] as $enum) {
+            $all = ['Pending' => $enum::Pending, 'Paid' => $enum::Paid];
+            $this->assertSame(['Pending', 'Paid'], $enum::names());
+            foreach ([[], [$enum::Pending], static fn (): bool => true, static fn (): bool => false] as $condition) {
+                $expected = array_filter($all, $condition instanceof Closure
+                    ? $condition
+                    : static fn ($case): bool => in_array($case, $condition, true));
+                $remaining = array_diff_key($all, $expected);
+                $this->assertSame($expected, $enum::filter($condition));
+                $this->assertSame($remaining, $enum::except($condition));
+                $this->assertSame($expected, iterator_to_array($enum::iterateFilter($condition)));
+                $this->assertSame($remaining, iterator_to_array($enum::iterateExcept($condition)));
+            }
+        }
+    }
+
 
     public function testApplicationLookupMethodsDoNotReplaceLibraryLookup(): void {
         $this->assertSame(EnumWithOwnLookup::Pending, EnumWithOwnLookup::of('Pending'));

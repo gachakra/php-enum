@@ -47,7 +47,7 @@ trait EnumMethods {
      * Currency::JPY->isNot(Currency::JPY); // false
      */
     public function isNot(UnitEnum $other): bool {
-        return !$this->is($other);
+        return $this !== $other;
     }
 
     /**

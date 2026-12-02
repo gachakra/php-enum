@@ -18,6 +18,26 @@ final class NativeCaseLookup {
     private function __construct() {}
 
     /**
+     * Maps native cases by their exact names in the supplied order.
+     *
+     * Example:
+     * NativeCaseLookup::mapByName(Currency::cases());
+     * // ['JPY' => Currency::JPY, 'USD' => Currency::USD, 'EUR' => Currency::EUR]
+     *
+     * @template TCase of UnitEnum
+     * @param list<TCase> $cases
+     * @return array<string, TCase>
+     */
+    public static function mapByName(array $cases): array {
+        $elements = [];
+        foreach ($cases as $case) {
+            $elements[$case->name] = $case;
+        }
+
+        return $elements;
+    }
+
+    /**
      * Returns the first case matching the exact name, or null on a miss.
      *
      * Example:

@@ -17,6 +17,8 @@ use ValueError;
  * Examples below assume App\Currency is an int-backed enum with JPY = 392, USD = 840 and EUR = 978,
  * and App\Direction is a pure enum with North and South, in that declaration order.
  * Both enums use EnumMethods and EnumCollections.
+ * Library-provided operations use the declared native cases directly, without delegating
+ * to other application-overridable collection methods.
  *
  * @phpstan-require-implements UnitEnum
  */
@@ -32,12 +34,7 @@ trait EnumCollections {
      * @return array<string, static>
      */
     public static function elements(): array {
-        $elements = [];
-        foreach (static::cases() as $case) {
-            $elements[$case->name] = $case;
-        }
-
-        return $elements;
+        return NativeCaseLookup::mapByName(static::cases());
     }
 
     /**
@@ -49,7 +46,7 @@ trait EnumCollections {
      * @return list<string>
      */
     public static function names(): array {
-        return array_keys(static::elements());
+        return array_map(static fn (UnitEnum $case): string => $case->name, static::cases());
     }
 
     /**
@@ -204,7 +201,7 @@ trait EnumCollections {
      * @return array<string, static>
      */
     public static function filter(Closure|array $filtering): array {
-        return array_filter(static::elements(), NativeCasePredicate::fromCondition($filtering));
+        return array_filter(NativeCaseLookup::mapByName(static::cases()), NativeCasePredicate::fromCondition($filtering));
     }
 
     /**
@@ -220,7 +217,7 @@ trait EnumCollections {
      * @return array<string, static>
      */
     public static function except(Closure|array $excluding): array {
-        $elements = static::elements();
+        $elements = NativeCaseLookup::mapByName(static::cases());
         $predicate = NativeCasePredicate::fromCondition($excluding);
 
         return array_filter(
@@ -239,7 +236,9 @@ trait EnumCollections {
      * @return Generator<string, static>
      */
     public static function iterate(): Generator {
-        yield from static::elements();
+        foreach (static::cases() as $case) {
+            yield $case->name => $case;
+        }
     }
 
     /**
@@ -256,9 +255,9 @@ trait EnumCollections {
     public static function iterateFilter(Closure|array $filtering): Generator {
         $predicate = NativeCasePredicate::fromCondition($filtering);
 
-        foreach (static::iterate() as $name => $case) {
+        foreach (static::cases() as $case) {
             if ($predicate($case)) {
-                yield $name => $case;
+                yield $case->name => $case;
             }
         }
     }
@@ -277,9 +276,9 @@ trait EnumCollections {
     public static function iterateExcept(Closure|array $excluding): Generator {
         $predicate = NativeCasePredicate::fromCondition($excluding);
 
-        foreach (static::iterate() as $name => $case) {
+        foreach (static::cases() as $case) {
             if (!$predicate($case)) {
-                yield $name => $case;
+                yield $case->name => $case;
             }
         }
     }

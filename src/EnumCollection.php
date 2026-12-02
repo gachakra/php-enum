@@ -106,7 +106,8 @@ readonly class EnumCollection implements Countable, IteratorAggregate {
      * @return class-string<TCase>
      * @throws LogicException If a subclass did not call the parent constructor.
      */
-    final protected function enumClass(): string {
+    final protected function enumClass(): string { // @phpstan-ignore throws.unusedType (Subclasses may omit the parent constructor.)
+        // @phpstan-ignore isset.initializedProperty (Subclasses may omit the parent constructor.)
         if (!isset($this->enumClass)) {
             throw new LogicException(static::class . ' must call parent::__construct() with a native enum class');
         }
