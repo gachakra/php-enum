@@ -343,7 +343,7 @@ FilePermission::has('SHARE'); // false
 
 The mask remains an integer, while the collections contain enum elements of the called class. Each flag uses a distinct bit. The base class retains its original set of permissions; the subclass adds two flags without changing the inherited matching logic. The comments describe membership, not ordering across inherited constants.
 
-See [Inheritance / FilePermission](https://github.com/gachakra/php-enumex/blob/553c95e735aa88df371a59084cadb263815aba50/examples/ClassBased/Inheritance/FilePermission.php) and the [native enum trait counterpart](README.md#working-with-bit-flags).
+See [Inheritance / FilePermission](https://github.com/gachakra/php-enumex/blob/59875a96a82a02e1c64d4f8132646af2bffd63bf/examples/ClassBased/Inheritance/FilePermission.php) and the [native enum trait counterpart](README.md#working-with-bit-flags).
 
 ### Value-to-element maps and special float values
 

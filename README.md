@@ -154,7 +154,7 @@ $checks->fromName('WRITE')->is($guest->fromName('WRITE')); // true
 
 The original native case remains the same, even when different masks produce different results. The mask is an integer, not an enum case; unknown bits do not create cases. This is an illustrative bit-flag example, not a complete authorization policy.
 
-See [FilePermission](https://github.com/gachakra/php-enumex/blob/553c95e735aa88df371a59084cadb263815aba50/examples/NativeExtension/Collections/FilePermission.php), the [trait variant](#working-with-bit-flags) and the [class-based inheritance variant](README-ClassBased.md#extend-bit-flags-through-inheritance).
+See [FilePermission](https://github.com/gachakra/php-enumex/blob/59875a96a82a02e1c64d4f8132646af2bffd63bf/examples/NativeExtension/Collections/FilePermission.php), the [trait variant](#working-with-bit-flags) and the [class-based inheritance variant](README-ClassBased.md#extend-bit-flags-through-inheritance).
 
 ## Requirements and installation
 
@@ -664,7 +664,7 @@ array_keys(FilePermission::denied($mask));  // ['EXECUTE']
 
 The mask is an integer, not an enum case. The collections contain the declared cases only, and unknown bits do not produce additional cases. This is a simplified bit-flag example, not a complete authorization policy.
 
-See [Collections / FilePermission](https://github.com/gachakra/php-enumex/blob/553c95e735aa88df371a59084cadb263815aba50/examples/NativeTraits/Collections/FilePermission.php) and the [class-based inheritance variant](README-ClassBased.md#extend-bit-flags-through-inheritance).
+See [Collections / FilePermission](https://github.com/gachakra/php-enumex/blob/59875a96a82a02e1c64d4f8132646af2bffd63bf/examples/NativeTraits/Collections/FilePermission.php) and the [class-based inheritance variant](README-ClassBased.md#extend-bit-flags-through-inheritance).
 
 ### Combine library traits with your own traits
 
