@@ -438,13 +438,13 @@ final readonly class CurrencyFormatter extends EnumCase {
         };
     }
 
-    public function format(int|float $amount): string {
+    public function format(int|float $amount, bool $grouping = true): string {
         $decimals = match ($this->unwrap()) {
             Currency::JPY => 0,
             Currency::USD, Currency::EUR => 2,
         };
 
-        return $this->symbol() . number_format($amount, $decimals, '.', ',');
+        return $this->symbol() . number_format($amount, $decimals, '.', $grouping ? ',' : '');
     }
 }
 
@@ -452,11 +452,13 @@ $currency = CurrencyFormatter::from(Currency::JPY);
 $currency->value(); // 'JPY'
 $currency->symbol(); // '¥'
 $currency->format(1234); // '¥1,234'
+$currency->format(1234, grouping: false); // '¥1234'
 CurrencyFormatter::from(Currency::USD)->format(1234.5); // '$1,234.50'
+CurrencyFormatter::from(Currency::USD)->format(1234.5, grouping: false); // '$1234.50'
 CurrencyFormatter::from(Currency::EUR)->format(1234.5); // '€1,234.50'
 ```
 
-The formatter applies the currency's usual number of decimal places with a fixed display convention. It is not locale-aware and does not perform currency conversion.
+The formatter applies the currency's usual number of decimal places with a fixed display convention. Digit grouping is enabled by default and can be disabled with `grouping: false`. It is not locale-aware and does not perform currency conversion.
 
 See [Backed / Currency](examples/NativeExtension/Backed/Currency.php).
 
