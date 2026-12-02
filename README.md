@@ -27,7 +27,7 @@ enum ByteUnit: int {
 }
 
 /** @extends EnumCase<ByteUnit> */
-final readonly class ByteUnitDecimalFormatter extends EnumCase {
+final readonly class ByteUnitDecimal extends EnumCase {
 
     public static function from(ByteUnit $unit): self {
         return new self($unit);
@@ -39,7 +39,7 @@ final readonly class ByteUnitDecimalFormatter extends EnumCase {
 }
 
 /** @extends EnumCase<ByteUnit> */
-final readonly class ByteUnitHexFormatter extends EnumCase {
+final readonly class ByteUnitHex extends EnumCase {
 
     public static function from(ByteUnit $unit): self {
         return new self($unit);
@@ -55,8 +55,8 @@ final readonly class ByteUnitHexFormatter extends EnumCase {
 
 ```php
 $units = EnumCollection::of(ByteUnit::class);
-$decimal = $units->wrapCasesAs(ByteUnitDecimalFormatter::from(...));
-$hex = $units->wrapCasesAs(ByteUnitHexFormatter::from(...));
+$decimal = $units->wrapCasesAs(ByteUnitDecimal::from(...));
+$hex = $units->wrapCasesAs(ByteUnitHex::from(...));
 
 $decimal->fromName('MEBIBYTE')->format(); // '1,048,576'
 $hex->fromName('MEBIBYTE')->format();     // '0x100000'
