@@ -60,7 +60,7 @@ ByteUnit::MEBIBYTE()->bytes();          // 1048576
 ByteUnit::MEBIBYTE()->formattedBytes(); // '1,048,576'
 ```
 
-See [BasicMethods / ByteUnit](https://github.com/gachakra/php-enumex/blob/ca02ffdf2104698b021c78662ac65837993e423d/examples/ClassBased/BasicMethods/ByteUnit.php) and the [native enum extension counterpart](README.md#5-backed-enum-extensions).
+See [BasicMethods / ByteUnit](examples/ClassBased/BasicMethods/ByteUnit.php) and the [native enum extension counterpart](README.md#byte-units-same-enum-different-formatting).
 
 ## When to use class-based enums
 
@@ -328,7 +328,7 @@ FilePermission::has('SHARE'); // false
 
 The mask remains an integer, while the collections contain enum elements of the called class. Each flag uses a distinct bit. The base class retains its original set of permissions; the subclass adds two flags without changing the inherited matching logic. The comments describe membership, not ordering across inherited constants.
 
-See [Inheritance / FilePermission](https://github.com/gachakra/php-enumex/blob/ca02ffdf2104698b021c78662ac65837993e423d/examples/ClassBased/Inheritance/FilePermission.php) and the [native enum trait counterpart](README.md#working-with-bit-flags).
+See [Inheritance / FilePermission](examples/ClassBased/Inheritance/FilePermission.php) and the [native enum trait counterpart](README.md#working-with-bit-flags).
 
 ### Value-to-element maps and special float values
 

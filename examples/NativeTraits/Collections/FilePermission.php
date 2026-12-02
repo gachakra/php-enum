@@ -6,11 +6,11 @@ namespace Examples\NativeTraits\Collections;
 
 require_once __DIR__ . '/../../../vendor/autoload.php';
 
-use Notonza\PhpEnumEx\NativeTraits\BackedEnumCollections;
+use Notonza\PhpEnumEx\EnumTraits\EnumCollections;
 
 enum FilePermission: int {
 
-    use BackedEnumCollections;
+    use EnumCollections;
 
     case READ    = 1 << 0;
     case WRITE   = 1 << 1;

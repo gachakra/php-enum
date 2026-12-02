@@ -6,7 +6,8 @@ namespace Examples\NativeExtension\Backed;
 
 require_once __DIR__ . '/../../../vendor/autoload.php';
 
-use Notonza\PhpEnumEx\NativeExtension\BackedEnumExtension;
+use Notonza\PhpEnumEx\EnumCase;
+use Notonza\PhpEnumEx\EnumCollection;
 
 enum ByteUnit: int {
 
@@ -16,27 +17,40 @@ enum ByteUnit: int {
     case GIBIBYTE = 1 << 30;
 }
 
-/** @extends BackedEnumExtension<ByteUnit> */
-final readonly class ByteUnitFormatter extends BackedEnumExtension {
+/** @extends EnumCase<ByteUnit> */
+final readonly class ByteUnitDecimalFormatter extends EnumCase {
 
     public static function from(ByteUnit $unit): self {
         return new self($unit);
     }
 
-    public function bytes(): int {
-        return (int)$this->value();
-    }
-
-    public function formattedBytes(): string {
-        return number_format($this->bytes());
+    public function format(): string {
+        return number_format($this->unwrap()->value);
     }
 }
 
-$unit = ByteUnitFormatter::from(ByteUnit::MEBIBYTE);
-assert($unit->bytes() === 1048576);
-assert($unit->formattedBytes() === '1,048,576');
-assert($unit->unwrap() === ByteUnit::MEBIBYTE);
+/** @extends EnumCase<ByteUnit> */
+final readonly class ByteUnitHexFormatter extends EnumCase {
 
-assert(ByteUnitFormatter::from(ByteUnit::BYTE)->formattedBytes() === '1');
-assert(ByteUnitFormatter::from(ByteUnit::KIBIBYTE)->bytes() === 1024);
-assert(ByteUnitFormatter::from(ByteUnit::GIBIBYTE)->formattedBytes() === '1,073,741,824');
+    public static function from(ByteUnit $unit): self {
+        return new self($unit);
+    }
+
+    public function format(): string {
+        return '0x' . strtoupper(dechex($this->unwrap()->value));
+    }
+}
+
+$units = EnumCollection::of(ByteUnit::class);
+$decimal = $units->wrapCasesAs(ByteUnitDecimalFormatter::from(...));
+$hex = $units->wrapCasesAs(ByteUnitHexFormatter::from(...));
+
+assert($decimal->fromName('MEBIBYTE')->format() === '1,048,576');
+assert($hex->fromName('MEBIBYTE')->format() === '0x100000');
+assert($units->fromName('MEBIBYTE')->value() === 1048576);
+assert($decimal->fromName('MEBIBYTE')->is($hex->fromName('MEBIBYTE')));
+assert($decimal->fromName('BYTE')->format() === '1');
+assert($hex->fromName('KIBIBYTE')->format() === '0x400');
+assert($decimal->fromName('GIBIBYTE')->format() === '1,073,741,824');
+assert($hex->fromName('GIBIBYTE')->format() === '0x40000000');
+assert($decimal->fromValue(1048576)->unwrap() === ByteUnit::MEBIBYTE);
