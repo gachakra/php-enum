@@ -37,7 +37,7 @@ iterator_to_array(EmptyColour::iterateExcept([]));
 
 final class First extends Enum {
     public const int ZERO = 0;
-    public const int ONE = 1;
+    public const int ONE  = 1;
 }
 
 final class Second extends Enum {

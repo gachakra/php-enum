@@ -398,7 +398,7 @@ An `Enum` subclass can wrap a native backed enum for callers that already use `S
 use Notonza\PhpEnumEx\ClassBased\Enum;
 
 enum NativeStatus: string {
-    case Open = 'open';
+    case Open   = 'open';
     case Closed = 'closed';
 }
 
@@ -407,7 +407,7 @@ enum NativeStatus: string {
  * @method static self CLOSED()
  */
 final class Status extends Enum {
-    private const string OPEN = NativeStatus::Open->value;
+    private const string OPEN   = NativeStatus::Open->value;
     private const string CLOSED = NativeStatus::Closed->value;
 
     public static function fromNative(NativeStatus $status): self {
@@ -433,9 +433,9 @@ final class ShipmentStatus extends Enum {
     use JoinsEnumValues;
 
     private const string UNSPECIFIED = '';
-    private const string PENDING = '0';
-    private const string SHIPPED = '1';
-    private const string DELIVERED = '2';
+    private const string PENDING     = '0';
+    private const string SHIPPED     = '1';
+    private const string DELIVERED   = '2';
 }
 
 ShipmentStatus::joinValues();                    // ',0,1,2'

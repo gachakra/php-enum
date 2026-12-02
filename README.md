@@ -584,7 +584,7 @@ enum Status: string {
     use EnumMethods;
 
     case Pending = 'pending';
-    case Paid = 'paid';
+    case Paid    = 'paid';
 }
 
 Status::names(); // ['Pending', 'Paid']
@@ -676,9 +676,9 @@ enum ShipmentStatus: string {
     use JoinsEnumValues;
 
     case Unspecified = '';
-    case Pending = '0';
-    case Shipped = '1';
-    case Delivered = '2';
+    case Pending     = '0';
+    case Shipped     = '1';
+    case Delivered   = '2';
 }
 
 ShipmentStatus::joinValues();                    // ',0,1,2'
