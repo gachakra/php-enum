@@ -138,16 +138,6 @@ The original native case remains the same, even when different masks produce dif
 
 See [FilePermission](examples/NativeExtension/Collections/FilePermission.php), the [trait variant](#working-with-bit-flags) and the [class-based inheritance variant](README-ClassBased.md#extend-bit-flags-through-inheritance).
 
-## Background
-
-This library was originally created in 2019 for PHP >= 7.0, when PHP did not yet have built-in enums, inspired by [this article (Japanese)](https://qiita.com/Hiraku/items/71e385b56dcaa37629fe). Its class-based `Enum` made it possible to model enumerated values with type-specific behavior, properties, and inheritance.
-
-PHP 8.1 introduced native enums, including support for methods, interfaces, and stateless traits. Many of the original library's use cases can now be handled directly by the language, making a custom enum implementation less necessary for new code.
-
-The native enum extension approach was introduced to build on native enums rather than replace them. In v2, `EnumCase` and `EnumCollection` provide the unified composition API for pure and backed enums. It uses composition to add behavior from outside the enum, keep context-specific concerns separate, and enable class inheritance and additional state. Native enum traits provide shared operations for enums whose definitions you control.
-
-The original class-based `Enum` remains available for existing applications and for cases that require extensible sets of constants, inherited constant values, or scalar backing values beyond native enums' int/string support. It is not deprecated. See the [Class-based Enum documentation](README-ClassBased.md) for usage and examples.
-
 ## Requirements and installation
 
 The Composer package is `notonza/php-enumex` (formerly `gachakra/php-enum`). Its PSR-4 root namespace is `Notonza\PhpEnumEx`.
@@ -667,5 +657,17 @@ php -d zend.assertions=1 examples/NativeExtension/Presentation/OrderStatus.php
 The original class-based `Enum` is still part of this library. See its dedicated documentation for usage and examples.
 
 [Read the Class-based Enum documentation](README-ClassBased.md).
+
+## Background
+
+This library was created in 2019 for PHP 7.0 and later, when PHP did not yet have built-in enums, inspired by [this article (Japanese)](https://qiita.com/Hiraku/items/71e385b56dcaa37629fe). Beyond simply defining enumerated values, its class-based `Enum` made it possible to express enumerated types with type-specific behavior and properties that could also be extended through inheritance.
+
+With the introduction of native enums in PHP 8.1, the language itself took on many of the roles previously fulfilled by this library.
+
+EnumEx has since evolved to extend the possibilities of native enums rather than replace them.
+
+Through composition with `EnumCase` and `EnumCollection`, as well as reusable traits, EnumEx makes it possible to add behavior suited to different purposes and contexts while respecting native enums.
+
+The original [class-based Enum](README-ClassBased.md) also remains part of EnumEx, enabling forms of expression that native enums cannot provide.
 
 I call it いーなめ
