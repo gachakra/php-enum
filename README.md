@@ -82,6 +82,7 @@ enum Currency: string {
 
 Currency::names();                        // ['JPY', 'USD', 'EUR']
 Currency::filter(['JPY', Currency::USD]); // ['JPY' => Currency::JPY, 'USD' => Currency::USD]
+Currency::except(['JPY', Currency::USD]); // ['EUR' => Currency::EUR]
 Currency::JPY->debugOutput();             // Currency::JPY => 'JPY'
 ```
 
@@ -367,14 +368,15 @@ enum Status: string {
 Status::names(); // ['Pending', 'Paid']
 Status::values(); // ['pending', 'paid']
 Status::filter(['paid']); // ['Paid' => Status::Paid]
+Status::except([Status::Paid]); // ['Pending' => Status::Pending]
 Status::fromValue('paid') === Status::Paid; // true
 Status::Paid->debugOutput(); // Status::Paid => 'paid'
 ```
 
-- `EnumCollections` works with pure and backed enums: `elements()`, `names()`, `count()`, `has()`, `of()`, `filter()`, `iterate()`, `iterateExcept()`, `random()`, `listDebugOutput()`.
+- `EnumCollections` works with pure and backed enums: `elements()`, `names()`, `count()`, `has()`, `of()`, `filter()`, `except()`, `iterate()`, `iterateFilter()`, `iterateExcept()`, `random()`, `listDebugOutput()`.
 - `BackedEnumCollections` includes `EnumCollections` and adds `values()`, `hasValue()`, strict `fromValue()`, and `valueToElement()`. Use it only on backed enums. Its backed-specific operations throw `LogicException` if applied to a non-backed enum. Native `from()` / `tryFrom()` are unchanged.
 - `EnumMethods` adds `is()`, `isNot()`, `canonicalName()`, and `debugOutput()` to pure or backed enums. All traits are stateless.
-- Collections preserve declaration order. `elements()`, `filter()`, and the iterators preserve case-name keys. A closure receives the case; an array selects by native case identity or strictly equal backing value (backed enums only). Unsupported array entries do not match.
+- Collections preserve declaration order and case-name keys. `filter()` and `except()` return arrays of matching and non-matching cases respectively; `iterateFilter()` and `iterateExcept()` yield the corresponding cases lazily, while `iterate()` yields all cases. The four conditional operations accept a closure or an array. A closure receives the case; an array matches by native case identity or strictly equal backing value (backed enums only). Unsupported array entries do not match. An empty array matches no cases.
 - `of()` and strict `fromValue()` throw `ValueError` for unknown names or values; `fromValue()` throws `TypeError` for inputs other than int/string, including Stringable objects, even from weakly typed callers. `random()` throws `ValueError` for an empty enum.
 - `valueToElement()` follows PHP array key conversion rules: integer-like string keys become integers.
 - Traits are opt-in and introduce method names that must not conflict with other methods in the enum. They do not replace the native `cases()`, `from()`, or `tryFrom()` APIs.

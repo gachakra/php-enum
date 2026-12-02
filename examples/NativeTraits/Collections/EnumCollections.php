@@ -32,6 +32,10 @@ assert(DayOfWeek::names() === ['Monday', 'Tuesday', 'Wednesday']);
 assert(DayOfWeek::of('Monday')->is(DayOfWeek::Monday));
 assert(DayOfWeek::count() === 3);
 assert(DayOfWeek::filter([DayOfWeek::Tuesday]) === ['Tuesday' => DayOfWeek::Tuesday]);
+assert(DayOfWeek::except([DayOfWeek::Tuesday]) === [
+    'Monday' => DayOfWeek::Monday,
+    'Wednesday' => DayOfWeek::Wednesday,
+]);
 assert(DayOfWeek::Monday->debugOutput() === DayOfWeek::class . '::Monday');
 
 assert(OrderStatus::values() === ['pending', 'paid', 'shipped']);
@@ -41,9 +45,12 @@ assert(OrderStatus::filter(['paid', OrderStatus::Pending]) === [
     'Pending' => OrderStatus::Pending,
     'Paid' => OrderStatus::Paid,
 ]);
-assert(iterator_to_array(OrderStatus::iterateExcept(
-    static fn (OrderStatus $case): bool => $case->is(OrderStatus::Shipped),
-)) === [
+assert(iterator_to_array(OrderStatus::iterateFilter(
+    static fn (OrderStatus $case): bool => $case->is(OrderStatus::Paid),
+)) === ['Paid' => OrderStatus::Paid]);
+assert(iterator_to_array(OrderStatus::iterateExcept([
+    OrderStatus::Shipped,
+])) === [
     'Pending' => OrderStatus::Pending,
     'Paid' => OrderStatus::Paid,
 ]);
