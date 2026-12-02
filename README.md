@@ -416,6 +416,60 @@ array_keys($asia->filter($affordable)); // ['UpTo25Grams']
 array_keys($europe->filter($affordable)); // []
 ```
 
+The concrete strategies above are selected explicitly for illustration. In an application, configuration or runtime context can determine the strategy through a factory, a resolver, or a dependency injection container. The collection does not need to know how that choice was made.
+
+For example, application-defined resolvers can expose either a factory or a strategy class:
+
+```php
+final class AirmailRate {
+
+    /** @return class-string<AirmailRateStrategy> */
+    public static function resolve(string $destination): string {
+        return match ($destination) {
+            'asia'   => AsiaAirmailRate::class,
+            'europe' => EuropeAirmailRate::class,
+            default  => throw new \InvalidArgumentException($destination),
+        };
+    }
+}
+
+final class AirmailRateFactory {
+
+    /** @return \Closure(AirmailWeight): AirmailRateStrategy */
+    public static function resolve(string $destination): \Closure {
+        $rateType = AirmailRate::resolve($destination);
+
+        return $rateType::from(...);
+    }
+}
+```
+
+Resolve a factory (a typed Closure) and pass it directly to the collection:
+
+```php
+$destination = 'asia'; // Selected by application configuration or runtime context.
+
+$rateFactory = AirmailRateFactory::resolve($destination);
+
+$rates = EnumCollection::of(AirmailWeight::class)
+    ->wrapCasesAs($rateFactory);
+
+calculatePostage($rates->fromValue(25)); // 90
+```
+
+Alternatively, resolve a strategy type (a class-string) and turn its factory method into a Closure:
+
+```php
+$rateType = AirmailRate::resolve($destination);
+
+$rates = EnumCollection::of(AirmailWeight::class)
+    ->wrapCasesAs($rateType::from(...));
+
+calculatePostage($rates->fromValue(25)); // 90
+```
+
+Both approaches separate strategy selection from business logic. A factory can also capture additional configuration or dependencies when constructing wrappers. The `AirmailRate` and `AirmailRateFactory` classes are application examples, not EnumEx APIs.
+
 The original enum remains unchanged. New strategies can be added without modifying its definition or existing strategies. The rates are illustrative, not current postal rates. The complete example also includes an Africa strategy. See [Strategies / AirmailPostage](examples/NativeExtension/Strategies/AirmailPostage.php).
 
 #### 5. Backed enum cases

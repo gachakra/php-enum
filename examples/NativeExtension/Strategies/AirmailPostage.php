@@ -58,6 +58,29 @@ final readonly class AfricaAirmailRate extends AirmailRateStrategy {
     }
 }
 
+final class AirmailRate {
+
+    /** @return class-string<AirmailRateStrategy> */
+    public static function resolve(string $destination): string {
+        return match ($destination) {
+            'asia'   => AsiaAirmailRate::class,
+            'europe' => EuropeAirmailRate::class,
+            'africa' => AfricaAirmailRate::class,
+            default  => throw new \InvalidArgumentException($destination),
+        };
+    }
+}
+
+final class AirmailRateFactory {
+
+    /** @return \Closure(AirmailWeight): AirmailRateStrategy */
+    public static function resolve(string $destination): \Closure {
+        $rateType = AirmailRate::resolve($destination);
+
+        return $rateType::from(...);
+    }
+}
+
 function calculatePostage(AirmailRateStrategy $rate): int {
     return $rate->postage();
 }
@@ -81,3 +104,27 @@ assert(calculatePostage($asia->fromValue(25)) === 90);
 assert(calculatePostage($europe->fromValue(25)) === 110);
 assert(array_keys($asia->filter($affordable)) === ['UpTo25Grams']);
 assert($europe->filter($affordable) === []);
+
+// Resolve the strategy from application configuration or runtime context.
+foreach (['asia' => 90, 'europe' => 110, 'africa' => 130] as $destination => $expected) {
+    $rateFactory = AirmailRateFactory::resolve($destination);
+    
+    $rates = EnumCollection::of(AirmailWeight::class)
+        ->wrapCasesAs($rateFactory);
+
+    assert(calculatePostage($rates->fromValue(25)) === $expected);
+
+    $rateType = AirmailRate::resolve($destination);
+    
+    $rates = EnumCollection::of(AirmailWeight::class)
+        ->wrapCasesAs($rateType::from(...));
+
+    assert(calculatePostage($rates->fromValue(25)) === $expected);
+}
+
+try {
+    AirmailRateFactory::resolve('unknown');
+    throw new \LogicException('Expected an invalid destination to be rejected');
+} catch (\InvalidArgumentException $exception) {
+    assert($exception->getMessage() === 'unknown');
+}
