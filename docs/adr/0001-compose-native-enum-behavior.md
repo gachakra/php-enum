@@ -28,3 +28,14 @@ For presentation, a case wrapper can retain a locale or other context while pres
 The library's value is a consistent set of enum-aware operations and reusable composition, rather than a claim that wrapping is always necessary. AirmailWeight is a useful strategy example; localized OrderStatus demonstrates presentation and context. ByteUnit is useful for showing exact numeric values and formatting, particularly together with collection operations. FilePermission demonstrates bit flags and collection predicates through traits.
 
 The motto remains: Same enum, different behavior.
+
+## Historical references
+
+PR [#13](https://github.com/gachakra/php-enumex/pull/13) initially introduced numeric formatting and bit-flag examples before the v2 case/collection redesign. The following commit-pinned snapshots preserve the earlier examples and README structure, including the ByteUnit formatter introduction that was reconsidered. The sample itself is not rejected; its suitability as the primary motivation for native extension was reconsidered.
+
+- [Native README before the redesign](https://github.com/gachakra/php-enumex/blob/7c10c49af5803866f972faa6cc3e1452bb38cfc8/README.md)
+- [Class-based README](https://github.com/gachakra/php-enumex/blob/7c10c49af5803866f972faa6cc3e1452bb38cfc8/README-ClassBased.md)
+- [Executable examples at the same commit](https://github.com/gachakra/php-enumex/tree/7c10c49af5803866f972faa6cc3e1452bb38cfc8/examples)
+- [Original numeric and bit-flag example commit](https://github.com/gachakra/php-enumex/commit/ca02ffdf2104698b021c78662ac65837993e423d)
+
+Keep these commits reachable when integrating the documentation PR; do not rewrite or discard the historical example commits.
