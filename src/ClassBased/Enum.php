@@ -445,6 +445,7 @@ abstract class Enum {
     /**
      * Returns matching cached elements with original name keys and reflected constant order.
      * A closure receives each element; array entries match enum equality via equals() or an exact scalar/null value.
+     * Elements of another enum class are accepted as targets but do not match.
      * An empty array matches nothing.
      *
      * Example:
@@ -453,7 +454,7 @@ abstract class Enum {
      * Currency::filter(fn (Currency $c): bool => $c->value() === 978);
      * // ['EUR' => Currency::EUR()]
      *
-     * @param (Closure(static): bool)|array<array-key, static|bool|float|int|string|null> $selector
+     * @param (Closure(static): bool)|array<array-key, self|bool|float|int|string|null> $selector
      * @return array<string, static>
      * @throws RootEnumMethodCallException If called directly on the abstract root Enum.
      */
@@ -470,7 +471,7 @@ abstract class Enum {
      * // ['USD' => Currency::USD(), 'EUR' => Currency::EUR()]
      * Currency::reject([392]); // same result
      *
-     * @param (Closure(static): bool)|array<array-key, static|bool|float|int|string|null> $selector
+     * @param (Closure(static): bool)|array<array-key, self|bool|float|int|string|null> $selector
      * @return array<string, static>
      * @throws RootEnumMethodCallException If called directly on the abstract root Enum.
      */
@@ -493,7 +494,7 @@ abstract class Enum {
      * Currency::only([Currency::JPY()]); // ['JPY' => Currency::JPY()]
      * Currency::only([392]); // ['JPY' => Currency::JPY()]
      *
-     * @param array<array-key, static|bool|float|int|string|null> $targets
+     * @param array<array-key, self|bool|float|int|string|null> $targets
      * @return array<string, static>
      * @throws RootEnumMethodCallException If called directly on the abstract root Enum.
      */
@@ -510,7 +511,7 @@ abstract class Enum {
      * // ['USD' => Currency::USD(), 'EUR' => Currency::EUR()]
      * Currency::except([392]); // same result
      *
-     * @param array<array-key, static|bool|float|int|string|null> $targets
+     * @param array<array-key, self|bool|float|int|string|null> $targets
      * @return array<string, static>
      * @throws RootEnumMethodCallException If called directly on the abstract root Enum.
      */
@@ -547,7 +548,7 @@ abstract class Enum {
      * iterator_to_array(Currency::iterateFilter([840]));
      * // ['USD' => Currency::USD()]
      *
-     * @param (Closure(static): bool)|array<array-key, static|bool|float|int|string|null> $selector
+     * @param (Closure(static): bool)|array<array-key, self|bool|float|int|string|null> $selector
      * @return Generator<string, static>
      * @throws RootEnumMethodCallException If called directly on the abstract root Enum.
      */
@@ -574,7 +575,7 @@ abstract class Enum {
      * iterator_to_array(Currency::iterateReject([392]));
      * // ['USD' => Currency::USD(), 'EUR' => Currency::EUR()]
      *
-     * @param (Closure(static): bool)|array<array-key, static|bool|float|int|string|null> $selector
+     * @param (Closure(static): bool)|array<array-key, self|bool|float|int|string|null> $selector
      * @return Generator<string, static>
      * @throws RootEnumMethodCallException If called directly on the abstract root Enum.
      */
@@ -601,7 +602,7 @@ abstract class Enum {
      * iterator_to_array(Currency::iterateOnly([840]));
      * // ['USD' => Currency::USD()]
      *
-     * @param array<array-key, static|bool|float|int|string|null> $targets
+     * @param array<array-key, self|bool|float|int|string|null> $targets
      * @return Generator<string, static>
      * @throws RootEnumMethodCallException If called directly on the abstract root Enum.
      */
@@ -617,7 +618,7 @@ abstract class Enum {
      * iterator_to_array(Currency::iterateExcept([392]));
      * // ['USD' => Currency::USD(), 'EUR' => Currency::EUR()]
      *
-     * @param array<array-key, static|bool|float|int|string|null> $targets
+     * @param array<array-key, self|bool|float|int|string|null> $targets
      * @return Generator<string, static>
      * @throws RootEnumMethodCallException If called directly on the abstract root Enum.
      */
@@ -626,7 +627,7 @@ abstract class Enum {
     }
 
     /**
-     * @param (Closure(static): bool)|array<array-key, static|bool|float|int|string|null> $condition
+     * @param (Closure(static): bool)|array<array-key, self|bool|float|int|string|null> $condition
      * @return Closure(static): bool
      */
     private static function collectionPredicate(Closure|array $condition): Closure {

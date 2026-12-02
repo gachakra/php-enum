@@ -1,0 +1,43 @@
+<?php
+
+declare(strict_types=1);
+
+require __DIR__ . '/../../vendor/autoload.php';
+
+use Notonza\PhpEnumEx\EnumTraits\EnumCollections;
+
+$report = json_decode(file_get_contents($argv[1]), true, flags: JSON_THROW_ON_ERROR);
+$trait = new ReflectionClass(EnumCollections::class);
+$traitPath = $trait->getFileName();
+$legacy = [
+    'of' => ['binaryOp.invalid'],
+    'fromName' => ['binaryOp.invalid'],
+    'iterate' => ['foreach.emptyArray', 'generator.keyType'],
+    'iterateFilter' => ['foreach.emptyArray', 'generator.keyType'],
+    'iterateReject' => ['foreach.emptyArray', 'generator.keyType'],
+];
+
+$failed = $report['totals']['errors'] !== 0;
+foreach ($report['errors'] as $error) {
+    fwrite(STDERR, $error . PHP_EOL);
+}
+foreach ($report['files'] as $path => $file) {
+    foreach ($file['messages'] as $diagnostic) {
+        $known = false;
+        if (str_starts_with($path, $traitPath)) {
+            foreach ($legacy as $method => $identifiers) {
+                $reflection = $trait->getMethod($method);
+                if ($diagnostic['line'] >= $reflection->getStartLine()
+                    && $diagnostic['line'] <= $reflection->getEndLine()
+                    && in_array($diagnostic['identifier'] ?? '', $identifiers, true)) {
+                    $known = true;
+                    break;
+                }
+            }
+        }
+        echo $known ? '[pre-existing] ' : '[unexpected] ';
+        echo $path, ':', $diagnostic['line'], ': ', $diagnostic['message'], PHP_EOL;
+        $failed = $failed || !$known;
+    }
+}
+exit($failed ? 1 : 0);

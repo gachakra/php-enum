@@ -239,7 +239,10 @@ trait EnumCollections {
      * @return array<string, static>
      */
     public static function only(array $targets): array {
-        return array_filter(NativeCaseLookup::mapByName(static::cases()), NativeCasePredicate::fromCondition($targets));
+        return array_filter(
+            NativeCaseLookup::mapByName(static::cases()),
+            static fn (UnitEnum $case): bool => NativeCasePredicate::matches($case, $targets),
+        );
     }
 
     /**
@@ -255,12 +258,9 @@ trait EnumCollections {
      * @return array<string, static>
      */
     public static function except(array $targets): array {
-        $elements = NativeCaseLookup::mapByName(static::cases());
-        $predicate = NativeCasePredicate::fromCondition($targets);
-
         return array_filter(
-            $elements,
-            static fn (UnitEnum $case): bool => !$predicate($case),
+            NativeCaseLookup::mapByName(static::cases()),
+            static fn (UnitEnum $case): bool => !NativeCasePredicate::matches($case, $targets),
         );
     }
 
@@ -332,13 +332,7 @@ trait EnumCollections {
      * @return Generator<string, static>
      */
     public static function iterateOnly(array $targets): Generator {
-        $predicate = NativeCasePredicate::fromCondition($targets);
-
-        foreach (static::cases() as $case) {
-            if ($predicate($case)) {
-                yield $case->name => $case;
-            }
-        }
+        yield from NativeCasePredicate::iterateTargets(static::cases(), $targets);
     }
 
     /**
@@ -352,13 +346,7 @@ trait EnumCollections {
      * @return Generator<string, static>
      */
     public static function iterateExcept(array $targets): Generator {
-        $predicate = NativeCasePredicate::fromCondition($targets);
-
-        foreach (static::cases() as $case) {
-            if (!$predicate($case)) {
-                yield $case->name => $case;
-            }
-        }
+        yield from NativeCasePredicate::iterateTargets(static::cases(), $targets, true);
     }
 
     /**

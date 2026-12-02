@@ -6,6 +6,7 @@ namespace Notonza\PhpEnumEx\Internal;
 
 use Notonza\PhpEnumEx\EnumCase;
 use Closure;
+use Generator;
 use UnitEnum;
 
 /**
@@ -37,6 +38,29 @@ final class NativeCasePredicate {
         }
 
         return static fn (UnitEnum $case): bool => self::matches($case, $condition);
+    }
+
+    /**
+     * Lazily yields cases that match the explicit targets, or their complement when negated.
+     * Preserves case names as keys and the supplied case order.
+     *
+     * Example:
+     * iterator_to_array(NativeCasePredicate::iterateTargets(Currency::cases(), [392]));
+     * // ['JPY' => Currency::JPY]
+     * iterator_to_array(NativeCasePredicate::iterateTargets(Currency::cases(), [392], true));
+     * // ['USD' => Currency::USD, 'EUR' => Currency::EUR]
+     *
+     * @template TCase of UnitEnum
+     * @param list<TCase> $cases
+     * @param array<array-key, mixed> $targets
+     * @return Generator<string, TCase>
+     */
+    public static function iterateTargets(array $cases, array $targets, bool $negate = false): Generator {
+        foreach ($cases as $case) {
+            if (self::matches($case, $targets) !== $negate) {
+                yield $case->name => $case;
+            }
+        }
     }
 
     /**
