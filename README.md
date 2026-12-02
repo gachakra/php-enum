@@ -449,7 +449,7 @@ Resolve a factory (a typed Closure) and pass it directly to the collection:
 ```php
 $destination = 'asia'; // Selected by application configuration or runtime context.
 
-$rateFactory = AirmailRateFactory::resolve($destination);
+$rateFactory = AirmailRateFactory::resolve($destination); // returns Closure
 
 $rates = EnumCollection::of(AirmailWeight::class)
     ->wrapCasesAs($rateFactory);
@@ -460,7 +460,7 @@ calculatePostage($rates->fromValue(25)); // 90
 Alternatively, resolve a strategy type (a class-string) and turn its factory method into a Closure:
 
 ```php
-$rateType = AirmailRate::resolve($destination);
+$rateType = AirmailRate::resolve($destination); // returns class-string
 
 $rates = EnumCollection::of(AirmailWeight::class)
     ->wrapCasesAs($rateType::from(...));
