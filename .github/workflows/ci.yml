@@ -77,3 +77,10 @@ jobs:
           tar -tf "$RUNNER_TEMP/package.tar" | sed '/\/$/d' |
             LC_ALL=C sort > "$RUNNER_TEMP/archive-files.txt"
           diff -u "$RUNNER_TEMP/expected-files.txt" "$RUNNER_TEMP/archive-files.txt"
+
+      - name: Verify Composer archive after tests
+        run: |
+          composer archive --format=tar --dir="$RUNNER_TEMP" --file=composer-package
+          tar -tf "$RUNNER_TEMP/composer-package.tar" | sed '/\/$/d; s|^\./||' |
+            LC_ALL=C sort > "$RUNNER_TEMP/composer-archive-files.txt"
+          diff -u "$RUNNER_TEMP/expected-files.txt" "$RUNNER_TEMP/composer-archive-files.txt"
