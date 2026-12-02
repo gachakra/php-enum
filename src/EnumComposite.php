@@ -16,6 +16,12 @@ use UnitEnum;
  * Readonly composite of native enum cases, possibly from different enum types.
  * Input order is retained regardless of the comparison policy.
  *
+ * Examples below assume App\Country is a pure enum with Japan and France,
+ * App\OrderStatus has Paid, and App\UserRole has Admin.
+ * $route denotes EnumComposite::of(Country::Japan, Country::France, Country::Japan).
+ * $pair denotes EnumComposite::of(Country::Japan, Country::France).
+ * $reverse denotes EnumComposite::of(Country::France, Country::Japan).
+ *
  * @implements IteratorAggregate<int, UnitEnum>
  */
 readonly class EnumComposite implements Countable, IteratorAggregate {
@@ -26,6 +32,15 @@ readonly class EnumComposite implements Countable, IteratorAggregate {
     /**
      * Stores native cases in input order. Subclasses choose the policies explicitly.
      * Named variadic keys are discarded; only the supplied cases and their order matter.
+     *
+     * Example:
+     * // Inside a custom route composite's constructor:
+     * parent::__construct(
+     *     CompositeOrder::Sensitive,
+     *     CompositeDuplicates::Preserve,
+     *     $origin,
+     *     $destination,
+     * );
      *
      * @throws InvalidArgumentException If Reject is selected and a case is repeated.
      */
@@ -53,7 +68,16 @@ readonly class EnumComposite implements Countable, IteratorAggregate {
         $this->cases = $retained;
     }
 
-    /** Creates a standard composite with order sensitivity and duplicate preservation. */
+    /**
+     * Creates a standard composite with order sensitivity and duplicate preservation.
+     * Always returns a standard EnumComposite, not an instance of a calling subclass.
+     *
+     * Example:
+     * EnumComposite::of(Country::Japan, Country::France, Country::Japan);
+     * // Composite retaining [Country::Japan, Country::France, Country::Japan]
+     * EnumComposite::of(OrderStatus::Paid, UserRole::Admin);
+     * // Composite retaining [OrderStatus::Paid, UserRole::Admin]
+     */
     final public static function of(UnitEnum ...$cases): self {
         return new self(
             CompositeOrder::Sensitive,
@@ -62,7 +86,19 @@ readonly class EnumComposite implements Countable, IteratorAggregate {
         );
     }
 
-    /** Selects the comparison and construction policies before supplying the cases. */
+    /**
+     * Selects the comparison and construction policies before supplying the cases.
+     * Returns an immutable, reusable factory; no composite is created until of() is called.
+     *
+     * Example:
+     * $countries = EnumComposite::as(
+     *     CompositeOrder::Insensitive,
+     *     CompositeDuplicates::Remove,
+     * )->of(Country::Japan, Country::France, Country::Japan);
+     * $countries->unwrap(); // [Country::Japan, Country::France]
+     * EnumComposite::as(duplicates: CompositeDuplicates::Reject)
+     *     ->of(Country::Japan, Country::Japan); // throws InvalidArgumentException
+     */
     final public static function as(
         CompositeOrder $order = CompositeOrder::Sensitive,
         CompositeDuplicates $duplicates = CompositeDuplicates::Preserve,
@@ -74,6 +110,11 @@ readonly class EnumComposite implements Countable, IteratorAggregate {
 
     /**
      * Returns the retained native cases as a zero-based list in input order.
+     *
+     * Example:
+     * $route->unwrap(); // [Country::Japan, Country::France, Country::Japan]
+     * [$origin, $destination] = $pair->unwrap();
+     * // $origin = Country::Japan, $destination = Country::France
      *
      * @return list<UnitEnum>
      * @throws LogicException If a subclass did not call the parent constructor.
@@ -87,36 +128,87 @@ readonly class EnumComposite implements Countable, IteratorAggregate {
         return $this->cases;
     }
 
-    /** Returns the comparison policy; it does not change the iteration order. */
+    /**
+     * Returns the comparison policy; it does not change the iteration order.
+     *
+     * Example:
+     * $route->order(); // CompositeOrder::Sensitive
+     * EnumComposite::as(CompositeOrder::Insensitive)
+     *     ->of(Country::Japan, Country::France)->order(); // CompositeOrder::Insensitive
+     */
     final public function order(): CompositeOrder {
         $this->unwrap();
 
         return $this->order;
     }
 
-    /** Returns the number of retained occurrences, including duplicates. */
+    /**
+     * Returns the number of retained occurrences, including duplicates.
+     *
+     * Example:
+     * $route->count(); // 3
+     * count($route); // 3
+     * EnumComposite::of()->count(); // 0
+     */
     final public function count(): int {
         return count($this->unwrap());
     }
 
-    /** @return ArrayIterator<int, UnitEnum> */
+    /**
+     * Iterates over the retained native cases with zero-based integer keys, in input order.
+     * Changes to the returned iterator do not change the composite.
+     *
+     * Example:
+     * foreach ($route as $index => $case) {
+     *     echo $index . ': ' . $case->name . PHP_EOL;
+     * }
+     * // 0: Japan
+     * // 1: France
+     * // 2: Japan
+     *
+     * @return ArrayIterator<int, UnitEnum>
+     */
     final public function getIterator(): ArrayIterator {
         return new ArrayIterator($this->unwrap());
     }
 
-    /** @throws OutOfBoundsException If the zero-based index does not exist. */
+    /**
+     * Returns the retained native case at the given zero-based index.
+     *
+     * Example:
+     * $route->at(0); // Country::Japan
+     * $route->at(1); // Country::France
+     * $route->at(3); // throws OutOfBoundsException
+     *
+     * @throws OutOfBoundsException If the zero-based index does not exist.
+     */
     final public function at(int $index): UnitEnum {
         $cases = $this->unwrap();
 
         return $cases[$index] ?? throw new OutOfBoundsException('No native enum case at index ' . $index);
     }
 
-    /** Checks whether the exact native case occurs at least once. */
+    /**
+     * Checks whether the exact native case occurs at least once.
+     *
+     * Example:
+     * $route->has(Country::Japan); // true
+     * $route->has(OrderStatus::Paid); // false
+     */
     final public function has(UnitEnum $case): bool {
         return in_array($case, $this->unwrap(), true);
     }
 
-    /** Checks that every requested occurrence exists; repeated targets require repeated cases. */
+    /**
+     * Checks that every requested occurrence exists, regardless of order.
+     * Repeated targets require repeated cases. No targets returns true.
+     *
+     * Example:
+     * $route->hasAll(Country::France, Country::Japan); // true
+     * $route->hasAll(Country::Japan, Country::Japan); // true
+     * $pair->hasAll(Country::Japan, Country::Japan); // false
+     * $route->hasAll(); // true
+     */
     final public function hasAll(UnitEnum ...$cases): bool {
         $available = self::frequencies($this->unwrap());
 
@@ -129,7 +221,14 @@ readonly class EnumComposite implements Countable, IteratorAggregate {
         return true;
     }
 
-    /** Checks that at least one requested native case exists. No targets returns false. */
+    /**
+     * Checks that at least one requested native case exists. No targets returns false.
+     *
+     * Example:
+     * $route->hasAny(OrderStatus::Paid, Country::Japan); // true
+     * $route->hasAny(OrderStatus::Paid, UserRole::Admin); // false
+     * $route->hasAny(); // false
+     */
     final public function hasAny(UnitEnum ...$cases): bool {
         $retained = $this->unwrap();
 
@@ -142,12 +241,28 @@ readonly class EnumComposite implements Countable, IteratorAggregate {
         return false;
     }
 
-    /** Compares the retained sequence, including order and multiplicity, independently of policy. */
+    /**
+     * Compares the retained sequence, including order and multiplicity, independently of policy.
+     *
+     * Example:
+     * $pair->equalsExactly(EnumComposite::of(Country::Japan, Country::France)); // true
+     * $pair->equalsExactly($reverse); // false
+     * $pair->equalsExactly($route); // false
+     */
     final public function equalsExactly(self $other): bool {
         return $this->unwrap() === $other->unwrap();
     }
 
-    /** Compares the retained case multiplicities, ignoring order and comparison policy. */
+    /**
+     * Compares the retained case multiplicities, ignoring order and comparison policy.
+     *
+     * Example:
+     * $pair->equalsIgnoringOrder($reverse); // true
+     * $route->equalsIgnoringOrder($pair); // false (different occurrence counts)
+     * $route->equalsIgnoringOrder(
+     *     EnumComposite::of(Country::France, Country::Japan, Country::Japan),
+     * ); // true
+     */
     final public function equalsIgnoringOrder(self $other): bool {
         // Integer identity keys and integer counts; map insertion order is irrelevant.
         return self::frequencies($this->unwrap()) == self::frequencies($other->unwrap());
@@ -156,6 +271,15 @@ readonly class EnumComposite implements Countable, IteratorAggregate {
     /**
      * Compares composites with the same order policy according to that policy.
      * Different order policies are unequal; construction history, subclass and extra state are ignored.
+     *
+     * Example:
+     * $pair->equals($reverse); // false
+     * $unordered = EnumComposite::as(CompositeOrder::Insensitive);
+     * $a = $unordered->of(Country::Japan, Country::France);
+     * $b = $unordered->of(Country::France, Country::Japan);
+     * $a->equals($b); // true
+     * $a->equals($pair); // false (different order policies)
+     * $a->equalsExactly($pair); // true (same retained sequence)
      */
     final public function equals(self $other): bool {
         $order = $this->order();

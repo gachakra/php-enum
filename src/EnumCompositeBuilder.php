@@ -16,7 +16,20 @@ final readonly class EnumCompositeBuilder {
      */
     public function __construct(private Closure $factory) {}
 
-    /** Creates a standard composite using the selected policies. */
+    /**
+     * Creates a standard composite using the selected policies.
+     * The same factory can create multiple independent composites.
+     *
+     * Example (with App\Country::Japan and App\Country::France):
+     * $factory = EnumComposite::as(
+     *     CompositeOrder::Insensitive,
+     *     CompositeDuplicates::Remove,
+     * );
+     * $a = $factory->of(Country::Japan, Country::Japan);
+     * $b = $factory->of(Country::France, Country::Japan);
+     * $a->unwrap(); // [Country::Japan]
+     * $b->unwrap(); // [Country::France, Country::Japan]
+     */
     public function of(UnitEnum ...$cases): EnumComposite {
         return ($this->factory)(array_values($cases));
     }
