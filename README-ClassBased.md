@@ -37,6 +37,31 @@ WeightUnit::KILOGRAM()->convert(2, WeightUnit::GRAM());  // 2000.0
 WeightUnit::POUND()->convert(1, WeightUnit::KILOGRAM()); // 0.45359237
 ```
 
+Integer values can also be used directly in domain-specific methods. For example, byte units can use bit shifts to define exact powers of two and expose both numeric and formatted values.
+
+```php
+final class ByteUnit extends Enum {
+
+    private const int BYTE     = 1;
+    private const int KIBIBYTE = 1 << 10;
+    private const int MEBIBYTE = 1 << 20;
+    private const int GIBIBYTE = 1 << 30;
+
+    public function bytes(): int {
+        return (int)$this->value();
+    }
+
+    public function formattedBytes(): string {
+        return number_format($this->bytes());
+    }
+}
+
+ByteUnit::MEBIBYTE()->bytes();          // 1048576
+ByteUnit::MEBIBYTE()->formattedBytes(); // '1,048,576'
+```
+
+See [BasicMethods / ByteUnit](https://github.com/gachakra/php-enumex/blob/ca02ffdf2104698b021c78662ac65837993e423d/examples/ClassBased/BasicMethods/ByteUnit.php) and the [native enum extension counterpart](README.md#5-backed-enum-extensions).
+
 ## When to use class-based enums
 
 The original class-based implementation remains supported. For new code, prefer native enums unless the set of constants itself needs to be inherited or changed, backing values beyond int and string are needed, or an existing integration requires the original API. For example, seasonal subclasses can add or override room-price constants (see [Inheritance / HotelPriceTable](https://github.com/gachakra/php-enum/blob/25f0bf2d4f8ab304a3d2509010e362484425e34c/examples/ClassBased/Inheritance/HotelPriceTable.php)). For a fixed set of rooms with different pricing behavior, native enums with separate strategies may be a better fit.
@@ -90,7 +115,7 @@ new PublicEnumChild(PublicEnumChild::ELEMENT2); // Create a new enum element ins
 
 ### Basic Methods
 
-The original `equals()` method remains available; `is()` is an alias. The examples here use `is()`.
+The original `equals()` method remains available; `is()` is an alias. The examples here use `is()` and `isNot()`.
 
 ```php
 $element = PublicEnumChild::ELEMENT1();
@@ -104,19 +129,23 @@ $element->is(PublicEnumChild::valueToElement()['element1']); // true
 `filter()` returns matching elements, while `except()` returns non-matching elements. Both accept a closure or an array of enum elements and values, preserve constant names as keys and element order, compare enum elements by equality, and compare raw values strictly. An empty array matches no elements.
 
 ```php
-PublicEnumChild::filter(
-    fn (PublicEnumChild $element): bool
-        => $element->is(PublicEnumChild::ELEMENT1()),
-);
 PublicEnumChild::filter([
     'element1',
     PublicEnumChild::ELEMENT2,
     PublicEnumChild::ELEMENT3(),
 ]);
+
+PublicEnumChild::filter(
+    fn (PublicEnumChild $element): bool
+        => $element->isNot(PublicEnumChild::ELEMENT1()),
+);
+
 PublicEnumChild::except([
     PublicEnumChild::ELEMENT1(),
 ]);
 ```
+
+The last two calls return the same elements: `except()` expresses the exclusion directly.
 
 `iterate()` yields all elements as a Generator. `iterateFilter()` and `iterateExcept()` accept the same conditions as `filter()` and `except()`, but evaluate them lazily as the iterator advances. All three iterators preserve the element names as keys.
 
@@ -237,6 +266,64 @@ OrderStatus::DELIVERED()->next(); // throws DomainException
 The integer codes represent both stored values and progression order in this example. The `next()` method explicitly defines valid forward transitions rather than calculating the next code arithmetically. It returns another enum element without modifying the original instance.
 
 This example assumes a sequential workflow without branching states such as cancellation or returns.
+
+### Extend bit flags through inheritance
+
+Class-based enums can extend a set of integer permission flags by adding constants in a subclass. The inherited methods use late static binding so that the same collection operations work on the extended set.
+
+```php
+use Notonza\PhpEnumEx\ClassBased\Enum;
+
+class FilePermission extends Enum {
+
+    public const int READ    = 1 << 0;
+    public const int WRITE   = 1 << 1;
+    public const int EXECUTE = 1 << 2;
+
+    public function isGrantedBy(int $mask): bool {
+        return ($mask & $this->value()) === $this->value();
+    }
+
+    /** @return array<string, static> */
+    public static function granted(int $mask): array {
+        return static::filter(
+            fn (self $permission): bool
+                => $permission->isGrantedBy($mask),
+        );
+    }
+
+    /** @return array<string, static> */
+    public static function denied(int $mask): array {
+        return static::except(
+            fn (self $permission): bool
+                => $permission->isGrantedBy($mask),
+        );
+    }
+}
+
+final class ExtendedFilePermission extends FilePermission {
+
+    public const int DELETE = 1 << 3;
+    public const int SHARE  = 1 << 4;
+}
+
+$mask = ExtendedFilePermission::READ
+      | ExtendedFilePermission::WRITE
+      | ExtendedFilePermission::SHARE;
+
+ExtendedFilePermission::SHARE()->isGrantedBy($mask);  // true
+ExtendedFilePermission::DELETE()->isGrantedBy($mask); // false
+
+$granted = ExtendedFilePermission::granted($mask); // READ, WRITE, SHARE
+$denied = ExtendedFilePermission::denied($mask);   // EXECUTE, DELETE
+
+$granted['SHARE'] === ExtendedFilePermission::SHARE(); // true
+FilePermission::has('SHARE'); // false
+```
+
+The mask remains an integer, while the collections contain enum elements of the called class. Each flag uses a distinct bit. The base class retains its original set of permissions; the subclass adds two flags without changing the inherited matching logic. The comments describe membership, not ordering across inherited constants.
+
+See [Inheritance / FilePermission](https://github.com/gachakra/php-enumex/blob/ca02ffdf2104698b021c78662ac65837993e423d/examples/ClassBased/Inheritance/FilePermission.php) and the [native enum trait counterpart](README.md#working-with-bit-flags).
 
 ### Value-to-element maps and special float values
 
@@ -386,7 +473,9 @@ In a Git checkout, the class-based enum examples are grouped under `examples/Cla
 ```bash
 php -d zend.assertions=1 examples/ClassBased/Attributes/Continent.php
 php -d zend.assertions=1 examples/ClassBased/BasicMethods/Continent.php
+php -d zend.assertions=1 examples/ClassBased/BasicMethods/ByteUnit.php
 php -d zend.assertions=1 examples/ClassBased/Inheritance/HotelPriceTable.php
+php -d zend.assertions=1 examples/ClassBased/Inheritance/FilePermission.php
 php -d zend.assertions=1 examples/ClassBased/Inheritance/StringEnumWithEmptyValue.php
 php -d zend.assertions=1 examples/ClassBased/Properties/Continent.php
 php -d zend.assertions=1 examples/ClassBased/Strategies/AirmailPostage.php

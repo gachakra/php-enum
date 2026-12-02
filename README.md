@@ -337,6 +337,41 @@ $currency->symbol(); // '¥'
 
 See [Backed / Currency](https://github.com/gachakra/php-enum/blob/25f0bf2d4f8ab304a3d2509010e362484425e34c/examples/NativeExtension/Backed/Currency.php).
 
+An int-backed enum can also keep its numeric values separate from their display format. For example, a byte unit has an exact integer value, while its formatter adds thousands separators without changing the original case.
+
+```php
+enum ByteUnit: int {
+
+    case BYTE     = 1;
+    case KIBIBYTE = 1 << 10;
+    case MEBIBYTE = 1 << 20;
+    case GIBIBYTE = 1 << 30;
+}
+
+/** @extends BackedEnumExtension<ByteUnit> */
+final readonly class ByteUnitFormatter extends BackedEnumExtension {
+
+    public static function from(ByteUnit $unit): self {
+        return new self($unit);
+    }
+
+    public function bytes(): int {
+        return (int)$this->value();
+    }
+
+    public function formattedBytes(): string {
+        return number_format($this->bytes());
+    }
+}
+
+$unit = ByteUnitFormatter::from(ByteUnit::MEBIBYTE);
+
+$unit->bytes();          // 1048576
+$unit->formattedBytes(); // '1,048,576'
+```
+
+See [Backed / ByteUnit](https://github.com/gachakra/php-enumex/blob/ca02ffdf2104698b021c78662ac65837993e423d/examples/NativeExtension/Backed/ByteUnit.php). The formatting convention is illustrative and independent of locale.
+
 For a simple method that naturally belongs to an enum you control, prefer an ordinary native enum method. A stateless helper or service may also be simpler than a wrapper when object state, inheritance, and instance-style APIs are not needed.
 
 ### Extension contract
@@ -381,6 +416,56 @@ Status::Paid->debugOutput(); // Status::Paid => 'paid'
 - `valueToElement()` follows PHP array key conversion rules: integer-like string keys become integers.
 - Traits are opt-in and introduce method names that must not conflict with other methods in the enum. They do not replace the native `cases()`, `from()`, or `tryFrom()` APIs.
 
+### Working with bit flags
+
+An int-backed enum can represent individual permission flags. A bitwise OR combines them into an integer mask; `filter()` and `except()` can then select granted and denied permissions using a shared predicate.
+
+```php
+use Notonza\PhpEnumEx\NativeTraits\BackedEnumCollections;
+
+enum FilePermission: int {
+
+    use BackedEnumCollections;
+
+    case READ    = 1 << 0;
+    case WRITE   = 1 << 1;
+    case EXECUTE = 1 << 2;
+
+    public function isGrantedBy(int $mask): bool {
+        return ($mask & $this->value) === $this->value;
+    }
+
+    /** @return array<string, self> */
+    public static function granted(int $mask): array {
+        return self::filter(
+            fn (self $permission): bool
+                => $permission->isGrantedBy($mask),
+        );
+    }
+
+    /** @return array<string, self> */
+    public static function denied(int $mask): array {
+        return self::except(
+            fn (self $permission): bool
+                => $permission->isGrantedBy($mask),
+        );
+    }
+}
+
+$mask = FilePermission::READ->value
+      | FilePermission::WRITE->value;
+
+FilePermission::READ->isGrantedBy($mask);    // true
+FilePermission::EXECUTE->isGrantedBy($mask); // false
+
+array_keys(FilePermission::granted($mask)); // ['READ', 'WRITE']
+array_keys(FilePermission::denied($mask));  // ['EXECUTE']
+```
+
+The mask is an integer, not an enum case. The collections contain the declared cases only, and unknown bits do not produce additional cases. This is a simplified bit-flag example, not a complete authorization policy.
+
+See [Collections / FilePermission](https://github.com/gachakra/php-enumex/blob/ca02ffdf2104698b021c78662ac65837993e423d/examples/NativeTraits/Collections/FilePermission.php) and the [class-based inheritance variant](README-ClassBased.md#extend-bit-flags-through-inheritance).
+
 ### Combine library traits with your own traits
 
 The library's collection methods can serve as building blocks for application-specific traits. For example, a custom `JoinsEnumValues` trait can turn all backing values into a comma- or semicolon-delimited list for an API filter or export configuration.
@@ -412,7 +497,9 @@ php -d zend.assertions=1 examples/NativeExtension/External/PaymentStatus.php
 php -d zend.assertions=1 examples/NativeExtension/Inheritance/Permission.php
 php -d zend.assertions=1 examples/NativeExtension/Strategies/AirmailPostage.php
 php -d zend.assertions=1 examples/NativeExtension/Backed/Currency.php
+php -d zend.assertions=1 examples/NativeExtension/Backed/ByteUnit.php
 php -d zend.assertions=1 examples/NativeTraits/Collections/EnumCollections.php
+php -d zend.assertions=1 examples/NativeTraits/Collections/FilePermission.php
 php -d zend.assertions=1 examples/NativeTraits/UseTrait/JoinsEnumValues.php
 ```
 
