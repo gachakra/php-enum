@@ -66,11 +66,11 @@ ByteUnit::MEBIBYTE()->bytes();          // 1048576
 ByteUnit::MEBIBYTE()->formattedBytes(); // '1,048,576'
 ```
 
-See [BasicMethods / ByteUnit](examples/ClassBased/BasicMethods/ByteUnit.php) and the [native enum extension counterpart](README.md#byte-units-same-enum-different-formatting).
+See [BasicMethods / ByteUnit](https://github.com/gachakra/php-enumex/blob/553c95e735aa88df371a59084cadb263815aba50/examples/ClassBased/BasicMethods/ByteUnit.php) and the [native enum extension counterpart](README.md#byte-units-same-enum-different-formatting).
 
 ## When to use class-based enums
 
-The original class-based implementation remains supported. For new code, prefer native enums unless the set of constants itself needs to be inherited or changed, backing values beyond int and string are needed, or an existing integration requires the original API. For example, seasonal subclasses can add or override room-price constants (see [Inheritance / HotelPriceTable](examples/ClassBased/Inheritance/HotelPriceTable.php)). For a fixed set of rooms with different pricing behavior, native enums with separate strategies may be a better fit.
+The original class-based implementation remains supported. For new code, prefer native enums unless the set of constants itself needs to be inherited or changed, backing values beyond int and string are needed, or an existing integration requires the original API. For example, seasonal subclasses can add or override room-price constants (see [Inheritance / HotelPriceTable](https://github.com/gachakra/php-enumex/blob/553c95e735aa88df371a59084cadb263815aba50/examples/ClassBased/Inheritance/HotelPriceTable.php)). For a fixed set of rooms with different pricing behavior, native enums with separate strategies may be a better fit.
 
 ## Usage
 
@@ -338,7 +338,7 @@ FilePermission::has('SHARE'); // false
 
 The mask remains an integer, while the collections contain enum elements of the called class. Each flag uses a distinct bit. The base class retains its original set of permissions; the subclass adds two flags without changing the inherited matching logic. The comments describe membership, not ordering across inherited constants.
 
-See [Inheritance / FilePermission](examples/ClassBased/Inheritance/FilePermission.php) and the [native enum trait counterpart](README.md#working-with-bit-flags).
+See [Inheritance / FilePermission](https://github.com/gachakra/php-enumex/blob/553c95e735aa88df371a59084cadb263815aba50/examples/ClassBased/Inheritance/FilePermission.php) and the [native enum trait counterpart](README.md#working-with-bit-flags).
 
 ### Value-to-element maps and special float values
 
@@ -354,7 +354,7 @@ PHP resolves method names case-insensitively. If `ExampleEnum` defines a `FILTER
 
 ### Dispatching on enum objects
 
-`switch` compares enum objects with `==`, the same comparison as `Enum::is()`. Separate instances of the same class with equal properties can match. Both functions below use `AirmailWeightType` from the [AirMail example](examples/ClassBased/Strategies/AirmailPostage.php).
+`switch` compares enum objects with `==`, the same comparison as `Enum::is()`. Separate instances of the same class with equal properties can match. Both functions below use `AirmailWeightType` from the [AirMail example](https://github.com/gachakra/php-enumex/blob/553c95e735aa88df371a59084cadb263815aba50/examples/ClassBased/Strategies/AirmailPostage.php).
 
 ```php
 use Examples\ClassBased\Strategies\AirmailWeightType;
@@ -439,7 +439,7 @@ ShipmentStatus::joinValues(';', skipEmpty: true); // '0;1;2'
 
 Unlike native backed enums, class-based enums also support boolean, float, and null values. This example converts scalar values and null to strings using PHP's normal string conversion rules; `skipEmpty` excludes only the original empty string, not other falsy values such as `0` or `'0'`. The output format is application-specific, not a reversible encoding.
 
-See [UseTrait / JoinsEnumValues](examples/ClassBased/UseTrait/JoinsEnumValues.php) and the [native enum counterpart](examples/NativeTraits/UseTrait/JoinsEnumValues.php). Both are example traits, not library APIs.
+See [UseTrait / JoinsEnumValues](https://github.com/gachakra/php-enumex/blob/553c95e735aa88df371a59084cadb263815aba50/examples/ClassBased/UseTrait/JoinsEnumValues.php) and the [native enum counterpart](https://github.com/gachakra/php-enumex/blob/553c95e735aa88df371a59084cadb263815aba50/examples/NativeTraits/UseTrait/JoinsEnumValues.php). Both are example traits, not library APIs.
 
 ### Share an empty case through inheritance
 
@@ -456,7 +456,7 @@ DeliveryWindow::fromNullableString('0')->isNotEmpty(); // true
 
 The base declares `EMPTY` as a final protected string constant so it is inherited and cannot be redefined. Its nullable factory accepts `mixed` so that it can reject non-string, non-null inputs with `TypeError` before PHP can coerce them, even when the caller uses weak typing. It normalizes null to the empty string and uses late static binding to return the concrete subclass. Unknown non-empty strings still fail the normal strict lookup; they are not silently replaced by the empty case. Use this pattern only for string-valued enums where the application explicitly treats null and an empty string as equivalent.
 
-See [Inheritance / StringEnumWithEmptyValue](examples/ClassBased/Inheritance/StringEnumWithEmptyValue.php). This is an application-specific example, not a library API.
+See [Inheritance / StringEnumWithEmptyValue](https://github.com/gachakra/php-enumex/blob/553c95e735aa88df371a59084cadb263815aba50/examples/ClassBased/Inheritance/StringEnumWithEmptyValue.php). This is an application-specific example, not a library API.
 
 ## Requirements and quick start
 
@@ -466,7 +466,7 @@ From a Git checkout with dependencies installed, run the following class-based e
 
 ## Class-based enum examples
 
-In a Git checkout, the class-based enum examples are grouped under `examples/ClassBased/`. The relative sample links above refer to files in the same Git checkout. Run the examples from that checkout, not from the installed Composer dist archive:
+In a Git checkout, the class-based enum examples are grouped under `examples/ClassBased/`. The sample links above point to a fixed GitHub source revision. Run the examples from that checkout, not from the installed Composer dist archive:
 
 ```bash
 php -d zend.assertions=1 examples/ClassBased/Attributes/Continent.php

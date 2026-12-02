@@ -82,7 +82,7 @@ $unit->toKilobytes(); // 1048.576
 $decimal->fromName('MEBIBYTE')->is($hex->fromName('MEBIBYTE')); // true
 ```
 
-See [ByteUnit](examples/NativeExtension/Backed/ByteUnit.php). The decimal grouping and hexadecimal formatting are illustrative. `toKilobytes()` uses decimal kilobytes (1 kB = 1000 bytes), not kibibytes (1 KiB = 1024 bytes).
+See [ByteUnit](https://github.com/gachakra/php-enumex/blob/553c95e735aa88df371a59084cadb263815aba50/examples/NativeExtension/Backed/ByteUnit.php). The decimal grouping and hexadecimal formatting are illustrative. `toKilobytes()` uses decimal kilobytes (1 kB = 1000 bytes), not kibibytes (1 KiB = 1024 bytes).
 
 ### File permissions: same enum, different context
 
@@ -154,7 +154,7 @@ $checks->fromName('WRITE')->is($guest->fromName('WRITE')); // true
 
 The original native case remains the same, even when different masks produce different results. The mask is an integer, not an enum case; unknown bits do not create cases. This is an illustrative bit-flag example, not a complete authorization policy.
 
-See [FilePermission](examples/NativeExtension/Collections/FilePermission.php), the [trait variant](#working-with-bit-flags) and the [class-based inheritance variant](README-ClassBased.md#extend-bit-flags-through-inheritance).
+See [FilePermission](https://github.com/gachakra/php-enumex/blob/553c95e735aa88df371a59084cadb263815aba50/examples/NativeExtension/Collections/FilePermission.php), the [trait variant](#working-with-bit-flags) and the [class-based inheritance variant](README-ClassBased.md#extend-bit-flags-through-inheritance).
 
 ## Requirements and installation
 
@@ -271,7 +271,7 @@ $english->fromName('Paid')->label();  // 'Paid'
 $statuses->fromValue('Paid')->value(); // 'Paid'
 ```
 
-See [Presentation / OrderStatus](examples/NativeExtension/Presentation/OrderStatus.php).
+See [Presentation / OrderStatus](https://github.com/gachakra/php-enumex/blob/553c95e735aa88df371a59084cadb263815aba50/examples/NativeExtension/Presentation/OrderStatus.php).
 
 #### 2. Extend an enum from a third-party library
 
@@ -301,7 +301,7 @@ $policy->requiresNotification(); // true
 $policy->unwrap() === PaymentStatus::Failed; // true
 ```
 
-The example simulates a vendor SDK; replace the imported enum with the actual vendor type in an application. See [External / PaymentStatus](examples/NativeExtension/External/PaymentStatus.php).
+The example simulates a vendor SDK; replace the imported enum with the actual vendor type in an application. See [External / PaymentStatus](https://github.com/gachakra/php-enumex/blob/553c95e735aa88df371a59084cadb263815aba50/examples/NativeExtension/External/PaymentStatus.php).
 
 #### 3. Share and specialize behavior through inheritance
 
@@ -331,7 +331,7 @@ ArticleAccess::from(ArticlePermission::Write)->canPublish(); // false
 UserAccess::from(UserPermission::Admin)->canDeleteUser(); // true
 ```
 
-See [Inheritance / Permission](examples/NativeExtension/Inheritance/Permission.php).
+See [Inheritance / Permission](https://github.com/gachakra/php-enumex/blob/553c95e735aa88df371a59084cadb263815aba50/examples/NativeExtension/Inheritance/Permission.php).
 
 #### 4. Strategy: vary behavior without changing the enum
 
@@ -418,9 +418,9 @@ array_keys($europe->filter($affordable)); // []
 
 The concrete strategies above are selected explicitly for illustration. In an application, configuration or runtime context can determine the strategy through a factory, a resolver, or a dependency injection container. The collection does not need to know how that choice was made.
 
-For example, an application-defined resolver can return a factory, a strategy class, or a native enum case. The resolver implementations are omitted here; each approach has its own executable example linked below. They share the enum, strategies and business function from [AirmailPostage.php](examples/NativeExtension/Strategies/AirmailPostage.php).
+For example, an application-defined resolver can return a factory, a strategy class, or a native enum case. The following are independent usage examples based on the linked implementation. The resolver implementations are omitted here; each approach has its own executable example linked below. They share the enum, strategies and business function from [AirmailPostage.php](https://github.com/gachakra/php-enumex/blob/553c95e735aa88df371a59084cadb263815aba50/examples/NativeExtension/Strategies/AirmailPostage.php).
 
-Resolve a factory (a typed Closure) and pass it directly to the collection ([AirmailPostageByFactory.php](examples/NativeExtension/Strategies/AirmailPostageByFactory.php)):
+Resolve a factory (a typed Closure) and pass it directly to the collection ([AirmailPostageByFactory.php](https://github.com/gachakra/php-enumex/blob/553c95e735aa88df371a59084cadb263815aba50/examples/NativeExtension/Strategies/AirmailPostageByFactory.php)):
 
 ```php
 $destination = 'asia'; // Selected by application configuration or runtime context.
@@ -433,7 +433,7 @@ $rates = EnumCollection::of(AirmailWeight::class)
 calculatePostage($rates->fromValue(25)); // 90
 ```
 
-Alternatively, resolve a strategy type (a class-string) and turn its factory method into a Closure ([AirmailPostageByType.php](examples/NativeExtension/Strategies/AirmailPostageByType.php)):
+Alternatively, resolve a strategy type (a class-string) and turn its factory method into a Closure ([AirmailPostageByType.php](https://github.com/gachakra/php-enumex/blob/553c95e735aa88df371a59084cadb263815aba50/examples/NativeExtension/Strategies/AirmailPostageByType.php)):
 
 ```php
 $rateType = AirmailRate::resolve($destination); // returns class-string
@@ -444,7 +444,7 @@ $rates = EnumCollection::of(AirmailWeight::class)
 calculatePostage($rates->fromValue(25)); // 90
 ```
 
-Or resolve a native enum case that provides a strategy factory method ([AirmailPostageByEnum.php](examples/NativeExtension/Strategies/AirmailPostageByEnum.php)):
+Or resolve a native enum case that provides a strategy factory method ([AirmailPostageByEnum.php](https://github.com/gachakra/php-enumex/blob/553c95e735aa88df371a59084cadb263815aba50/examples/NativeExtension/Strategies/AirmailPostageByEnum.php)):
 
 ```php
 $region = AirmailRegion::resolve($destination); // returns enum
@@ -457,7 +457,7 @@ calculatePostage($rates->fromValue(25)); // 90
 
 All three approaches separate strategy selection from business logic. A factory can also capture additional configuration or dependencies when constructing wrappers. The enum-based approach lets one native enum determine the behavior of another. `AirmailRateFactory`, `AirmailRate` and `AirmailRegion` are application-defined examples, not EnumEx APIs.
 
-The original enum remains unchanged. New strategies can be added without modifying its definition or existing strategies. The rates are illustrative, not current postal rates. The complete example also includes an Africa strategy. See [Strategies / AirmailPostage](examples/NativeExtension/Strategies/AirmailPostage.php).
+The original enum remains unchanged. New strategies can be added without modifying its definition or existing strategies. The rates are illustrative, not current postal rates. The complete example also includes an Africa strategy. See [Strategies / AirmailPostage](https://github.com/gachakra/php-enumex/blob/553c95e735aa88df371a59084cadb263815aba50/examples/NativeExtension/Strategies/AirmailPostage.php).
 
 #### 5. Backed enum cases
 
@@ -509,7 +509,7 @@ CurrencyFormatter::from(Currency::EUR)->format(1234.5); // '€1,234.50'
 
 The formatter applies the currency's usual number of decimal places with a fixed display convention. Digit grouping is enabled by default and can be disabled with `grouping: false`. It is not locale-aware and does not perform currency conversion.
 
-See [Backed / Currency](examples/NativeExtension/Backed/Currency.php).
+See [Backed / Currency](https://github.com/gachakra/php-enumex/blob/553c95e735aa88df371a59084cadb263815aba50/examples/NativeExtension/Backed/Currency.php).
 
 The [byte unit example](#byte-units-same-enum-different-formatting) above uses the same extension mechanism with integer backing values.
 
@@ -651,7 +651,7 @@ array_keys(FilePermission::denied($mask));  // ['EXECUTE']
 
 The mask is an integer, not an enum case. The collections contain the declared cases only, and unknown bits do not produce additional cases. This is a simplified bit-flag example, not a complete authorization policy.
 
-See [Collections / FilePermission](examples/NativeTraits/Collections/FilePermission.php) and the [class-based inheritance variant](README-ClassBased.md#extend-bit-flags-through-inheritance).
+See [Collections / FilePermission](https://github.com/gachakra/php-enumex/blob/553c95e735aa88df371a59084cadb263815aba50/examples/NativeTraits/Collections/FilePermission.php) and the [class-based inheritance variant](README-ClassBased.md#extend-bit-flags-through-inheritance).
 
 ### Combine library traits with your own traits
 
@@ -672,7 +672,7 @@ ShipmentStatus::joinValues();                    // ',0,1,2'
 ShipmentStatus::joinValues(';', skipEmpty: true); // '0;1;2'
 ```
 
-`JoinsEnumValues` is an example of an application-defined trait, not a library API. It builds on `values()` and optionally excludes empty strings while preserving valid values such as `'0'`. See [UseTrait / JoinsEnumValues](examples/NativeTraits/UseTrait/JoinsEnumValues.php).
+`JoinsEnumValues` is an example of an application-defined trait, not a library API. It builds on `values()` and optionally excludes empty strings while preserving valid values such as `'0'`. See [UseTrait / JoinsEnumValues](https://github.com/gachakra/php-enumex/blob/553c95e735aa88df371a59084cadb263815aba50/examples/NativeTraits/UseTrait/JoinsEnumValues.php).
 
 ### Running the native enum examples
 
