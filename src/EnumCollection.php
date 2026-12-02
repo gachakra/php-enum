@@ -49,10 +49,10 @@ readonly class EnumCollection implements Countable, IteratorAggregate {
      */
     final public static function of(string $enumClass, ?Closure $factory = null): self {
         if ($factory === null) {
-            return new self(
-                $enumClass,
-                static fn (UnitEnum $case) => EnumCase::of($case),
-            );
+            /** @var Closure(T): EnumCase<T> $defaultFactory */
+            $defaultFactory = EnumCase::of(...);
+
+            return new self($enumClass, $defaultFactory);
         }
 
         return new self($enumClass, $factory);
@@ -79,16 +79,19 @@ readonly class EnumCollection implements Countable, IteratorAggregate {
      */
     private function wrap(UnitEnum $case): EnumCase {
         $wrapped = ($this->factory)($case);
+        $this->validateWrapper($wrapped, $case);
+
+        return $wrapped;
+    }
+
+    private function validateWrapper(mixed $wrapped, UnitEnum $case): void {
         if (!$wrapped instanceof EnumCase) {
             throw new \TypeError('Case factory must return an EnumCase');
         }
 
-
         if ($wrapped->unwrap() !== $case) {
             throw new LogicException('Case factory must wrap the exact native case');
         }
-
-        return $wrapped;
     }
 
     /** @return array<string, TElement> */
@@ -150,10 +153,12 @@ readonly class EnumCollection implements Countable, IteratorAggregate {
      * @return array<int|string, TElement>
      */
     final public function valueToElement(): array {
-        return array_map(
-            fn (UnitEnum $case) => $this->wrap($case),
-            NativeCaseValue::map($this->cases()),
-        );
+        $elements = [];
+        foreach (NativeCaseValue::map($this->cases()) as $value => $case) {
+            $elements[$value] = $this->wrap($case);
+        }
+
+        return $elements;
     }
 
     /**

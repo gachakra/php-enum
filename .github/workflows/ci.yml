@@ -38,7 +38,7 @@ jobs:
         uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # v2.40.0
         with:
           php-version: ${{ matrix.php }}
-          tools: composer:v2
+          tools: composer:v2, phpstan:2.3.7
           coverage: none
           extensions: dom, mbstring, xml, xmlwriter
 
@@ -55,6 +55,27 @@ jobs:
 
       - name: Lint PHP files
         run: find src tests examples -type f -name '*.php' -print0 | xargs -0 -r -n 1 php -l
+
+      - name: Check native collection type inference
+        run: |
+          phpstan analyse --level=max --no-progress --autoload-file=vendor/autoload.php docs/static-analysis/collection-positive.php
+          if phpstan analyse --level=max --no-progress --error-format=json --autoload-file=vendor/autoload.php docs/static-analysis/collection-negative.php > "$RUNNER_TEMP/collection-negative.json"; then
+            echo "Expected the invalid collection fixtures to fail static analysis"
+            exit 1
+          fi
+          php -r '
+            $report = json_decode(file_get_contents($argv[1]), true, flags: JSON_THROW_ON_ERROR);
+            $lines = [];
+            foreach ($report["files"] as $file => $result) {
+                foreach ($result["messages"] as $message) {
+                    echo $message["line"], ": ", $message["message"], PHP_EOL;
+                    $lines[] = $message["line"];
+                }
+            }
+            if ($report["totals"]["errors"] !== 0 || !in_array(19, $lines, true) || !in_array(25, $lines, true)) {
+                exit(1);
+            }
+          ' "$RUNNER_TEMP/collection-negative.json"
 
       - name: Run PHPUnit
         run: vendor/bin/phpunit
