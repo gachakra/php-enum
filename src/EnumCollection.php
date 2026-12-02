@@ -19,11 +19,15 @@ use ValueError;
 
 /**
  * Read-only view of all declared cases, with context-specific wrapper construction.
+ * of() selects the enum; wrapCasesAs() returns a new collection with a different factory.
+ * Factories run only when a wrapper is requested. A non-EnumCase result throws TypeError;
+ * wrapping any native case other than the input throws LogicException. Factory exceptions propagate.
  *
  * Examples below assume App\Currency is an int-backed enum with JPY = 392, USD = 840 and EUR = 978,
  * and App\Direction is a pure enum with North and South, in that declaration order.
  * $currencies denotes EnumCollection::of(Currency::class); examples show default wrappers
  * unless stated otherwise. Wrapper expressions in result comments describe their contents, not object identity.
+ * CurrencyPresentation is a custom EnumCase<Currency> with a constructor accepting a case and locale.
  *
  * @template TCase of UnitEnum
  * @template TElement of EnumCase<TCase>
@@ -54,29 +58,43 @@ readonly class EnumCollection implements Countable, IteratorAggregate {
 
     /**
      * Creates a standard collection, not an instance of a calling subclass.
-     * Without a factory, each requested case is wrapped in a fresh EnumCase; a custom factory may carry context.
-     * The factory runs only when a wrapper is needed, and its result must wrap the exact input case.
+     * Each requested case is wrapped in a fresh EnumCase. Use wrapCasesAs() to select a custom wrapper.
      *
      * Example:
      * $currencies = EnumCollection::of(Currency::class); // EnumCollection
      * $currencies->fromName('JPY')->unwrap(); // Currency::JPY
      *
      * @template T of UnitEnum
-     * @template TWrapped of EnumCase<T>
      * @param class-string<T> $enumClass
-     * @param (Closure(T): TWrapped)|null $factory
-     * @return ($factory is null ? self<T, EnumCase<T>> : self<T, TWrapped>)
+     * @return self<T, EnumCase<T>>
      * @throws InvalidArgumentException If the class is not a native enum.
      */
-    final public static function of(string $enumClass, ?Closure $factory = null): self {
-        if ($factory === null) {
-            /** @var Closure(T): EnumCase<T> $defaultFactory */
-            $defaultFactory = EnumCase::of(...);
+    final public static function of(string $enumClass): self {
+        /** @var Closure(T): EnumCase<T> $defaultFactory */
+        $defaultFactory = EnumCase::of(...);
 
-            return new self($enumClass, $defaultFactory);
-        }
+        return new self($enumClass, $defaultFactory);
+    }
 
-        return new self($enumClass, $factory);
+    /**
+     * Returns a new standard collection over the same enum, using the supplied wrapper factory.
+     * The original collection is unchanged. The new factory receives original native cases,
+     * not existing wrappers, and is not invoked until a wrapper is requested.
+     *
+     * Example:
+     * $custom = $currencies->wrapCasesAs(
+     *     fn (Currency $case) => new CurrencyPresentation($case, 'ja'),
+     * );
+     * // $custom is EnumCollection<Currency, CurrencyPresentation>
+     * $custom->fromName('JPY')->unwrap(); // Currency::JPY
+     * $currencies->fromName('JPY'); // standard EnumCase wrapping Currency::JPY
+     *
+     * @template W of EnumCase<TCase>
+     * @param Closure(TCase): W $factory
+     * @return self<TCase, W>
+     */
+    final public function wrapCasesAs(Closure $factory): self {
+        return new self($this->enumClass(), $factory);
     }
 
     /**
@@ -300,11 +318,12 @@ readonly class EnumCollection implements Countable, IteratorAggregate {
 
     /**
      * Returns wrappers for matching cases, keyed by case name in declaration order.
-     * A closure receives one wrapper per evaluated case; array selectors match native identity, wrapper identity or exact logical value.
+     * A closure receives one wrapper per evaluated case; array selectors match native case identity (including the case inside a wrapper) or exact logical value.
      * Array selection creates wrappers only for selected cases. An empty array matches nothing.
      *
      * Example:
      * $currencies->filter([392]); // ['JPY' => EnumCase::of(Currency::JPY)]
+     * $currencies->filter([EnumCase::of(Currency::JPY)]); // same native case, a newly created wrapper
      * $currencies->filter(fn (EnumCase $c): bool => $c->value() > 900);
      * // ['EUR' => EnumCase::of(Currency::EUR)]
      *

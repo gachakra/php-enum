@@ -37,7 +37,7 @@ final readonly class LocalizedCollection extends EnumCollection {
 
 /** @param Closure(Status): LocalizedStatus $factory */
 function checkFactory(Closure $factory): void {
-    $collection = EnumCollection::of(Status::class, $factory);
+    $collection = EnumCollection::of(Status::class)->wrapCasesAs($factory);
     assertType('EnumExStaticAnalysis\LocalizedStatus', $collection->fromName('Paid'));
     assertType('EnumExStaticAnalysis\Status', $collection->fromName('Paid')->unwrap());
 }
@@ -46,10 +46,17 @@ $default = EnumCollection::of(Status::class);
 assertType('Notonza\PhpEnumEx\EnumCase<EnumExStaticAnalysis\Status>', $default->fromName('Paid'));
 assertType('EnumExStaticAnalysis\Status', $default->fromName('Paid')->unwrap());
 
-$custom = EnumCollection::of(Status::class, static fn (Status $case) => new LocalizedStatus($case, 'ja'));
+$explicit = $default->wrapCasesAs(EnumCase::of(...));
+assertType('Notonza\PhpEnumEx\EnumCase<EnumExStaticAnalysis\Status>', $explicit->fromName('Paid'));
+assertType('EnumExStaticAnalysis\Status', $explicit->fromName('Paid')->unwrap());
+
+$custom = EnumCollection::of(Status::class)->wrapCasesAs(static fn (Status $case) => new LocalizedStatus($case, 'ja'));
 assertType('EnumExStaticAnalysis\LocalizedStatus', $custom->fromName('Paid'));
 assertType('EnumExStaticAnalysis\Status', $custom->fromName('Paid')->unwrap());
 assertType('EnumExStaticAnalysis\LocalizedStatus|null', $custom->tryFromValue('Paid'));
+
+assertType('array<string, EnumExStaticAnalysis\LocalizedStatus>', $custom->filter(['Paid']));
+assertType('EnumExStaticAnalysis\Status', $custom->fromName('Paid')->unwrap());
 
 foreach ($custom as $element) {
     assertType('EnumExStaticAnalysis\LocalizedStatus', $element);

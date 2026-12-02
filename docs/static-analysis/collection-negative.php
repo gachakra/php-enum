@@ -16,7 +16,7 @@ enum Other {
 }
 
 // Expected: static analysis rejects a factory wrapping a different enum.
-EnumCollection::of(Status::class, static fn () => EnumCase::of(Other::Unknown));
+EnumCollection::of(Status::class)->wrapCasesAs(static fn () => EnumCase::of(Other::Unknown));
 
 // Expected: static analysis rejects a subclass omitting the required factory.
 /** @extends EnumCollection<Status, EnumCase<Status>> */

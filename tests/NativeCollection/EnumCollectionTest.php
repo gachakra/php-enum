@@ -131,8 +131,34 @@ final class EnumCollectionTest extends TestCase {
         return array_map(static fn (EnumCase $case): UnitEnum => $case->unwrap(), $elements);
     }
 
+    public function testWrapCasesAsIsImmutableAndLazy(): void {
+        $calls = 0;
+        $base = EnumCollection::of(PureStatus::class);
+        $ja = $base->wrapCasesAs(static function (PureStatus $case) use (&$calls): LocalizedStatus {
+            ++$calls;
+            return new LocalizedStatus($case, 'ja');
+        });
+        $en = $ja->wrapCasesAs(static fn (PureStatus $case) => new LocalizedStatus($case, 'en'));
+        $standard = $en->wrapCasesAs(EnumCase::of(...));
+
+        $this->assertNotSame($base, $ja);
+        $this->assertNotSame($ja, $en);
+        $this->assertSame(0, $calls);
+        $this->assertSame($base->names(), $ja->names());
+        $this->assertSame(0, $calls);
+        $this->assertSame(EnumCase::class, $base->fromName('Paid')::class);
+        $this->assertSame('en:Paid', (string) $en->fromName('Paid'));
+        $this->assertSame(EnumCase::class, $standard->fromName('Paid')::class);
+        $this->assertSame(0, $calls);
+        $this->assertSame('ja:Paid', (string) $ja->fromName('Paid'));
+        $this->assertSame(1, $calls);
+        $this->assertSame(PureStatus::Paid, $ja->fromName('Paid')->unwrap());
+        $this->assertSame(2, $calls);
+        $this->assertSame(EnumCollection::class, (new LocalizedCollection('en'))->wrapCasesAs(EnumCase::of(...))::class);
+    }
+
     public function testContextAndIdentity(): void {
-        $ja = EnumCollection::of(PureStatus::class, static fn (PureStatus $case) => new LocalizedStatus($case, 'ja'));
+        $ja = EnumCollection::of(PureStatus::class)->wrapCasesAs(static fn (PureStatus $case) => new LocalizedStatus($case, 'ja'));
         $en = new LocalizedCollection('en');
 
         $paid = $ja->fromName('Paid');
@@ -150,7 +176,7 @@ final class EnumCollectionTest extends TestCase {
     public function testLazyGenerationAndMetadata(): void {
         $generated = [];
         $visited = [];
-        $collection = EnumCollection::of(PureStatus::class, static function (PureStatus $case) use (&$generated): EnumCase {
+        $collection = EnumCollection::of(PureStatus::class)->wrapCasesAs(static function (PureStatus $case) use (&$generated): EnumCase {
             $generated[] = $case;
             return EnumCase::of($case);
         });
@@ -189,32 +215,32 @@ final class EnumCollectionTest extends TestCase {
     }
 
     public function testInvalidFactoryResult(): void {
-        $collection = EnumCollection::of(PureStatus::class, static fn () => EnumCase::of(OtherStatus::Paid));
+        $collection = EnumCollection::of(PureStatus::class)->wrapCasesAs(static fn () => EnumCase::of(OtherStatus::Paid));
         $this->expectException(LogicException::class);
         $collection->fromName('Paid');
     }
 
     public function testWrongCaseOfSameEnum(): void {
-        $collection = EnumCollection::of(PureStatus::class, static fn () => EnumCase::of(PureStatus::Pending));
+        $collection = EnumCollection::of(PureStatus::class)->wrapCasesAs(static fn () => EnumCase::of(PureStatus::Pending));
         $this->expectException(LogicException::class);
         $collection->fromName('Paid');
     }
 
     public function testFactoryCannotReturnRawCase(): void {
-        $collection = EnumCollection::of(PureStatus::class, static fn (PureStatus $case) => $case);
+        $collection = EnumCollection::of(PureStatus::class)->wrapCasesAs(static fn (PureStatus $case) => $case);
         $this->expectException(TypeError::class);
         $collection->fromName('Paid');
     }
 
     public function testFactoryExceptionIsNotSwallowedByTryLookup(): void {
-        $collection = EnumCollection::of(PureStatus::class, static fn () => throw new ValueError('factory failure'));
+        $collection = EnumCollection::of(PureStatus::class)->wrapCasesAs(static fn () => throw new ValueError('factory failure'));
         $this->expectException(ValueError::class);
         $this->expectExceptionMessage('factory failure');
         $collection->tryFromValue('Paid');
     }
 
     public function testTryFromNamePropagatesFactoryException(): void {
-        $collection = EnumCollection::of(PureStatus::class, static fn () => throw new ValueError('factory failure'));
+        $collection = EnumCollection::of(PureStatus::class)->wrapCasesAs(static fn () => throw new ValueError('factory failure'));
         $this->expectException(ValueError::class);
         $this->expectExceptionMessage('factory failure');
         $collection->tryFromName('Paid');
@@ -244,7 +270,7 @@ final class EnumCollectionTest extends TestCase {
 
     public function testDuplicateValueMapRejectsBeforeGeneratingWrappers(): void {
         $calls = 0;
-        $collection = EnumCollection::of(DuplicateValue::class, static function (DuplicateValue $case) use (&$calls): EnumCase {
+        $collection = EnumCollection::of(DuplicateValue::class)->wrapCasesAs(static function (DuplicateValue $case) use (&$calls): EnumCase {
             ++$calls;
             return EnumCase::of($case);
         });

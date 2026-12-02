@@ -71,8 +71,7 @@ assert($ja->color() === 'blue');
 assert($ja->is($en)); // Same case, different presentation state.
 assert($ja->unwrap() === $status);
 
-$statuses = EnumCollection::of(
-    OrderStatus::class,
+$statuses = EnumCollection::of(OrderStatus::class)->wrapCasesAs(
     static fn (OrderStatus $case) => new OrderStatusPresentation($case, 'ja'),
 );
 

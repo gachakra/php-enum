@@ -70,8 +70,8 @@ assert(calculatePostage(EuropeAirmailRate::from($weight)) === 110);
 assert(calculatePostage(AfricaAirmailRate::from($weight)) === 130);
 assert(AsiaAirmailRate::from(AirmailWeight::UpTo50Grams)->postage() === 160);
 
-$asia = EnumCollection::of(AirmailWeight::class, AsiaAirmailRate::from(...));
-$europe = EnumCollection::of(AirmailWeight::class, EuropeAirmailRate::from(...));
+$asia = EnumCollection::of(AirmailWeight::class)->wrapCasesAs(AsiaAirmailRate::from(...));
+$europe = EnumCollection::of(AirmailWeight::class)->wrapCasesAs(EuropeAirmailRate::from(...));
 $affordable = static fn (AirmailRateStrategy $rate): bool => $rate->postage() <= 100;
 
 assert($asia->fromValue(25)->postage() === 90);

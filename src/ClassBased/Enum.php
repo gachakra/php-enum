@@ -35,7 +35,7 @@ use TypeError;
  * - only `scalar` and `null` value allowed as Enum subclass const value (`array` not allowed so far)
  * - NAN is not allowed as an Enum constant value
  * - duplicated consts' values are not allowed in an Enum
- * - all the consts' values must be the same type
+ * - all non-null constant values must be the same type; one null value may coexist
  * - magic element access through `__callStatic()` can be shadowed by an existing method whose name
  *   matches the constant case-insensitively. Use `of('FILTER')` for a constant named `FILTER`.
  *
