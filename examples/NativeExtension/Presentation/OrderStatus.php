@@ -8,6 +8,7 @@ require_once __DIR__ . '/../../../vendor/autoload.php';
 
 use DomainException;
 use Notonza\PhpEnumEx\EnumCase;
+use Notonza\PhpEnumEx\EnumCollection;
 
 enum OrderStatus {
     case Pending;
@@ -45,6 +46,10 @@ final readonly class OrderStatusPresentation extends EnumCase {
         };
     }
 
+    public function __toString(): string {
+        return $this->label();
+    }
+
     public function color(): string {
         return match ($this->unwrap()) {
             OrderStatus::Pending   => 'yellow',
@@ -65,3 +70,12 @@ assert($en->label() === 'Paid');
 assert($ja->color() === 'blue');
 assert($ja->is($en)); // Same case, different presentation state.
 assert($ja->unwrap() === $status);
+
+$statuses = EnumCollection::of(
+    OrderStatus::class,
+    static fn (OrderStatus $case) => new OrderStatusPresentation($case, 'ja'),
+);
+
+assert($statuses->fromValue('Paid')->value() === 'Paid');
+assert((string) $statuses->fromName('Paid') === '支払い済み');
+assert($statuses->fromName('Paid')->is($en));

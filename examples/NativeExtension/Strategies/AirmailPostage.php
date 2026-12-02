@@ -7,6 +7,7 @@ namespace Examples\NativeExtension\Strategies;
 require_once __DIR__ . '/../../../vendor/autoload.php';
 
 use Notonza\PhpEnumEx\EnumCase;
+use Notonza\PhpEnumEx\EnumCollection;
 
 enum AirmailWeight: int {
     case UpTo25Grams = 25;
@@ -68,3 +69,12 @@ assert(calculatePostage(AsiaAirmailRate::from($weight)) === 90);
 assert(calculatePostage(EuropeAirmailRate::from($weight)) === 110);
 assert(calculatePostage(AfricaAirmailRate::from($weight)) === 130);
 assert(AsiaAirmailRate::from(AirmailWeight::UpTo50Grams)->postage() === 160);
+
+$asia = EnumCollection::of(AirmailWeight::class, AsiaAirmailRate::from(...));
+$europe = EnumCollection::of(AirmailWeight::class, EuropeAirmailRate::from(...));
+$affordable = static fn (AirmailRateStrategy $rate): bool => $rate->postage() <= 100;
+
+assert($asia->fromValue(25)->postage() === 90);
+assert($europe->fromValue(25)->postage() === 110);
+assert(array_keys($asia->filter($affordable)) === ['UpTo25Grams']);
+assert($europe->filter($affordable) === []);
