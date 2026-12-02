@@ -24,8 +24,20 @@ final readonly class ByteUnitDecimal extends EnumCase {
         return new self($unit);
     }
 
+    public function bytes(): int {
+        return $this->unwrap()->value;
+    }
+
     public function format(): string {
-        return number_format($this->unwrap()->value);
+        return number_format($this->bytes());
+    }
+
+    public function digits(): int {
+        return strlen((string) $this->bytes());
+    }
+
+    public function toKilobytes(): float {
+        return $this->bytes() / 1000;
     }
 }
 
@@ -46,6 +58,12 @@ $decimal = $units->wrapCasesAs(ByteUnitDecimal::from(...));
 $hex = $units->wrapCasesAs(ByteUnitHex::from(...));
 
 assert($decimal->fromName('MEBIBYTE')->format() === '1,048,576');
+$unit = $decimal->fromName('MEBIBYTE');
+assert($unit->bytes() === 1048576);
+assert($unit->digits() === 7);
+assert($unit->toKilobytes() === 1048.576);
+assert($decimal->fromName('BYTE')->digits() === 1);
+assert($decimal->fromName('KIBIBYTE')->toKilobytes() === 1.024);
 assert($hex->fromName('MEBIBYTE')->format() === '0x100000');
 assert($units->fromName('MEBIBYTE')->value() === 1048576);
 assert($decimal->fromName('MEBIBYTE')->is($hex->fromName('MEBIBYTE')));

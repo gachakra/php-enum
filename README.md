@@ -12,7 +12,7 @@ Native enum extensions, reusable enum traits, and [class-based enums](README-Cla
 
 ### Byte units: same enum, different formatting
 
-Keep the original native enum unchanged. Bit shifts define exact powers of two; independent wrappers provide decimal and hexadecimal formatting.
+Keep the original native enum unchanged. Bit shifts define exact powers of two; independent wrappers provide decimal and hexadecimal behavior. The decimal wrapper also exposes the byte count, decimal digit count, and conversion to kilobytes.
 
 ```php
 use Notonza\PhpEnumEx\EnumCase;
@@ -33,8 +33,20 @@ final readonly class ByteUnitDecimal extends EnumCase {
         return new self($unit);
     }
 
+    public function bytes(): int {
+        return $this->unwrap()->value;
+    }
+
     public function format(): string {
-        return number_format($this->unwrap()->value);
+        return number_format($this->bytes());
+    }
+
+    public function digits(): int {
+        return strlen((string) $this->bytes());
+    }
+
+    public function toKilobytes(): float {
+        return $this->bytes() / 1000;
     }
 }
 
@@ -61,10 +73,16 @@ $hex = $units->wrapCasesAs(ByteUnitHex::from(...));
 $decimal->fromName('MEBIBYTE')->format(); // '1,048,576'
 $hex->fromName('MEBIBYTE')->format();     // '0x100000'
 $units->fromName('MEBIBYTE')->value();   // 1048576
+
+$unit = $decimal->fromName('MEBIBYTE');
+$unit->bytes();       // 1048576
+$unit->digits();      // 7
+$unit->toKilobytes(); // 1048.576
+
 $decimal->fromName('MEBIBYTE')->is($hex->fromName('MEBIBYTE')); // true
 ```
 
-See [ByteUnit](examples/NativeExtension/Backed/ByteUnit.php). The decimal grouping and hexadecimal formatting are illustrative.
+See [ByteUnit](examples/NativeExtension/Backed/ByteUnit.php). The decimal grouping and hexadecimal formatting are illustrative. `toKilobytes()` uses decimal kilobytes (1 kB = 1000 bytes), not kibibytes (1 KiB = 1024 bytes).
 
 ### File permissions: same enum, different context
 
