@@ -281,7 +281,12 @@ class FilePermission extends Enum {
     public const int EXECUTE = 1 << 2;
 
     public function isGrantedBy(int $mask): bool {
-        return ($mask & $this->value()) === $this->value();
+        $flag = $this->value();
+        if (!is_int($flag)) {
+            throw new \LogicException('Permission flag must be an integer');
+        }
+
+        return ($mask & $flag) === $flag;
     }
 
     /** @return array<string, static> */
