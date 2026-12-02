@@ -36,7 +36,7 @@ final readonly class OrderStatusPolicy extends EnumComposite {
 
     public function __construct(
         public OrderStatus $status,
-        public UserRole $role,
+        public UserRole    $role,
     ) {
         parent::__construct(
             CompositeOrder::Insensitive,
@@ -51,7 +51,7 @@ final readonly class OrderStatusPolicy extends EnumComposite {
             [OrderStatus::Pending, UserRole::Admin] => true,
             [OrderStatus::Pending, UserRole::Guest] => true,
             [OrderStatus::Paid, UserRole::Admin]    => true,
-            default                               => false,
+            default                                 => false,
         };
     }
 }
@@ -99,7 +99,7 @@ assert($policy->equalsIgnoringOrder($reversed));
 
 $result = match ($policy->unwrap()) {
     [OrderStatus::Paid, UserRole::Admin] => 'refund',
-    default                             => 'deny',
+    default                              => 'deny',
 };
 
 assert($result === 'refund');

@@ -48,7 +48,7 @@ readonly class EnumCollection implements Countable, IteratorAggregate {
      * @throws InvalidArgumentException If the class is not a native enum.
      */
     protected function __construct(
-        private string $enumClass,
+        private string  $enumClass,
         private Closure $factory,
     ) {
         if (!enum_exists($enumClass)) {

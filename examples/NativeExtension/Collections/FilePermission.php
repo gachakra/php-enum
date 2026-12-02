@@ -21,7 +21,7 @@ final readonly class PermissionCheck extends EnumCase {
 
     public function __construct(
         FilePermission $permission,
-        private int $mask,
+        private int    $mask,
     ) {
         parent::__construct($permission);
     }

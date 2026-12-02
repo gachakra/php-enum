@@ -103,7 +103,7 @@ final readonly class PermissionCheck extends EnumCase {
 
     public function __construct(
         FilePermission $permission,
-        private int $mask,
+        private int    $mask,
     ) {
         parent::__construct($permission);
     }
@@ -632,7 +632,7 @@ final readonly class OrderStatusPolicy extends EnumComposite {
 
     public function __construct(
         public OrderStatus $status,
-        public UserRole $role,
+        public UserRole    $role,
     ) {
         parent::__construct(
             CompositeOrder::Insensitive,
@@ -647,7 +647,7 @@ final readonly class OrderStatusPolicy extends EnumComposite {
             [OrderStatus::Pending, UserRole::Admin] => true,
             [OrderStatus::Pending, UserRole::Guest] => true,
             [OrderStatus::Paid, UserRole::Admin]    => true,
-            default                               => false,
+            default                                 => false,
         };
     }
 }

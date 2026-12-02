@@ -46,8 +46,8 @@ readonly class EnumComposite implements Countable, IteratorAggregate {
      */
     protected function __construct(
         private CompositeOrder $order,
-        CompositeDuplicates $duplicates,
-        UnitEnum ...$cases,
+        CompositeDuplicates    $duplicates,
+        UnitEnum            ...$cases,
     ) {
         $retained = [];
 
@@ -100,7 +100,7 @@ readonly class EnumComposite implements Countable, IteratorAggregate {
      *     ->of(Country::Japan, Country::Japan); // throws InvalidArgumentException
      */
     final public static function as(
-        CompositeOrder $order = CompositeOrder::Sensitive,
+        CompositeOrder      $order = CompositeOrder::Sensitive,
         CompositeDuplicates $duplicates = CompositeDuplicates::Preserve,
     ): EnumCompositeBuilder {
         return new EnumCompositeBuilder(
