@@ -8,7 +8,12 @@ use Notonza\PhpEnumEx\EnumCase;
 use Closure;
 use UnitEnum;
 
-/** @internal */
+/**
+ * Examples below assume App\Currency is an int-backed enum with JPY = 392, USD = 840 and EUR = 978,
+ * and App\Direction is a pure enum with North and South, in that declaration order.
+ *
+ * @internal
+ */
 final class NativeCasePredicate {
 
     private function __construct() {}
@@ -16,6 +21,11 @@ final class NativeCasePredicate {
     /**
      * Returns a closure predicate for native cases, retaining a supplied closure unchanged.
      * Array selectors match native case identity, wrapped case identity or strictly equal logical values.
+     *
+     * Example:
+     * $matches = NativeCasePredicate::fromCondition([392]); // Closure
+     * $matches(Currency::JPY); // true
+     * $matches(Currency::USD); // false
      *
      * @template TCase of UnitEnum
      * @param (Closure(TCase): bool)|array<array-key, mixed> $condition
@@ -31,6 +41,10 @@ final class NativeCasePredicate {
 
     /**
      * Tests whether any array entry matches the native case identity or exact logical value.
+     *
+     * Example:
+     * NativeCasePredicate::matches(Currency::JPY, [392]); // true
+     * NativeCasePredicate::matches(Currency::JPY, ['392']); // false
      *
      * @param array<array-key, mixed> $condition
      */

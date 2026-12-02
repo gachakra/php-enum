@@ -20,6 +20,11 @@ use ValueError;
 /**
  * Read-only view of all declared cases, with context-specific wrapper construction.
  *
+ * Examples below assume App\Currency is an int-backed enum with JPY = 392, USD = 840 and EUR = 978,
+ * and App\Direction is a pure enum with North and South, in that declaration order.
+ * $currencies denotes EnumCollection::of(Currency::class); examples show default wrappers
+ * unless stated otherwise. Wrapper expressions in result comments describe their contents, not object identity.
+ *
  * @template TCase of UnitEnum
  * @template TElement of EnumCase<TCase>
  * @implements IteratorAggregate<string, TElement>
@@ -29,6 +34,10 @@ readonly class EnumCollection implements Countable, IteratorAggregate {
     /**
      * Initializes a read-only view of all cases of the given native enum with an explicit wrapper factory.
      * Subclasses must supply a factory that returns the declared element type and wraps the exact input case.
+     *
+     * Example:
+     * // Inside a custom collection's constructor:
+     * parent::__construct(Currency::class, EnumCase::of(...));
      *
      * @param class-string<TCase> $enumClass
      * @param Closure(TCase): TElement $factory
@@ -47,6 +56,10 @@ readonly class EnumCollection implements Countable, IteratorAggregate {
      * Creates a standard collection, not an instance of a calling subclass.
      * Without a factory, each requested case is wrapped in a fresh EnumCase; a custom factory may carry context.
      * The factory runs only when a wrapper is needed, and its result must wrap the exact input case.
+     *
+     * Example:
+     * $currencies = EnumCollection::of(Currency::class); // EnumCollection
+     * $currencies->fromName('JPY')->unwrap(); // Currency::JPY
      *
      * @template T of UnitEnum
      * @template TWrapped of EnumCase<T>
@@ -69,6 +82,9 @@ readonly class EnumCollection implements Countable, IteratorAggregate {
     /**
      * Returns the native enum class represented by this collection.
      *
+     * Example:
+     * $this->enumClass(); // 'App\Currency' (inside a Currency collection subclass)
+     *
      * @return class-string<TCase>
      * @throws LogicException If a subclass did not call the parent constructor.
      */
@@ -82,6 +98,9 @@ readonly class EnumCollection implements Countable, IteratorAggregate {
 
     /**
      * Returns the original native cases in declaration order without creating wrappers.
+     *
+     * Example:
+     * $this->cases(); // [Currency::JPY, Currency::USD, Currency::EUR]
      *
      * @return list<TCase>
      */
@@ -114,6 +133,11 @@ readonly class EnumCollection implements Countable, IteratorAggregate {
     /**
      * Creates wrappers for all declared cases, keyed by case name in declaration order.
      *
+     * Example:
+     * $currencies->elements();
+     * // ['JPY' => EnumCase::of(Currency::JPY), 'USD' => EnumCase::of(Currency::USD),
+     * //  'EUR' => EnumCase::of(Currency::EUR)]
+     *
      * @return array<string, TElement>
      */
     final public function elements(): array {
@@ -124,6 +148,9 @@ readonly class EnumCollection implements Countable, IteratorAggregate {
      * Returns the declared case names in declaration order.
      * Does not invoke the wrapper factory.
      *
+     * Example:
+     * $currencies->names(); // ['JPY', 'USD', 'EUR']
+     *
      * @return list<string>
      */
     final public function names(): array {
@@ -133,6 +160,10 @@ readonly class EnumCollection implements Countable, IteratorAggregate {
     /**
      * Returns the number of declared cases, including zero for an empty enum.
      * Does not invoke the wrapper factory.
+     *
+     * Example:
+     * $currencies->count(); // 3
+     * count($currencies); // 3
      */
     final public function count(): int {
         return count($this->cases());
@@ -141,6 +172,10 @@ readonly class EnumCollection implements Countable, IteratorAggregate {
     /**
      * Checks whether the exact case name exists. Non-string inputs return false without coercion.
      * Does not invoke the wrapper factory.
+     *
+     * Example:
+     * $currencies->has('JPY'); // true
+     * $currencies->has(392); // false
      */
     final public function has(mixed $name): bool {
         return NativeCaseLookup::hasName($this->cases(), $name);
@@ -149,6 +184,10 @@ readonly class EnumCollection implements Countable, IteratorAggregate {
     /**
      * Returns a factory-created wrapper for the case with the exact, case-sensitive name.
      * Factory exceptions propagate unchanged.
+     *
+     * Example:
+     * $currencies->fromName('JPY'); // EnumCase wrapping Currency::JPY
+     * $currencies->fromName('GBP'); // throws ValueError
      *
      * @return TElement
      * @throws \TypeError If the name is not a string.
@@ -163,6 +202,10 @@ readonly class EnumCollection implements Countable, IteratorAggregate {
      * Returns a factory-created wrapper for the exact case name, or null if no case matches.
      * No wrapper is created on a miss; factory exceptions are not caught.
      *
+     * Example:
+     * $currencies->tryFromName('USD'); // EnumCase wrapping Currency::USD
+     * $currencies->tryFromName('GBP'); // null
+     *
      * @return TElement|null
      * @throws \TypeError If the name is not a string.
      */
@@ -176,6 +219,10 @@ readonly class EnumCollection implements Countable, IteratorAggregate {
      * Returns logical values in declaration order: case names for pure enums, backing values for backed enums.
      * Does not invoke the wrapper factory.
      *
+     * Example:
+     * $currencies->values(); // [392, 840, 978]
+     * EnumCollection::of(Direction::class)->values(); // ['North', 'South']
+     *
      * @return list<int|string>
      */
     final public function values(): array {
@@ -185,6 +232,10 @@ readonly class EnumCollection implements Countable, IteratorAggregate {
     /**
      * Checks whether an exact logical value exists. Non-int/string inputs return false; no coercion is performed.
      * Does not invoke the wrapper factory.
+     *
+     * Example:
+     * $currencies->hasValue(392); // true
+     * $currencies->hasValue('392'); // false
      */
     final public function hasValue(mixed $value): bool {
         return NativeCaseLookup::hasValue($this->cases(), $value);
@@ -193,6 +244,10 @@ readonly class EnumCollection implements Countable, IteratorAggregate {
     /**
      * Returns a factory-created wrapper for the case with the exact logical value, without scalar coercion.
      * Factory exceptions propagate unchanged.
+     *
+     * Example:
+     * $currencies->fromValue(392)->unwrap(); // Currency::JPY
+     * $currencies->fromValue('392'); // throws ValueError
      *
      * @return TElement
      * @throws \TypeError If the value is neither int nor string.
@@ -207,6 +262,11 @@ readonly class EnumCollection implements Countable, IteratorAggregate {
      * Returns a factory-created wrapper for the exact logical value, or null if no case matches.
      * No wrapper is created on a miss; factory exceptions are not caught.
      *
+     * Example:
+     * $currencies->tryFromValue(840); // EnumCase wrapping Currency::USD
+     * $currencies->tryFromValue('840'); // null
+     * $currencies->tryFromValue(false); // throws TypeError
+     *
      * @return TElement|null
      * @throws \TypeError If the value is neither int nor string.
      */
@@ -220,6 +280,11 @@ readonly class EnumCollection implements Countable, IteratorAggregate {
      * Creates a map of logical values to wrappers in declaration order.
      * PHP converts integer-like string array keys to integers; the logical values remain unchanged.
      * Duplicate keys are rejected before invoking any wrapper factory.
+     *
+     * Example:
+     * $currencies->valueToElement();
+     * // [392 => EnumCase::of(Currency::JPY), 840 => EnumCase::of(Currency::USD),
+     * //  978 => EnumCase::of(Currency::EUR)]
      *
      * @return array<int|string, TElement>
      * @throws LogicException If two cases produce the same array key.
@@ -238,6 +303,11 @@ readonly class EnumCollection implements Countable, IteratorAggregate {
      * A closure receives one wrapper per evaluated case; array selectors match native identity, wrapper identity or exact logical value.
      * Array selection creates wrappers only for selected cases. An empty array matches nothing.
      *
+     * Example:
+     * $currencies->filter([392]); // ['JPY' => EnumCase::of(Currency::JPY)]
+     * $currencies->filter(fn (EnumCase $c): bool => $c->value() > 900);
+     * // ['EUR' => EnumCase::of(Currency::EUR)]
+     *
      * @param (Closure(TElement): bool)|array<array-key, mixed> $filtering
      * @return array<string, TElement>
      */
@@ -248,6 +318,10 @@ readonly class EnumCollection implements Countable, IteratorAggregate {
     /**
      * Returns wrappers for cases not matched by the conditions accepted by filter().
      * Preserves name keys and declaration order; an empty array excludes nothing.
+     *
+     * Example:
+     * $currencies->except([Currency::JPY]);
+     * // ['USD' => EnumCase::of(Currency::USD), 'EUR' => EnumCase::of(Currency::EUR)]
      *
      * @param (Closure(TElement): bool)|array<array-key, mixed> $excluding
      * @return array<string, TElement>
@@ -260,6 +334,11 @@ readonly class EnumCollection implements Countable, IteratorAggregate {
      * Lazily creates and yields a wrapper for every declared case, keyed by case name in declaration order.
      * The collection does not cache generated wrappers.
      *
+     * Example:
+     * iterator_to_array($currencies->iterate());
+     * // ['JPY' => EnumCase::of(Currency::JPY), 'USD' => EnumCase::of(Currency::USD),
+     * //  'EUR' => EnumCase::of(Currency::EUR)]
+     *
      * @return Generator<string, TElement>
      */
     final public function iterate(): Generator {
@@ -271,6 +350,11 @@ readonly class EnumCollection implements Countable, IteratorAggregate {
     /**
      * Returns the lazy name-keyed iterator used by foreach, with the same behavior as iterate().
      *
+     * Example:
+     * iterator_to_array($currencies->getIterator());
+     * // ['JPY' => EnumCase::of(Currency::JPY), 'USD' => EnumCase::of(Currency::USD),
+     * //  'EUR' => EnumCase::of(Currency::EUR)]
+     *
      * @return Generator<string, TElement>
      */
     final public function getIterator(): Generator {
@@ -280,6 +364,10 @@ readonly class EnumCollection implements Countable, IteratorAggregate {
     /**
      * Lazily yields matching wrappers using the same conditions, order and keys as filter().
      * Only evaluated closure candidates or selected array candidates are wrapped as iteration advances.
+     *
+     * Example:
+     * iterator_to_array($currencies->iterateFilter([840]));
+     * // ['USD' => EnumCase::of(Currency::USD)]
      *
      * @param (Closure(TElement): bool)|array<array-key, mixed> $filtering
      * @return Generator<string, TElement>
@@ -291,6 +379,10 @@ readonly class EnumCollection implements Countable, IteratorAggregate {
     /**
      * Lazily yields non-matching wrappers using the same conditions, order and keys as except().
      * Only evaluated closure candidates or retained array candidates are wrapped as iteration advances.
+     *
+     * Example:
+     * iterator_to_array($currencies->iterateExcept([392]));
+     * // ['USD' => EnumCase::of(Currency::USD), 'EUR' => EnumCase::of(Currency::EUR)]
      *
      * @param (Closure(TElement): bool)|array<array-key, mixed> $excluding
      * @return Generator<string, TElement>
@@ -319,6 +411,9 @@ readonly class EnumCollection implements Countable, IteratorAggregate {
     /**
      * Randomly selects a declared native case and creates a wrapper for it.
      *
+     * Example:
+     * $currencies->random(); // e.g. EnumCase wrapping Currency::USD
+     *
      * @return TElement
      * @throws ValueError If the enum has no cases.
      */
@@ -332,6 +427,11 @@ readonly class EnumCollection implements Countable, IteratorAggregate {
      * Returns debug strings for all cases in declaration order.
      * Pure cases use their canonical names; backed cases append their exported backing values using the supplied delimiter.
      * Does not invoke the wrapper factory.
+     *
+     * Example:
+     * $currencies->listDebugOutput();
+     * // ['App\Currency::JPY => 392', 'App\Currency::USD => 840',
+     * //  'App\Currency::EUR => 978']
      *
      * @return list<string>
      * @param string $delimiter Separator between a backed case name and its value.

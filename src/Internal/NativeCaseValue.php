@@ -8,13 +8,22 @@ use BackedEnum;
 use LogicException;
 use UnitEnum;
 
-/** @internal */
+/**
+ * Examples below assume App\Currency is an int-backed enum with JPY = 392, USD = 840 and EUR = 978,
+ * and App\Direction is a pure enum with North and South, in that declaration order.
+ *
+ * @internal
+ */
 final class NativeCaseValue {
 
     private function __construct() {}
 
     /**
      * Returns a pure case's name or a backed case's original int/string value.
+     *
+     * Example:
+     * NativeCaseValue::of(Currency::JPY); // 392
+     * NativeCaseValue::of(Direction::North); // 'North'
      */
     public static function of(UnitEnum $case): int|string {
         return $case instanceof BackedEnum ? $case->value : $case->name;
@@ -22,6 +31,10 @@ final class NativeCaseValue {
     /**
      * Maps logical values to native cases in the supplied order.
      * PHP converts integer-like string array keys to integers.
+     *
+     * Example:
+     * NativeCaseValue::map(Currency::cases());
+     * // [392 => Currency::JPY, 840 => Currency::USD, 978 => Currency::EUR]
      *
      * @template TCase of UnitEnum
      * @param list<TCase> $cases

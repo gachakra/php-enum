@@ -7,13 +7,22 @@ namespace Notonza\PhpEnumEx\Internal;
 use TypeError;
 use UnitEnum;
 
-/** @internal */
+/**
+ * Examples below assume App\Currency is an int-backed enum with JPY = 392, USD = 840 and EUR = 978,
+ * and App\Direction is a pure enum with North and South, in that declaration order.
+ *
+ * @internal
+ */
 final class NativeCaseLookup {
 
     private function __construct() {}
 
     /**
      * Returns the first case matching the exact name, or null on a miss.
+     *
+     * Example:
+     * NativeCaseLookup::byName(Currency::cases(), 'JPY'); // Currency::JPY
+     * NativeCaseLookup::byName(Currency::cases(), 'GBP'); // null
      *
      * @template TCase of UnitEnum
      * @param list<TCase> $cases
@@ -37,6 +46,10 @@ final class NativeCaseLookup {
     /**
      * Returns the first case matching the exact logical value, or null on a miss.
      *
+     * Example:
+     * NativeCaseLookup::byValue(Currency::cases(), 392); // Currency::JPY
+     * NativeCaseLookup::byValue(Currency::cases(), '392'); // null
+     *
      * @template TCase of UnitEnum
      * @param list<TCase> $cases
      * @return TCase|null
@@ -59,6 +72,10 @@ final class NativeCaseLookup {
     /**
      * Checks for an exact string name without coercion; other input types return false.
      *
+     * Example:
+     * NativeCaseLookup::hasName(Currency::cases(), 'JPY'); // true
+     * NativeCaseLookup::hasName(Currency::cases(), 392); // false
+     *
      * @param list<UnitEnum> $cases
      */
     public static function hasName(array $cases, mixed $name): bool {
@@ -67,6 +84,10 @@ final class NativeCaseLookup {
 
     /**
      * Checks for an exact logical value without coercion; other input types return false.
+     *
+     * Example:
+     * NativeCaseLookup::hasValue(Currency::cases(), 392); // true
+     * NativeCaseLookup::hasValue(Currency::cases(), '392'); // false
      *
      * @param list<UnitEnum> $cases
      */
