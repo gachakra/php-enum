@@ -1,6 +1,6 @@
 # ADR 0010: Explore a composite of native enum cases
 
-- Status: Proposed (exploration; not implemented)
+- Status: Proposed (draft implementation; pending review)
 - Date: 2026-12-03
 - Related: ADR 0001, 0004, 0006, 0007, 0008, 0009
 
@@ -287,3 +287,16 @@ Before requesting an implementation, settle naming, structural and construction 
 Test order-sensitive reversal; repeated cases; differing multiplicities; distinct enum types with equal names/values; empty/singleton inputs if allowed; duplicate policy; readonly construction; symmetric comparisons across policies/subclasses; pure/int-backed/string-backed cases; and generic inference. Add supported PHP 8.4/8.5 tests, runnable examples and migration/documentation review if the feature is accepted. Do not publish a version or commit to a compatibility policy before scope is agreed.
 
 This record captures an exploration after v2.0.0, not an accepted public API or a release plan. No runtime changes are authorized by this ADR.
+
+## Initial implementation candidate (2026-12-03)
+
+The owner selected EnumComposite and requested implementation. The draft uses CompositeOrder and CompositeDuplicates rather than CompositeType. The following are implementation choices for review, not released API:
+
+- Standard factories of() and as()->of() both use Sensitive + Preserve by default. The immutable EnumCompositeBuilder receives a construction closure from the base class scope. Factories return the standard base instance, even when called through a subclass.
+- The base accepts zero or more UnitEnum cases, including heterogeneous types and repeated types. Named variadic keys are discarded. Both order policies preserve input order; Remove retains the first occurrence, Reject throws InvalidArgumentException. Duplicate detection uses strict native identity.
+- unwrap() returns a list; at() uses zero-based indexes and throws OutOfBoundsException on missing indexes. Countable and IteratorAggregate expose the retained sequence. Missing parent initialization throws LogicException.
+- hasAll() requires every requested occurrence (including repeated targets); zero targets is true. hasAny() requires any target; zero targets is false. has() checks exact native case identity.
+- equalsExactly() compares retained sequence; equalsIgnoringOrder() compares multiplicities by singleton object identity. Both ignore policies and subclass state. equals() requires matching order policies and chooses the corresponding explicit comparison, ensuring symmetry. The duplicate policy is construction-only and is not retained or compared.
+- The initial draft exposes UnitEnum types instead of promising heterogeneous tuple inference. Domain subclasses can provide typed properties. Type-based retrieval, convenience factories, wrapper input, table and lazy views are deferred.
+
+Tests and executable examples accompany the draft. Keep this ADR Proposed until the API is reviewed and accepted.
