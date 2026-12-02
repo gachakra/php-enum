@@ -44,7 +44,7 @@ class EnumCollectionTest extends TestCase {
     public function testIterateExceptFiltersLazilyAndKeepsNames(): void {
         $visited = [];
         $remaining = CollectionEnumFixture::iterateExcept(
-            static function (CollectionEnumFixture $element) use (&$visited): bool {
+            excluding: static function (CollectionEnumFixture $element) use (&$visited): bool {
                 $visited[] = $element->name();
                 return $element->name() === 'FIRST';
             },
@@ -60,15 +60,37 @@ class EnumCollectionTest extends TestCase {
         $this->assertSame(['THIRD', 'FIRST', 'SECOND'], $visited);
     }
 
+    public function testIterateFilterEvaluatesOnlyAsFarAsTheNextMatch(): void {
+        $visited = [];
+        $filtered = CollectionEnumFixture::iterateFilter(
+            static function (CollectionEnumFixture $element) use (&$visited): bool {
+                $visited[] = $element->name();
+                return $element->name() !== 'THIRD';
+            },
+        );
+
+        $this->assertSame([], $visited);
+        $filtered->rewind();
+        $this->assertSame(['THIRD', 'FIRST'], $visited);
+        $this->assertSame('FIRST', $filtered->key());
+        $filtered->next();
+        $this->assertSame(['THIRD', 'FIRST', 'SECOND'], $visited);
+        $this->assertSame('SECOND', $filtered->key());
+        $filtered->next();
+        $this->assertFalse($filtered->valid());
+    }
+
     public function testIteratorsDeferConstructionAndShareCachedElements(): void {
         $all = LazyEnumFixture::iterate();
-        $remaining = LazyEnumFixture::iterateExcept(static fn (LazyEnumFixture $element): bool => false);
+        $remaining = LazyEnumFixture::iterateExcept([]);
+        $filtered = LazyEnumFixture::iterateFilter(['only']);
 
         $this->assertSame(0, LazyEnumFixture::$constructed);
         $elements = iterator_to_array($all);
         $this->assertSame(1, LazyEnumFixture::$constructed);
         $this->assertSame(['ONLY' => LazyEnumFixture::of('ONLY')], $elements);
         $this->assertSame($elements, iterator_to_array($remaining));
+        $this->assertSame($elements, iterator_to_array($filtered));
         $this->assertSame(1, LazyEnumFixture::$constructed);
     }
 
@@ -93,7 +115,12 @@ class EnumCollectionTest extends TestCase {
 
         $this->assertSame([], EmptyEnumFixture::filter([]));
         $this->assertSame([], EmptyEnumFixture::filter($predicate));
+        $this->assertSame([], EmptyEnumFixture::except([]));
+        $this->assertSame([], EmptyEnumFixture::except($predicate));
+        $this->assertSame([], iterator_to_array(EmptyEnumFixture::iterateFilter($predicate)));
         $this->assertSame([], iterator_to_array(EmptyEnumFixture::iterateExcept($predicate)));
+        $this->assertSame([], iterator_to_array(EmptyEnumFixture::iterateFilter([])));
+        $this->assertSame([], iterator_to_array(EmptyEnumFixture::iterateExcept([])));
         $this->assertSame(0, $calls);
     }
 
