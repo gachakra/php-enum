@@ -227,7 +227,7 @@ final class EnumCollectionTest extends TestCase {
                 return EnumCase::of($case);
             },
         );
-        $selected = $collection->iterateOnly(selectors: [PureStatus::Paid, 'Paid', 'missing']);
+        $selected = $collection->iterateOnly(targets: [PureStatus::Paid, 'Paid', 'missing']);
         $this->assertSame([], $generated);
         $this->assertSame(['Paid' => PureStatus::Paid], $this->unwrap(iterator_to_array($selected)));
         $this->assertSame([PureStatus::Paid], $generated);
@@ -246,8 +246,8 @@ final class EnumCollectionTest extends TestCase {
         $this->assertSame(PureStatus::Shipped, $remaining->current()->unwrap());
         $this->assertSame(PureStatus::cases(), $generated);
         $this->assertSame($generated, $visited);
-        $this->assertSame(['Paid' => PureStatus::Paid], $this->unwrap($collection->only(selectors: ['Paid'])));
-        $this->assertSame(['Pending', 'Shipped'], array_keys($collection->except(selectors: ['Paid'])));
+        $this->assertSame(['Paid' => PureStatus::Paid], $this->unwrap($collection->only(targets: ['Paid'])));
+        $this->assertSame(['Pending', 'Shipped'], array_keys($collection->except(targets: ['Paid'])));
         $this->assertSame(['Pending', 'Shipped'], array_keys($collection->reject(selector: ['Paid'])));
     }
 

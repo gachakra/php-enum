@@ -359,11 +359,11 @@ readonly class EnumCollection implements Countable, IteratorAggregate {
      * $currencies->only([392]); // ['JPY' => EnumCase::of(Currency::JPY)]
      * $currencies->only([EnumCase::of(Currency::JPY)]); // same native case, a newly created wrapper
      *
-     * @param array<array-key, mixed> $selectors
+     * @param array<array-key, mixed> $targets
      * @return array<string, TElement>
      */
-    final public function only(array $selectors): array {
-        return $this->filter($selectors);
+    final public function only(array $targets): array {
+        return $this->filter($targets);
     }
 
     /**
@@ -374,11 +374,11 @@ readonly class EnumCollection implements Countable, IteratorAggregate {
      * $currencies->except([Currency::JPY]);
      * // ['USD' => EnumCase::of(Currency::USD), 'EUR' => EnumCase::of(Currency::EUR)]
      *
-     * @param array<array-key, mixed> $selectors
+     * @param array<array-key, mixed> $targets
      * @return array<string, TElement>
      */
-    final public function except(array $selectors): array {
-        return $this->reject($selectors);
+    final public function except(array $targets): array {
+        return $this->reject($targets);
     }
 
     /**
@@ -450,11 +450,11 @@ readonly class EnumCollection implements Countable, IteratorAggregate {
      * iterator_to_array($currencies->iterateOnly([840]));
      * // ['USD' => EnumCase::of(Currency::USD)]
      *
-     * @param array<array-key, mixed> $selectors
+     * @param array<array-key, mixed> $targets
      * @return Generator<string, TElement>
      */
-    final public function iterateOnly(array $selectors): Generator {
-        return $this->iterateFilter($selectors);
+    final public function iterateOnly(array $targets): Generator {
+        return $this->iterateFilter($targets);
     }
 
     /**
@@ -465,11 +465,11 @@ readonly class EnumCollection implements Countable, IteratorAggregate {
      * iterator_to_array($currencies->iterateExcept([392]));
      * // ['USD' => EnumCase::of(Currency::USD), 'EUR' => EnumCase::of(Currency::EUR)]
      *
-     * @param array<array-key, mixed> $selectors
+     * @param array<array-key, mixed> $targets
      * @return Generator<string, TElement>
      */
-    final public function iterateExcept(array $selectors): Generator {
-        return $this->iterateReject($selectors);
+    final public function iterateExcept(array $targets): Generator {
+        return $this->iterateReject($targets);
     }
 
     /**

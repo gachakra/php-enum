@@ -296,10 +296,10 @@ final class EnumCollectionsTest extends TestCase {
                 $this->assertSame($selected, iterator_to_array($enum::iterateFilter($condition)));
                 $this->assertSame($remaining, iterator_to_array($enum::iterateReject(selector: $condition)));
                 if (is_array($condition)) {
-                    $this->assertSame($selected, $enum::only(selectors: $condition));
-                    $this->assertSame($remaining, $enum::except(selectors: $condition));
-                    $this->assertSame($selected, iterator_to_array($enum::iterateOnly(selectors: $condition)));
-                    $this->assertSame($remaining, iterator_to_array($enum::iterateExcept(selectors: $condition)));
+                    $this->assertSame($selected, $enum::only(targets: $condition));
+                    $this->assertSame($remaining, $enum::except(targets: $condition));
+                    $this->assertSame($selected, iterator_to_array($enum::iterateOnly(targets: $condition)));
+                    $this->assertSame($remaining, iterator_to_array($enum::iterateExcept(targets: $condition)));
                 }
             }
         }

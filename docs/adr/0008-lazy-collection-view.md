@@ -10,8 +10,8 @@ The iterate family returns generators directly. A separate lazy collection view 
 ```php
 $collection->lazy()->filter($selector);
 $collection->lazy()->reject($selector);
-$collection->lazy()->only($selectors);
-$collection->lazy()->except($selectors);
+$collection->lazy()->only($targets);
+$collection->lazy()->except($targets);
 ```
 
 Laravel LazyCollection, Ruby Enumerable#lazy and Kotlin asSequence provide related patterns. A lazy view is a different abstraction from a single generator.

@@ -235,11 +235,11 @@ trait EnumCollections {
      * Currency::only([Currency::JPY]); // ['JPY' => Currency::JPY]
      * Currency::only([392]); // ['JPY' => Currency::JPY]
      *
-     * @param array<array-key, mixed> $selectors
+     * @param array<array-key, mixed> $targets
      * @return array<string, static>
      */
-    public static function only(array $selectors): array {
-        return array_filter(NativeCaseLookup::mapByName(static::cases()), NativeCasePredicate::fromCondition($selectors));
+    public static function only(array $targets): array {
+        return array_filter(NativeCaseLookup::mapByName(static::cases()), NativeCasePredicate::fromCondition($targets));
     }
 
     /**
@@ -251,12 +251,12 @@ trait EnumCollections {
      * // ['USD' => Currency::USD, 'EUR' => Currency::EUR]
      * Currency::except([392]); // same result
      *
-     * @param array<array-key, mixed> $selectors
+     * @param array<array-key, mixed> $targets
      * @return array<string, static>
      */
-    public static function except(array $selectors): array {
+    public static function except(array $targets): array {
         $elements = NativeCaseLookup::mapByName(static::cases());
-        $predicate = NativeCasePredicate::fromCondition($selectors);
+        $predicate = NativeCasePredicate::fromCondition($targets);
 
         return array_filter(
             $elements,
@@ -328,11 +328,11 @@ trait EnumCollections {
      * iterator_to_array(Currency::iterateOnly([840]));
      * // ['USD' => Currency::USD]
      *
-     * @param array<array-key, mixed> $selectors
+     * @param array<array-key, mixed> $targets
      * @return Generator<string, static>
      */
-    public static function iterateOnly(array $selectors): Generator {
-        $predicate = NativeCasePredicate::fromCondition($selectors);
+    public static function iterateOnly(array $targets): Generator {
+        $predicate = NativeCasePredicate::fromCondition($targets);
 
         foreach (static::cases() as $case) {
             if ($predicate($case)) {
@@ -348,11 +348,11 @@ trait EnumCollections {
      * iterator_to_array(Currency::iterateExcept([392]));
      * // ['USD' => Currency::USD, 'EUR' => Currency::EUR]
      *
-     * @param array<array-key, mixed> $selectors
+     * @param array<array-key, mixed> $targets
      * @return Generator<string, static>
      */
-    public static function iterateExcept(array $selectors): Generator {
-        $predicate = NativeCasePredicate::fromCondition($selectors);
+    public static function iterateExcept(array $targets): Generator {
+        $predicate = NativeCasePredicate::fromCondition($targets);
 
         foreach (static::cases() as $case) {
             if (!$predicate($case)) {

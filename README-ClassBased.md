@@ -101,7 +101,7 @@ $element->is(PublicEnumChild::elements()['ELEMENT1']); // true
 $element->is(PublicEnumChild::valueToElement()['element1']); // true
 ```
 
-`filter()` and `reject()` accept a closure or an array of enum elements and values, returning matching and non-matching elements respectively. `only()` and `except()` are array-only forms of `filter()` and `reject()`. All preserve constant names as keys and element order, compare enum elements by equality, and compare raw values strictly. An empty array matches no elements.
+`filter()` and `reject()` accept a closure or an array of enum elements and values, returning matching and non-matching elements respectively. `only()` and `except()` are array-only forms of `filter()` and `reject()`. The general operations take `$selector`, and the array-only operations take `$targets`. All preserve constant names as keys and element order, compare enum elements by equality, and compare raw values strictly. An empty array matches no elements.
 
 ```php
 PublicEnumChild::filter(

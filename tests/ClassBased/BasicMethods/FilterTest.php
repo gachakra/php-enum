@@ -9,6 +9,16 @@ use PHPUnit\Framework\TestCase;
 
 class FilterTest extends TestCase {
 
+    public function testArrayTargetNamedArguments(): void {
+        $element = EnumWithPublicConstructor::ELEMENT2();
+        $selected = ['ELEMENT2' => $element];
+        $remaining = ['ELEMENT1' => EnumWithPublicConstructor::ELEMENT1()];
+        $this->assertSame($selected, EnumWithPublicConstructor::only(targets: [$element]));
+        $this->assertSame($remaining, EnumWithPublicConstructor::except(targets: [$element]));
+        $this->assertSame($selected, iterator_to_array(EnumWithPublicConstructor::iterateOnly(targets: [$element])));
+        $this->assertSame($remaining, iterator_to_array(EnumWithPublicConstructor::iterateExcept(targets: [$element])));
+    }
+
     public function testFilterWithClosurePreservesNames(): void {
         $element = EnumWithPublicConstructor::ELEMENT2();
 

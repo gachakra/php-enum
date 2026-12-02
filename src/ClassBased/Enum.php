@@ -493,12 +493,12 @@ abstract class Enum {
      * Currency::only([Currency::JPY()]); // ['JPY' => Currency::JPY()]
      * Currency::only([392]); // ['JPY' => Currency::JPY()]
      *
-     * @param array<array-key, static|bool|float|int|string|null> $selectors
+     * @param array<array-key, static|bool|float|int|string|null> $targets
      * @return array<string, static>
      * @throws RootEnumMethodCallException If called directly on the abstract root Enum.
      */
-    public final static function only(array $selectors): array {
-        return self::filter($selectors);
+    public final static function only(array $targets): array {
+        return self::filter($targets);
     }
 
     /**
@@ -510,12 +510,12 @@ abstract class Enum {
      * // ['USD' => Currency::USD(), 'EUR' => Currency::EUR()]
      * Currency::except([392]); // same result
      *
-     * @param array<array-key, static|bool|float|int|string|null> $selectors
+     * @param array<array-key, static|bool|float|int|string|null> $targets
      * @return array<string, static>
      * @throws RootEnumMethodCallException If called directly on the abstract root Enum.
      */
-    public final static function except(array $selectors): array {
-        return self::reject($selectors);
+    public final static function except(array $targets): array {
+        return self::reject($targets);
     }
 
     /**
@@ -601,12 +601,12 @@ abstract class Enum {
      * iterator_to_array(Currency::iterateOnly([840]));
      * // ['USD' => Currency::USD()]
      *
-     * @param array<array-key, static|bool|float|int|string|null> $selectors
+     * @param array<array-key, static|bool|float|int|string|null> $targets
      * @return Generator<string, static>
      * @throws RootEnumMethodCallException If called directly on the abstract root Enum.
      */
-    public final static function iterateOnly(array $selectors): Generator {
-        return self::iterateFilter($selectors);
+    public final static function iterateOnly(array $targets): Generator {
+        return self::iterateFilter($targets);
     }
 
     /**
@@ -617,12 +617,12 @@ abstract class Enum {
      * iterator_to_array(Currency::iterateExcept([392]));
      * // ['USD' => Currency::USD(), 'EUR' => Currency::EUR()]
      *
-     * @param array<array-key, static|bool|float|int|string|null> $selectors
+     * @param array<array-key, static|bool|float|int|string|null> $targets
      * @return Generator<string, static>
      * @throws RootEnumMethodCallException If called directly on the abstract root Enum.
      */
-    public final static function iterateExcept(array $selectors): Generator {
-        return self::iterateReject($selectors);
+    public final static function iterateExcept(array $targets): Generator {
+        return self::iterateReject($targets);
     }
 
     /**
