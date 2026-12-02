@@ -8,66 +8,57 @@ EnumEx (pronounced "enum-ex") stands for **Enum Extension**, bringing extra flex
 
 Native enum extensions, reusable enum traits, and [class-based enums](README-ClassBased.md) for PHP >= 8.4.
 
-Define a native enum once:
+## Working with bit flags
+
+An int-backed enum can represent individual permission flags. A bitwise OR combines them into an integer mask; `filter()` and `except()` can then select granted and denied permissions using a shared predicate.
 
 ```php
-enum AirmailWeight: int {
-    case UpTo25Grams = 25;
-    case UpTo50Grams = 50;
+use Notonza\PhpEnumEx\NativeTraits\BackedEnumCollections;
+
+enum FilePermission: int {
+
+    use BackedEnumCollections;
+
+    case READ    = 1 << 0;
+    case WRITE   = 1 << 1;
+    case EXECUTE = 1 << 2;
+
+    public function isGrantedBy(int $mask): bool {
+        return ($mask & $this->value) === $this->value;
+    }
+
+    /** @return array<string, self> */
+    public static function granted(int $mask): array {
+        return self::filter(
+            fn (self $permission): bool
+                => $permission->isGrantedBy($mask),
+        );
+    }
+
+    /** @return array<string, self> */
+    public static function denied(int $mask): array {
+        return self::except(
+            fn (self $permission): bool
+                => $permission->isGrantedBy($mask),
+        );
+    }
 }
+
+$mask = FilePermission::READ->value
+      | FilePermission::WRITE->value;
+
+FilePermission::READ->isGrantedBy($mask);    // true
+FilePermission::EXECUTE->isGrantedBy($mask); // false
+
+array_keys(FilePermission::granted($mask)); // ['READ', 'WRITE']
+array_keys(FilePermission::denied($mask));  // ['EXECUTE']
 ```
 
-Create a shared strategy and specialize its behavior through inheritance:
+The mask is an integer, not an enum case. The collections contain the declared cases only, and unknown bits do not produce additional cases. This is a simplified bit-flag example, not a complete authorization policy.
 
-```php
-abstract readonly class AirmailRateStrategy extends EnumExtension {
+See [Collections / FilePermission](https://github.com/gachakra/php-enumex/blob/ca02ffdf2104698b021c78662ac65837993e423d/examples/NativeTraits/Collections/FilePermission.php) and the [class-based inheritance variant](README-ClassBased.md#extend-bit-flags-through-inheritance).
 
-    final protected function __construct(AirmailWeight $weight) {
-        parent::__construct($weight);
-    }
-
-    final public static function from(AirmailWeight $weight): static {
-        return new static($weight);
-    }
-
-    abstract public function postage(): int;
-}
-
-final readonly class AsiaAirmailRate extends AirmailRateStrategy {
-
-    public function postage(): int {
-        return match ($this->unwrap()) {
-            AirmailWeight::UpTo25Grams => 90,
-            AirmailWeight::UpTo50Grams => 160,
-        };
-    }
-}
-
-final readonly class EuropeAirmailRate extends AirmailRateStrategy {
-
-    public function postage(): int {
-        return match ($this->unwrap()) {
-            AirmailWeight::UpTo25Grams => 110,
-            AirmailWeight::UpTo50Grams => 190,
-        };
-    }
-}
-```
-
-Use the same enum case with different implementations:
-
-```php
-$weight = AirmailWeight::UpTo25Grams;
-
-AsiaAirmailRate::from($weight)->postage();   // 90
-EuropeAirmailRate::from($weight)->postage(); // 110
-```
-
-The original enum remains unchanged. New strategies can be added without modifying its definition or existing strategies.
-
-See the [complete strategy example](https://github.com/gachakra/php-enum/blob/25f0bf2d4f8ab304a3d2509010e362484425e34c/examples/NativeExtension/Strategies/AirmailPostage.php). Imports and generic PHPDoc are omitted here for brevity, and the rates are illustrative.
-
-Native enums you control can also gain common operations directly through [traits](#native-enum-traits), without a wrapper:
+The same [collection traits](#native-enum-traits) also work with ordinary backed enums:
 
 ```php
 enum Currency: string {
@@ -85,6 +76,8 @@ Currency::filter(['JPY', Currency::USD]); // ['JPY' => Currency::JPY, 'USD' => C
 Currency::except(['JPY', Currency::USD]); // ['EUR' => Currency::EUR]
 Currency::JPY->debugOutput();             // Currency::JPY => 'JPY'
 ```
+
+For context-specific behavior outside the original enum, see [Native Enum Extensions](#native-enum-extensions), including the [airmail strategy example](#4-strategy-vary-behavior-without-changing-the-enum).
 
 ## Background
 
@@ -287,19 +280,28 @@ final readonly class AsiaAirmailRate extends AirmailRateStrategy {
         };
     }
 }
+
+final readonly class EuropeAirmailRate extends AirmailRateStrategy {
+
+    public function postage(): int {
+        return match ($this->unwrap()) {
+            AirmailWeight::UpTo25Grams => 110,
+            AirmailWeight::UpTo50Grams => 190,
+        };
+    }
+}
 ```
 
-With the other strategies defined in the example:
+Use the same enum case with different implementations:
 
 ```php
 $weight = AirmailWeight::UpTo25Grams;
 
 AsiaAirmailRate::from($weight)->postage(); // 90
 EuropeAirmailRate::from($weight)->postage(); // 110
-AfricaAirmailRate::from($weight)->postage(); // 130
 ```
 
-The rates are illustrative, not current postal rates. See [Strategies / AirmailPostage](https://github.com/gachakra/php-enum/blob/25f0bf2d4f8ab304a3d2509010e362484425e34c/examples/NativeExtension/Strategies/AirmailPostage.php).
+The original enum remains unchanged. New strategies can be added without modifying its definition or existing strategies. The rates are illustrative, not current postal rates. The complete example also includes an Africa strategy. See [Strategies / AirmailPostage](https://github.com/gachakra/php-enum/blob/25f0bf2d4f8ab304a3d2509010e362484425e34c/examples/NativeExtension/Strategies/AirmailPostage.php).
 
 #### 5. Backed enum extensions
 
@@ -416,55 +418,7 @@ Status::Paid->debugOutput(); // Status::Paid => 'paid'
 - `valueToElement()` follows PHP array key conversion rules: integer-like string keys become integers.
 - Traits are opt-in and introduce method names that must not conflict with other methods in the enum. They do not replace the native `cases()`, `from()`, or `tryFrom()` APIs.
 
-### Working with bit flags
-
-An int-backed enum can represent individual permission flags. A bitwise OR combines them into an integer mask; `filter()` and `except()` can then select granted and denied permissions using a shared predicate.
-
-```php
-use Notonza\PhpEnumEx\NativeTraits\BackedEnumCollections;
-
-enum FilePermission: int {
-
-    use BackedEnumCollections;
-
-    case READ    = 1 << 0;
-    case WRITE   = 1 << 1;
-    case EXECUTE = 1 << 2;
-
-    public function isGrantedBy(int $mask): bool {
-        return ($mask & $this->value) === $this->value;
-    }
-
-    /** @return array<string, self> */
-    public static function granted(int $mask): array {
-        return self::filter(
-            fn (self $permission): bool
-                => $permission->isGrantedBy($mask),
-        );
-    }
-
-    /** @return array<string, self> */
-    public static function denied(int $mask): array {
-        return self::except(
-            fn (self $permission): bool
-                => $permission->isGrantedBy($mask),
-        );
-    }
-}
-
-$mask = FilePermission::READ->value
-      | FilePermission::WRITE->value;
-
-FilePermission::READ->isGrantedBy($mask);    // true
-FilePermission::EXECUTE->isGrantedBy($mask); // false
-
-array_keys(FilePermission::granted($mask)); // ['READ', 'WRITE']
-array_keys(FilePermission::denied($mask));  // ['EXECUTE']
-```
-
-The mask is an integer, not an enum case. The collections contain the declared cases only, and unknown bits do not produce additional cases. This is a simplified bit-flag example, not a complete authorization policy.
-
-See [Collections / FilePermission](https://github.com/gachakra/php-enumex/blob/ca02ffdf2104698b021c78662ac65837993e423d/examples/NativeTraits/Collections/FilePermission.php) and the [class-based inheritance variant](README-ClassBased.md#extend-bit-flags-through-inheritance).
+For a practical example of filtering by a bit mask, see [Working with bit flags](#working-with-bit-flags) above.
 
 ### Combine library traits with your own traits
 
