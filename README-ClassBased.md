@@ -136,10 +136,10 @@ $element->is(PublicEnumChild::elements()['ELEMENT1']); // true
 $element->is(PublicEnumChild::valueToElement()['element1']); // true
 ```
 
-`filter()` returns matching elements, while `except()` returns non-matching elements. Both accept a closure or an array of enum elements and values, preserve constant names as keys and element order, compare enum elements by equality, and compare raw values strictly. An empty array matches no elements.
+`filter()` and `reject()` accept a closure or an array of enum elements and values (`$selector`), returning matching and non-matching elements respectively. `only()` and `except()` are array-only forms of `filter()` and `reject()` (`$targets`). All preserve constant names as keys and element order, compare enum elements by equality, and compare raw values strictly. An empty array matches no elements.
 
 ```php
-PublicEnumChild::filter([
+PublicEnumChild::only([
     'element1',
     PublicEnumChild::ELEMENT2,
     PublicEnumChild::ELEMENT3(),
@@ -150,14 +150,19 @@ PublicEnumChild::filter(
         => $element->isNot(PublicEnumChild::ELEMENT1()),
 );
 
+PublicEnumChild::reject(
+    fn (PublicEnumChild $element): bool
+        => $element->is(PublicEnumChild::ELEMENT1()),
+);
+
 PublicEnumChild::except([
     PublicEnumChild::ELEMENT1(),
 ]);
 ```
 
-The last two calls return the same elements: `except()` expresses the exclusion directly.
+The last three calls return the same elements: `reject()` negates the predicate, while `except()` excludes explicitly specified targets.
 
-`iterate()` yields all elements as a Generator. `iterateFilter()` and `iterateExcept()` accept the same conditions as `filter()` and `except()`, but evaluate them lazily as the iterator advances. All three iterators preserve the element names as keys.
+`iterate()` yields all elements as a Generator. `iterateFilter()`, `iterateReject()`, `iterateOnly()` and `iterateExcept()` accept the same arguments as their array-returning counterparts and evaluate selection lazily as the iterator advances. All preserve element names as keys.
 
 ```php
 foreach (PublicEnumChild::iterateExcept([
@@ -309,7 +314,7 @@ class FilePermission extends Enum {
 
     /** @return array<string, static> */
     public static function denied(int $mask): array {
-        return static::except(
+        return static::reject(
             fn (self $permission): bool
                 => $permission->isGrantedBy($mask),
         );
@@ -338,7 +343,7 @@ FilePermission::has('SHARE'); // false
 
 The mask remains an integer, while the collections contain enum elements of the called class. Each flag uses a distinct bit. The base class retains its original set of permissions; the subclass adds two flags without changing the inherited matching logic. The comments describe membership, not ordering across inherited constants.
 
-See [Inheritance / FilePermission](https://github.com/gachakra/php-enumex/blob/553c95e735aa88df371a59084cadb263815aba50/examples/ClassBased/Inheritance/FilePermission.php) and the [native enum trait counterpart](README.md#working-with-bit-flags).
+See [Inheritance / FilePermission](https://github.com/gachakra/php-enumex/blob/59875a96a82a02e1c64d4f8132646af2bffd63bf/examples/ClassBased/Inheritance/FilePermission.php) and the [native enum trait counterpart](README.md#working-with-bit-flags).
 
 ### Value-to-element maps and special float values
 
@@ -350,7 +355,7 @@ The method throws `EnumDomainException` if two distinct enum values produce the 
 
 ### Constants that share a method name
 
-PHP resolves method names case-insensitively. If `ExampleEnum` defines a `FILTER` constant, `ExampleEnum::FILTER()` resolves to the existing `filter()` method. Retrieve the enum element by its constant name with `ExampleEnum::of('FILTER')`. The same applies to other collection method names, such as `EXCEPT` and `ITERATEFILTER`.
+PHP resolves method names case-insensitively. If `ExampleEnum` defines a `FILTER` constant, `ExampleEnum::FILTER()` resolves to the existing `filter()` method. Retrieve the enum element by its constant name with `ExampleEnum::of('FILTER')`. The same applies to other collection method names, such as `REJECT`, `ONLY`, `EXCEPT` and `ITERATEFILTER`.
 
 ### Dispatching on enum objects
 

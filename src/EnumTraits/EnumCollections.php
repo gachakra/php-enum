@@ -197,11 +197,11 @@ trait EnumCollections {
      * Currency::filter(fn (Currency $c): bool => $c->value > 900);
      * // ['EUR' => Currency::EUR]
      *
-     * @param (Closure(static): bool)|array<array-key, mixed> $filtering
+     * @param (Closure(static): bool)|array<array-key, mixed> $selector
      * @return array<string, static>
      */
-    public static function filter(Closure|array $filtering): array {
-        return array_filter(NativeCaseLookup::mapByName(static::cases()), NativeCasePredicate::fromCondition($filtering));
+    public static function filter(array|Closure $selector): array {
+        return array_filter(NativeCaseLookup::mapByName(static::cases()), NativeCasePredicate::fromCondition($selector));
     }
 
     /**
@@ -209,20 +209,58 @@ trait EnumCollections {
      * An empty array excludes nothing.
      *
      * Example:
-     * Currency::except([Currency::JPY]);
+     * Currency::reject([Currency::JPY]);
      * // ['USD' => Currency::USD, 'EUR' => Currency::EUR]
-     * Currency::except([392]); // same result
+     * Currency::reject([392]); // same result
      *
-     * @param (Closure(static): bool)|array<array-key, mixed> $excluding
+     * @param (Closure(static): bool)|array<array-key, mixed> $selector
      * @return array<string, static>
      */
-    public static function except(Closure|array $excluding): array {
+    public static function reject(array|Closure $selector): array {
         $elements = NativeCaseLookup::mapByName(static::cases());
-        $predicate = NativeCasePredicate::fromCondition($excluding);
+        $predicate = NativeCasePredicate::fromCondition($selector);
 
         return array_filter(
             $elements,
             static fn (UnitEnum $case): bool => !$predicate($case),
+        );
+    }
+
+    /**
+     * Returns matching cases with their original name keys and declaration order.
+     * Array selectors use the same strict matching rules as filter().
+     * An empty array matches nothing.
+     *
+     * Example:
+     * Currency::only([Currency::JPY]); // ['JPY' => Currency::JPY]
+     * Currency::only([392]); // ['JPY' => Currency::JPY]
+     *
+     * @param array<array-key, mixed> $targets
+     * @return array<string, static>
+     */
+    public static function only(array $targets): array {
+        return array_filter(
+            NativeCaseLookup::mapByName(static::cases()),
+            static fn (UnitEnum $case): bool => NativeCasePredicate::matches($case, $targets),
+        );
+    }
+
+    /**
+     * Returns cases that do not match the array selectors accepted by only(), preserving name keys and order.
+     * An empty array excludes nothing.
+     *
+     * Example:
+     * Currency::except([Currency::JPY]);
+     * // ['USD' => Currency::USD, 'EUR' => Currency::EUR]
+     * Currency::except([392]); // same result
+     *
+     * @param array<array-key, mixed> $targets
+     * @return array<string, static>
+     */
+    public static function except(array $targets): array {
+        return array_filter(
+            NativeCaseLookup::mapByName(static::cases()),
+            static fn (UnitEnum $case): bool => !NativeCasePredicate::matches($case, $targets),
         );
     }
 
@@ -249,11 +287,11 @@ trait EnumCollections {
      * iterator_to_array(Currency::iterateFilter([840]));
      * // ['USD' => Currency::USD]
      *
-     * @param (Closure(static): bool)|array<array-key, mixed> $filtering
+     * @param (Closure(static): bool)|array<array-key, mixed> $selector
      * @return Generator<string, static>
      */
-    public static function iterateFilter(Closure|array $filtering): Generator {
-        $predicate = NativeCasePredicate::fromCondition($filtering);
+    public static function iterateFilter(array|Closure $selector): Generator {
+        $predicate = NativeCasePredicate::fromCondition($selector);
 
         foreach (static::cases() as $case) {
             if ($predicate($case)) {
@@ -263,24 +301,52 @@ trait EnumCollections {
     }
 
     /**
-     * Lazily yields non-matching cases with the same selection rules, name keys and order as except().
+     * Lazily yields non-matching cases with the same selection rules, name keys and order as reject().
      * Closure predicates are evaluated only as iteration advances.
      *
      * Example:
-     * iterator_to_array(Currency::iterateExcept([392]));
+     * iterator_to_array(Currency::iterateReject([392]));
      * // ['USD' => Currency::USD, 'EUR' => Currency::EUR]
      *
-     * @param (Closure(static): bool)|array<array-key, mixed> $excluding
+     * @param (Closure(static): bool)|array<array-key, mixed> $selector
      * @return Generator<string, static>
      */
-    public static function iterateExcept(Closure|array $excluding): Generator {
-        $predicate = NativeCasePredicate::fromCondition($excluding);
+    public static function iterateReject(array|Closure $selector): Generator {
+        $predicate = NativeCasePredicate::fromCondition($selector);
 
         foreach (static::cases() as $case) {
             if (!$predicate($case)) {
                 yield $case->name => $case;
             }
         }
+    }
+
+    /**
+     * Lazily yields matching cases with the same selection rules, name keys and order as only().
+     *
+     * Example:
+     * iterator_to_array(Currency::iterateOnly([840]));
+     * // ['USD' => Currency::USD]
+     *
+     * @param array<array-key, mixed> $targets
+     * @return Generator<string, static>
+     */
+    public static function iterateOnly(array $targets): Generator {
+        yield from NativeCasePredicate::iterateTargets(static::cases(), $targets);
+    }
+
+    /**
+     * Lazily yields non-matching cases with the same selection rules, name keys and order as except().
+     *
+     * Example:
+     * iterator_to_array(Currency::iterateExcept([392]));
+     * // ['USD' => Currency::USD, 'EUR' => Currency::EUR]
+     *
+     * @param array<array-key, mixed> $targets
+     * @return Generator<string, static>
+     */
+    public static function iterateExcept(array $targets): Generator {
+        yield from NativeCasePredicate::iterateTargets(static::cases(), $targets, true);
     }
 
     /**

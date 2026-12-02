@@ -54,3 +54,11 @@ assert(iterator_to_array(OrderStatus::iterateExcept([
     'Paid' => OrderStatus::Paid,
 ]);
 assert(OrderStatus::Paid->debugOutput() === OrderStatus::class . "::Paid => 'paid'");
+
+assert(OrderStatus::only(['paid']) === ['Paid' => OrderStatus::Paid]);
+assert(OrderStatus::reject(static fn (OrderStatus $case): bool => $case->is(OrderStatus::Paid)) === [
+    'Pending' => OrderStatus::Pending,
+    'Shipped' => OrderStatus::Shipped,
+]);
+assert(iterator_to_array(OrderStatus::iterateOnly(['paid'])) === OrderStatus::only(['paid']));
+assert(iterator_to_array(OrderStatus::iterateReject(['paid'])) === OrderStatus::except(['paid']));

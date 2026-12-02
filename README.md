@@ -117,7 +117,7 @@ final readonly class PermissionCheck extends EnumCase {
 }
 ```
 
-Use `filter()` and `except()` to select granted and denied permissions:
+Use `filter()` and `reject()` to select granted and denied permissions:
 
 ```php
 $mask = FilePermission::READ->value
@@ -134,7 +134,7 @@ $granted = $checks->filter(
         => $case->isGranted(),
 );
 
-$denied = $checks->except(
+$denied = $checks->reject(
     fn (PermissionCheck $case): bool
         => $case->isGranted(),
 );
@@ -154,7 +154,7 @@ $checks->fromName('WRITE')->is($guest->fromName('WRITE')); // true
 
 The original native case remains the same, even when different masks produce different results. The mask is an integer, not an enum case; unknown bits do not create cases. This is an illustrative bit-flag example, not a complete authorization policy.
 
-See [FilePermission](https://github.com/gachakra/php-enumex/blob/553c95e735aa88df371a59084cadb263815aba50/examples/NativeExtension/Collections/FilePermission.php), the [trait variant](#working-with-bit-flags) and the [class-based inheritance variant](README-ClassBased.md#extend-bit-flags-through-inheritance).
+See [FilePermission](https://github.com/gachakra/php-enumex/blob/59875a96a82a02e1c64d4f8132646af2bffd63bf/examples/NativeExtension/Collections/FilePermission.php), the [trait variant](#working-with-bit-flags) and the [class-based inheritance variant](README-ClassBased.md#extend-bit-flags-through-inheritance).
 
 ## Requirements and installation
 
@@ -540,11 +540,36 @@ foreach ($japanese as $name => $presentation) {
 
 - `of()` selects the enum type; `wrapCasesAs()` returns a new standard collection with a replacement factory that receives the original native case. The default factory is `EnumCase::of(...)`. No wrapper is generated until needed, and wrappers are not cached.
 - A factory must return an `EnumCase` wrapping the exact input case; non-wrapper results throw `TypeError`, different cases throw `LogicException`. Factory exceptions propagate, including in try lookups.
-- `elements()`, `filter()`, `except()` and the iterators preserve declaration order and case-name keys. `filter()` and `except()` return arrays; `iterate()`, `iterateFilter()` and `iterateExcept()` yield lazily. `foreach` and `count()` are supported. `random()` throws `ValueError` for an empty enum.
-- Array selectors match native case identity (including the case inside an `EnumCase` wrapper) or exact logical values, not wrapper reference identity. An empty array matches nothing. Closure selectors receive the configured wrapper. Array selection constructs only retained wrappers; closure selection constructs one wrapper per evaluated case.
+- `elements()`, selection operations and iterators preserve declaration order and case-name keys. `foreach` and `count()` are supported. `random()` throws `ValueError` for an empty enum.
 - `fromName()` / `fromValue()` throw `ValueError` for missing cases; their try variants return null for misses. Non-string names or non-int/string values throw `TypeError` even in weak mode. `has()` and `hasValue()` return false for invalid inputs. Pure logical values are case names.
 - `names()`, `values()`, `count()`, `has()`, `hasValue()` and `listDebugOutput()` do not create wrappers. `valueToElement()` follows PHP array-key conversion rules and rejects duplicate resulting keys before invoking the factory.
 - Custom readonly collection subclasses must pass an explicit typed factory to the protected parent constructor; the standard public factories create the base collection, not arbitrary subclasses.
+
+### Selection Operations
+
+The four selection operations return arrays keyed by case name. Their generator counterparts evaluate selection lazily.
+
+| Operation | Array result | Lazy generator |
+| --- | --- | --- |
+| General inclusion | `filter(array\|Closure $selector)` | `iterateFilter(array\|Closure $selector)` |
+| General exclusion | `reject(array\|Closure $selector)` | `iterateReject(array\|Closure $selector)` |
+| Explicit inclusion | `only(array $targets)` | `iterateOnly(array $targets)` |
+| Explicit exclusion | `except(array $targets)` | `iterateExcept(array $targets)` |
+
+```php
+$statuses->filter(fn (EnumCase $case): bool => $case->is(OrderStatus::Paid));
+$statuses->reject(fn (EnumCase $case): bool => $case->is(OrderStatus::Paid));
+$statuses->only([OrderStatus::Paid]);
+$statuses->except([OrderStatus::Paid]);
+
+foreach ($statuses->iterateOnly([OrderStatus::Paid]) as $name => $case) {
+    // ...
+}
+```
+
+Array selection matches native case identity (including the case inside an `EnumCase` wrapper) or exact logical values, not wrapper reference identity. An empty array matches nothing: inclusion returns no elements and exclusion retains all elements. Closure selectors receive the configured wrapper. Array selection constructs only retained wrappers; closure selection constructs one wrapper per evaluated case.
+
+The same selection operations are available as static methods on the native collection trait and [Class-based Enum](README-ClassBased.md). To exclude cases using a closure, use `reject()` or `iterateReject()`, not `except()` or `iterateExcept()`.
 
 ## Native Enum Traits
 
@@ -564,13 +589,13 @@ enum Status: string {
 
 Status::names(); // ['Pending', 'Paid']
 Status::values(); // ['pending', 'paid']
-Status::filter(['paid']); // ['Paid' => Status::Paid]
+Status::only(['paid']); // ['Paid' => Status::Paid]
 Status::except([Status::Paid]); // ['Pending' => Status::Pending]
 Status::fromValue('paid') === Status::Paid; // true
 Status::Paid->debugOutput(); // Status::Paid => 'paid'
 ```
 
-- `EnumCollections` works with pure and backed enums. Both support `elements()`, `names()`, `count()`, `has()`, `of()` (alias of `fromName()`), `fromName()`, `tryFromName()`, `values()`, `hasValue()`, `fromValue()`, `tryFromValue()`, `valueToElement()`, `filter()`, `except()`, `iterate()`, `iterateFilter()`, `iterateExcept()`, `random()` and `listDebugOutput()`.
+- `EnumCollections` works with pure and backed enums. Both support `elements()`, `names()`, `count()`, `has()`, `of()` (alias of `fromName()`), `fromName()`, `tryFromName()`, `values()`, `hasValue()`, `fromValue()`, `tryFromValue()`, `valueToElement()`, `filter()`, `reject()`, `only()`, `except()`, `iterate()`, `iterateFilter()`, `iterateReject()`, `iterateOnly()`, `iterateExcept()`, `random()` and `listDebugOutput()`.
 - `EnumMethods` adds `value()`, `is()`, `isNot()`, `canonicalName()` and `debugOutput()`. Both traits are stateless.
 - Collection operations follow the same strict lookup, matching, key and order rules as the instance collection, but yield native cases rather than wrappers. Closure predicates receive native cases. Built-in operations use the declared native cases directly, not other application-overridable trait methods.
 - Pure enum logical values are case names; backed enum logical values are backing values. Native `cases()`, `from()` and `tryFrom()` are unchanged. Traits are opt-in; resolve method-name conflicts in the consuming enum.
@@ -593,7 +618,7 @@ Direction::North->value(); // 'North'
 
 ### Working with bit flags
 
-An int-backed enum can represent individual permission flags. A bitwise OR combines them into an integer mask; `filter()` and `except()` can then select granted and denied permissions using a shared predicate.
+An int-backed enum can represent individual permission flags. A bitwise OR combines them into an integer mask; `filter()` and `reject()` can then select granted and denied permissions using a shared predicate.
 
 ```php
 use Notonza\PhpEnumEx\EnumTraits\EnumCollections;
@@ -620,7 +645,7 @@ enum FilePermission: int {
 
     /** @return array<string, self> */
     public static function denied(int $mask): array {
-        return self::except(
+        return self::reject(
             fn (self $permission): bool
                 => $permission->isGrantedBy($mask),
         );
@@ -639,7 +664,7 @@ array_keys(FilePermission::denied($mask));  // ['EXECUTE']
 
 The mask is an integer, not an enum case. The collections contain the declared cases only, and unknown bits do not produce additional cases. This is a simplified bit-flag example, not a complete authorization policy.
 
-See [Collections / FilePermission](https://github.com/gachakra/php-enumex/blob/553c95e735aa88df371a59084cadb263815aba50/examples/NativeTraits/Collections/FilePermission.php) and the [class-based inheritance variant](README-ClassBased.md#extend-bit-flags-through-inheritance).
+See [Collections / FilePermission](https://github.com/gachakra/php-enumex/blob/59875a96a82a02e1c64d4f8132646af2bffd63bf/examples/NativeTraits/Collections/FilePermission.php) and the [class-based inheritance variant](README-ClassBased.md#extend-bit-flags-through-inheritance).
 
 ### Combine library traits with your own traits
 

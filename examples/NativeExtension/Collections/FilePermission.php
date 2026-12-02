@@ -47,7 +47,7 @@ $granted = $checks->filter(
         => $case->isGranted(),
 );
 
-$denied = $checks->except(
+$denied = $checks->reject(
     fn (PermissionCheck $case): bool
         => $case->isGranted(),
 );

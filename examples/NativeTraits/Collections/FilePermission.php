@@ -30,7 +30,7 @@ enum FilePermission: int {
 
     /** @return array<string, self> */
     public static function denied(int $mask): array {
-        return self::except(
+        return self::reject(
             fn (self $permission): bool
                 => $permission->isGrantedBy($mask),
         );

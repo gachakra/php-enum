@@ -77,6 +77,17 @@ jobs:
             }
           ' "$RUNNER_TEMP/collection-negative.json"
 
+      - name: Check selection type inference including trait consumers
+        run: |
+          status=0
+          phpstan analyse --level=max --no-progress --error-format=json --autoload-file=vendor/autoload.php \
+            src/EnumTraits/EnumCollections.php src/Internal/NativeCasePredicate.php \
+            docs/static-analysis/selection-positive.php > "$RUNNER_TEMP/selection-positive.json" || status=$?
+          if [ "$status" -gt 1 ]; then
+            exit "$status"
+          fi
+          php docs/static-analysis/check-selection-report.php "$RUNNER_TEMP/selection-positive.json"
+
       - name: Run PHPUnit
         run: vendor/bin/phpunit
 

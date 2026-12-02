@@ -38,7 +38,7 @@ class FilePermission extends Enum {
 
     /** @return array<string, static> */
     public static function denied(int $mask): array {
-        return static::except(
+        return static::reject(
             fn (self $permission): bool
                 => $permission->isGrantedBy($mask),
         );

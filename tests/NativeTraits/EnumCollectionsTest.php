@@ -161,9 +161,9 @@ final class EnumCollectionsTest extends TestCase {
                     : static fn ($case): bool => in_array($case, $condition, true));
                 $remaining = array_diff_key($all, $expected);
                 $this->assertSame($expected, $enum::filter($condition));
-                $this->assertSame($remaining, $enum::except($condition));
+                $this->assertSame($remaining, $enum::reject($condition));
                 $this->assertSame($expected, iterator_to_array($enum::iterateFilter($condition)));
-                $this->assertSame($remaining, iterator_to_array($enum::iterateExcept($condition)));
+                $this->assertSame($remaining, iterator_to_array($enum::iterateReject($condition)));
             }
         }
     }
@@ -233,7 +233,9 @@ final class EnumCollectionsTest extends TestCase {
             'Shipped' => PureStatus::Shipped,
         ], PureStatus::filter([PureStatus::Shipped, PureStatus::Pending, PureStatus::Pending]));
         $this->assertSame(['Paid' => PureStatus::Paid], PureStatus::filter(['Paid', NumericStatus::One]));
+        $this->assertSame(['Paid' => PureStatus::Paid], PureStatus::only(['Paid', NumericStatus::One]));
         $this->assertSame([], PureStatus::filter([]));
+        $this->assertSame([], PureStatus::only([]));
         $this->assertSame(['Pending', 'Paid', 'Shipped'], PureStatus::values());
         $this->assertSame($expected, PureStatus::valueToElement());
         $this->assertSame(PureStatus::Paid, PureStatus::fromValue('Paid'));
@@ -245,6 +247,7 @@ final class EnumCollectionsTest extends TestCase {
         $this->assertTrue(PureStatus::hasValue('Paid'));
         $this->assertSame('Paid', PureStatus::Paid->value());
         $this->assertSame(['Paid' => PureStatus::Paid], PureStatus::filter([\Notonza\PhpEnumEx\EnumCase::of(PureStatus::Paid)]));
+        $this->assertSame(['Paid' => PureStatus::Paid], PureStatus::only([\Notonza\PhpEnumEx\EnumCase::of(PureStatus::Paid)]));
     }
 
     public function testSelectionAndExclusionShareStrictMatching(): void {
@@ -256,20 +259,28 @@ final class EnumCollectionsTest extends TestCase {
 
         foreach ($cases as [$enum, $condition, $selected, $remaining]) {
             $this->assertSame($selected, $enum::filter($condition));
-            $this->assertSame($remaining, $enum::except($condition));
+            $this->assertSame($remaining, $enum::reject($condition));
             $this->assertSame($selected, iterator_to_array($enum::iterateFilter($condition)));
-            $this->assertSame($remaining, iterator_to_array($enum::iterateExcept($condition)));
+            $this->assertSame($remaining, iterator_to_array($enum::iterateReject($condition)));
 
             foreach ([[], [new \stdClass(), 'unknown', null]] as $nonMatches) {
                 $this->assertSame([], $enum::filter($nonMatches));
+                $this->assertSame([], $enum::only($nonMatches));
+                $this->assertSame($enum::elements(), $enum::reject($nonMatches));
                 $this->assertSame($enum::elements(), $enum::except($nonMatches));
                 $this->assertSame([], iterator_to_array($enum::iterateFilter($nonMatches)));
+                $this->assertSame([], iterator_to_array($enum::iterateOnly($nonMatches)));
+                $this->assertSame($enum::elements(), iterator_to_array($enum::iterateReject($nonMatches)));
                 $this->assertSame($enum::elements(), iterator_to_array($enum::iterateExcept($nonMatches)));
             }
 
             $this->assertSame($enum::elements(), $enum::filter($enum::cases()));
+            $this->assertSame($enum::elements(), $enum::only($enum::cases()));
+            $this->assertSame([], $enum::reject($enum::cases()));
             $this->assertSame([], $enum::except($enum::cases()));
             $this->assertSame($enum::elements(), iterator_to_array($enum::iterateFilter($enum::cases())));
+            $this->assertSame($enum::elements(), iterator_to_array($enum::iterateOnly($enum::cases())));
+            $this->assertSame([], iterator_to_array($enum::iterateReject($enum::cases())));
             $this->assertSame([], iterator_to_array($enum::iterateExcept($enum::cases())));
         }
     }
@@ -280,10 +291,16 @@ final class EnumCollectionsTest extends TestCase {
             $remaining = ['Pending' => $enum::Pending];
 
             foreach ([[$enum::Paid], static fn ($case): bool => $case === $enum::Paid] as $condition) {
-                $this->assertSame($selected, $enum::filter(filtering: $condition));
-                $this->assertSame($remaining, $enum::except($condition));
+                $this->assertSame($selected, $enum::filter(selector: $condition));
+                $this->assertSame($remaining, $enum::reject($condition));
                 $this->assertSame($selected, iterator_to_array($enum::iterateFilter($condition)));
-                $this->assertSame($remaining, iterator_to_array($enum::iterateExcept(excluding: $condition)));
+                $this->assertSame($remaining, iterator_to_array($enum::iterateReject(selector: $condition)));
+                if (is_array($condition)) {
+                    $this->assertSame($selected, $enum::only(targets: $condition));
+                    $this->assertSame($remaining, $enum::except(targets: $condition));
+                    $this->assertSame($selected, iterator_to_array($enum::iterateOnly(targets: $condition)));
+                    $this->assertSame($remaining, iterator_to_array($enum::iterateExcept(targets: $condition)));
+                }
             }
         }
     }
@@ -293,9 +310,9 @@ final class EnumCollectionsTest extends TestCase {
 
         foreach ([[false], [0.0], ['0'], [StringStatus::Zero]] as $condition) {
             $this->assertSame([], NumericStatus::filter($condition));
-            $this->assertSame($all, NumericStatus::except($condition));
+            $this->assertSame($all, NumericStatus::reject($condition));
             $this->assertSame([], iterator_to_array(NumericStatus::iterateFilter($condition)));
-            $this->assertSame($all, iterator_to_array(NumericStatus::iterateExcept($condition)));
+            $this->assertSame($all, iterator_to_array(NumericStatus::iterateReject($condition)));
         }
     }
 
@@ -305,9 +322,9 @@ final class EnumCollectionsTest extends TestCase {
         $remaining = ['Pending' => PureStatus::Pending, 'Shipped' => PureStatus::Shipped];
 
         $this->assertSame($selected, PureStatus::filter($predicate));
-        $this->assertSame($remaining, PureStatus::except($predicate));
+        $this->assertSame($remaining, PureStatus::reject($predicate));
         $this->assertSame($selected, iterator_to_array(PureStatus::iterateFilter($predicate)));
-        $this->assertSame($remaining, iterator_to_array(PureStatus::iterateExcept($predicate)));
+        $this->assertSame($remaining, iterator_to_array(PureStatus::iterateReject($predicate)));
     }
 
     public function testIterateFilterEvaluatesOnlyAsFarAsTheNextMatch(): void {
@@ -331,7 +348,7 @@ final class EnumCollectionsTest extends TestCase {
 
     public function testIterationIsLazyAndPreservesKeys(): void {
         $calls = 0;
-        $iterated = PureStatus::iterateExcept(static function (PureStatus $case) use (&$calls): bool {
+        $iterated = PureStatus::iterateReject(static function (PureStatus $case) use (&$calls): bool {
             ++$calls;
 
             return $case === PureStatus::Paid;
@@ -345,7 +362,7 @@ final class EnumCollectionsTest extends TestCase {
             'Shipped' => PureStatus::Shipped,
         ], iterator_to_array($iterated));
         $this->assertSame(3, $calls);
-        $this->assertSame([], iterator_to_array(PureStatus::iterateExcept(static fn (): bool => true)));
+        $this->assertSame([], iterator_to_array(PureStatus::iterateReject(static fn (): bool => true)));
     }
 
     public function testBackedCollectionsUseStrictValues(): void {
@@ -361,7 +378,9 @@ final class EnumCollectionsTest extends TestCase {
         $this->assertFalse(NumericStatus::hasValue('0'));
         $this->assertFalse(NumericStatus::hasValue(false));
         $this->assertSame([], NumericStatus::filter(['0', StringStatus::Zero]));
+        $this->assertSame([], NumericStatus::only(['0', StringStatus::Zero]));
         $this->assertSame(['Zero' => NumericStatus::Zero, 'Two' => NumericStatus::Two], NumericStatus::filter([NumericStatus::Two, 0]));
+        $this->assertSame(['Zero' => NumericStatus::Zero, 'Two' => NumericStatus::Two], NumericStatus::only([NumericStatus::Two, 0]));
         $this->assertSame(['0', ''], StringStatus::values());
         $this->assertSame(StringStatus::Zero, StringStatus::fromValue('0'));
         $this->assertSame(StringStatus::Empty, StringStatus::fromValue(''));
@@ -466,9 +485,9 @@ final class EnumCollectionsTest extends TestCase {
             };
             foreach ([[], $predicate] as $condition) {
                 $this->assertSame([], $enum::filter($condition));
-                $this->assertSame([], $enum::except($condition));
+                $this->assertSame([], $enum::reject($condition));
                 $this->assertSame([], iterator_to_array($enum::iterateFilter($condition)));
-                $this->assertSame([], iterator_to_array($enum::iterateExcept($condition)));
+                $this->assertSame([], iterator_to_array($enum::iterateReject($condition)));
             }
             $this->assertSame(0, $calls);
         }
