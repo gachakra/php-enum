@@ -295,6 +295,33 @@ readonly class EnumComposite implements Countable, IteratorAggregate {
     }
 
     /**
+     * Native PHP serialization is not supported yet, including for subclasses.
+     *
+     * Example:
+     * serialize($route); // throws LogicException
+     *
+     * @return array<string, mixed>
+     * @throws LogicException Always.
+     */
+    final public function __serialize(): array {
+        throw new LogicException(
+            'Serialization of EnumComposite is not supported YET',
+        );
+    }
+
+    /**
+     * Rejects native PHP restoration, which would bypass the construction contract.
+     *
+     * @param array<array-key, mixed> $data
+     * @throws LogicException Always.
+     */
+    final public function __unserialize(array $data): void {
+        throw new LogicException(
+            'Deserialization of EnumComposite is not supported YET',
+        );
+    }
+
+    /**
      * Enum cases are singleton objects. Their object IDs are unique while the input cases are alive.
      *
      * @param array<array-key, UnitEnum> $cases

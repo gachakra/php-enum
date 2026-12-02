@@ -300,3 +300,13 @@ The owner selected EnumComposite and requested implementation. The draft uses Co
 - The initial draft exposes UnitEnum types instead of promising heterogeneous tuple inference. Domain subclasses can provide typed properties. Type-based retrieval, convenience factories, wrapper input, table and lazy views are deferred.
 
 Tests and executable examples accompany the draft. Keep this ADR Proposed until the API is reviewed and accepted.
+
+## Native serialization boundary (review follow-up)
+
+Independent review found that PHP's default native object restoration bypasses the constructor and can populate the private array with sparse keys, non-enum elements or references. The readonly property and its PHPDoc list contract do not independently guarantee these invariants on restoration.
+
+The owner chose to defer native serialization support. Both __serialize() and __unserialize() are final and throw LogicException, including on subclasses. This closes the unsupported restoration path without introducing a persistence contract or silently altering the stored cases. Regression tests cover standard and derived objects, valid-looking legacy state, sparse and invalid lists, and referenced entries.
+
+Future persistence design should be driven by actual use cases. Explicit domain snapshots and JSON encoding are alternatives to native PHP serialization; the snapshot schema, validation and restoration contracts, subclass state, and versioning remain open. Do not redesign EnumCollection factories or the inheritance model merely to accommodate serialization. Existing EnumCase, EnumCollection and Class-based Enum behavior is outside this change. The builder remains a construction helper rather than a persisted value.
+
+The ADR remains Proposed pending acceptance of the reviewed implementation.

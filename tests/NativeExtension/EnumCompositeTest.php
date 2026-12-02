@@ -184,6 +184,63 @@ final class EnumCompositeTest extends TestCase {
         $this->assertSame(EnumComposite::class, CompositeRoute::as()->of($a, $b)::class);
     }
 
+    #[DataProvider('serializationTargets')]
+    public function testSerializationIsNotSupported(EnumComposite $composite): void {
+        $this->expectException(LogicException::class);
+        $this->expectExceptionMessage('Serialization of EnumComposite is not supported YET');
+
+        serialize($composite);
+    }
+
+    public static function serializationTargets(): iterable {
+        yield 'standard' => [EnumComposite::of(CompositeCountry::Japan)];
+        yield 'empty' => [EnumComposite::of()];
+        yield 'subclass' => [new CompositeRoute(CompositeCountry::Japan, CompositeCountry::France)];
+    }
+
+    #[DataProvider('restorationPayloads')]
+    public function testDeserializationIsNotSupported(string $payload): void {
+        $this->expectException(LogicException::class);
+        $this->expectExceptionMessage('Deserialization of EnumComposite is not supported YET');
+
+        unserialize($payload);
+    }
+
+    public static function restorationPayloads(): iterable {
+        $class = EnumComposite::class;
+        $orderKey = "\0" . $class . "\0order";
+        $casesKey = "\0" . $class . "\0cases";
+
+        $payload = static fn (string $type, array $properties): string
+            => sprintf('O:%d:"%s":%s', strlen($type), $type, substr(serialize($properties), 2));
+
+        yield 'empty properties' => [$payload($class, [])];
+        yield 'valid legacy state' => [$payload($class, [
+            $orderKey => CompositeOrder::Sensitive,
+            $casesKey => [CompositeCountry::Japan],
+        ])];
+        yield 'sparse list' => [$payload($class, [
+            $orderKey => CompositeOrder::Sensitive,
+            $casesKey => [1 => CompositeCountry::Japan],
+        ])];
+        yield 'invalid element' => [$payload($class, [
+            $orderKey => CompositeOrder::Sensitive,
+            $casesKey => ['Japan'],
+        ])];
+
+        $shared = CompositeCountry::Japan;
+        yield 'referenced elements' => [$payload($class, [
+            $orderKey => CompositeOrder::Sensitive,
+            $casesKey => [&$shared, &$shared],
+        ])];
+        yield 'subclass' => [$payload(CompositeRoute::class, [
+            $orderKey     => CompositeOrder::Sensitive,
+            $casesKey     => [CompositeCountry::Japan, CompositeCountry::France],
+            'origin'      => CompositeCountry::Japan,
+            'destination' => CompositeCountry::France,
+        ])];
+    }
+
     public function testInvalidCaseType(): void {
         $this->expectException(TypeError::class);
 

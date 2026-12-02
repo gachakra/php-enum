@@ -599,7 +599,7 @@ $route->at(1);    // Country::France
 count($route);    // 3
 ```
 
-The default preserves input order and duplicates. Select other policies before supplying the cases:
+The default is `CompositeOrder::Sensitive` + `CompositeDuplicates::Preserve`: order matters to `equals()`, and all occurrences are retained. Select other policies before supplying the cases:
 
 ```php
 $countries = EnumComposite::as(
@@ -617,11 +617,13 @@ $countries->equalsIgnoringOrder(
 ); // true
 ```
 
-Both order policies preserve iteration order. Duplicate handling is a construction policy: Preserve retains occurrences, Remove retains the first occurrence of each case, and Reject throws InvalidArgumentException if a case is repeated. Duplicate detection uses native case identity, not names or backing values.
+Both order policies preserve input order in storage and iteration. Duplicate handling is a construction policy: Preserve retains occurrences, Remove retains the first occurrence of each case, and Reject throws InvalidArgumentException if a case is repeated. Duplicate detection uses native case identity, not names or backing values.
 
 `equalsExactly()` compares the retained sequence; `equalsIgnoringOrder()` compares multiplicities without order. Both ignore the construction and comparison policies. `equals()` requires the same order policy on both operands and uses the corresponding comparison. Subclass and additional state do not affect these comparisons.
 
 Use `has()`, `hasAll()`, and `hasAny()` to check membership. Repeated targets in hasAll() require repeated occurrences. Empty and singleton composites are supported; hasAll() with no targets is true and hasAny() with no targets is false. `at()` throws OutOfBoundsException for a missing zero-based index. Named variadic keys are not retained.
+
+Native PHP serialization and deserialization are not supported yet. Both `serialize()` and `unserialize()` throw `LogicException` for EnumComposite and its subclasses. Persist the required domain data explicitly and reconstruct the composite through its normal construction API instead.
 
 ### Domain-specific composites
 
