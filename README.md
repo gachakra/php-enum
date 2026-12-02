@@ -199,14 +199,17 @@ The `Internal` namespace is not a public API.
 
 Prefer native PHP enums for new domain types. Keep behavior intrinsic to the domain in the enum itself when appropriate. Use `EnumCase` when the behavior belongs outside that enum or needs a class-based extension mechanism.
 
-### Quick example: presentation and additional state
+### Useful patterns
+
+#### 1. Presentation and context-specific behavior
 
 Keep presentation concerns out of the domain layer. An order status is a domain concept, but its display label, color, icon, and localization are presentation concerns. Adding them directly to the domain enum would couple it to the needs of the UI. An extension keeps those responsibilities separate without changing the original enum.
 
-The wrapper can also carry context such as a locale, which native enum cases cannot store as instance properties.
+The wrapper can also carry context such as a locale, which native enum cases cannot store as instance properties. The same enum can have separate wrappers for UI labels, colors, or other contexts without accumulating unrelated methods in its definition.
 
 ```php
 use Notonza\PhpEnumEx\EnumCase;
+use Notonza\PhpEnumEx\EnumCollection;
 
 enum OrderStatus {
     case Pending;
@@ -227,18 +230,9 @@ final readonly class OrderStatusPresentation extends EnumCase {
         };
     }
 }
-
-$view = new OrderStatusPresentation(OrderStatus::Paid, 'ja');
-$view->label(); // 支払い済み
-$view->unwrap() === OrderStatus::Paid; // true
-$view->is(OrderStatus::Paid); // true
 ```
 
-### Useful patterns
-
-#### 1. Presentation and other context-specific behavior
-
-The presentation example above keeps localized labels outside the domain enum. The same enum can have separate wrappers for UI labels, colors, or other contexts without accumulating unrelated methods in its definition.
+Use the same native case with different presentation contexts:
 
 ```php
 $status = OrderStatus::Paid;
@@ -248,14 +242,14 @@ $en = new OrderStatusPresentation($status, 'en');
 
 $ja->label(); // 支払い済み
 $en->label(); // Paid
+
+$ja->unwrap() === $status; // true
 $ja->is($en); // true: both wrap the same native case
 ```
 
 The same context-specific behavior can be applied to a collection:
 
 ```php
-use Notonza\PhpEnumEx\EnumCollection;
-
 $statuses = EnumCollection::of(OrderStatus::class);
 $japanese = $statuses->wrapCasesAs(
     fn (OrderStatus $case)
@@ -268,6 +262,11 @@ $english = $statuses->wrapCasesAs(
 
 $japanese->fromName('Paid')->label(); // '支払い済み'
 $english->fromName('Paid')->label();  // 'Paid'
+
+$japanese->fromName('Paid')->is(
+    $english->fromName('Paid'),
+); // true
+
 $statuses->fromValue('Paid')->value(); // 'Paid'
 ```
 
@@ -529,23 +528,15 @@ For a simple method that naturally belongs to an enum you control, prefer an ord
 
 Use `EnumCollection` when you want collection operations on an enum without modifying its definition. The default collection creates standard `EnumCase` wrappers; custom factories preserve the concrete wrapper type in PHPDoc-aware static analysis.
 
-```php
-use Notonza\PhpEnumEx\EnumCase;
-use Notonza\PhpEnumEx\EnumCollection;
+Continuing the [presentation example](#1-presentation-and-context-specific-behavior), the same collections also support lookup, iteration and other collection operations:
 
-$statuses = EnumCollection::of(OrderStatus::class);
-$statuses->names(); // ['Pending', 'Paid'] (using the presentation example)
+```php
+$statuses->names(); // ['Pending', 'Paid']
 $statuses->fromName('Paid')->unwrap(); // OrderStatus::Paid
 
-$localized = $statuses->wrapCasesAs(
-    fn (OrderStatus $case)
-        => new OrderStatusPresentation($case, 'ja'),
-);
+$japanese->tryFromName('Unknown'); // null
 
-$localized->fromName('Paid')->label(); // '支払い済み'
-$localized->tryFromName('Unknown'); // null
-
-foreach ($localized as $name => $presentation) {
+foreach ($japanese as $name => $presentation) {
     echo $presentation->label();
 }
 ```
