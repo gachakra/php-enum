@@ -20,7 +20,7 @@ phpstan analyse --level=max --error-format=json --autoload-file=vendor/autoload.
 php docs/static-analysis/check-selection-report.php /tmp/selection-positive.json
 ```
 
-The report check rejects unexpected diagnostics and explicitly reports the known, pre-existing name-lookup and empty-enum iteration diagnostics by method and identifier. It does not suppress any diagnostics in the new array-only selection methods, the internal predicate helper or the fixture. The existing collection-positive fixture continues to require zero diagnostics.
+The report check rejects unexpected diagnostics and explicitly reports the known, pre-existing name-lookup and empty-enum enumeration, random-selection and iteration diagnostics by method and identifier. It does not suppress any diagnostics in the new array-only selection methods, the internal predicate helper or the fixture. The existing collection-positive fixture continues to require zero diagnostics.
 
 ## Dynamic first-class callable inference
 

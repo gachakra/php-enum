@@ -12,6 +12,8 @@ $traitPath = $trait->getFileName();
 $legacy = [
     'of' => ['binaryOp.invalid'],
     'fromName' => ['binaryOp.invalid'],
+    'names' => ['return.type'],
+    'random' => ['return.type', 'offsetAccess.notFound'],
     'iterate' => ['foreach.emptyArray', 'generator.keyType'],
     'iterateFilter' => ['foreach.emptyArray', 'generator.keyType'],
     'iterateReject' => ['foreach.emptyArray', 'generator.keyType'],
@@ -26,6 +28,10 @@ foreach ($report['files'] as $path => $file) {
         $known = false;
         if (str_starts_with($path, $traitPath)) {
             foreach ($legacy as $method => $identifiers) {
+                if (!in_array($method, ['of', 'fromName'], true)
+                    && !str_ends_with($path, '\\EmptyColour)')) {
+                    continue;
+                }
                 $reflection = $trait->getMethod($method);
                 if ($diagnostic['line'] >= $reflection->getStartLine()
                     && $diagnostic['line'] <= $reflection->getEndLine()
@@ -36,7 +42,7 @@ foreach ($report['files'] as $path => $file) {
             }
         }
         echo $known ? '[pre-existing] ' : '[unexpected] ';
-        echo $path, ':', $diagnostic['line'], ': ', $diagnostic['message'], PHP_EOL;
+        echo $path, ':', $diagnostic['line'], ': [', $diagnostic['identifier'] ?? 'unknown', '] ', $diagnostic['message'], PHP_EOL;
         $failed = $failed || !$known;
     }
 }
