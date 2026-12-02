@@ -8,59 +8,51 @@ EnumEx (pronounced "enum-ex") stands for **Enum Extension**, bringing extra flex
 
 Native enum extensions, reusable enum traits, and [class-based enums](README-ClassBased.md) for PHP >= 8.4.
 
-## Working with bit flags
+## Quick example: extend a native enum
 
-An int-backed enum can represent individual permission flags. A bitwise OR combines them into an integer mask; `filter()` and `except()` can then select granted and denied permissions using a shared predicate.
+Keep the original enum unchanged and add display behavior through `BackedEnumExtension`. Byte units use bit shifts to define exact integer values; the extension provides both numeric and formatted values without changing the enum itself.
 
 ```php
-use Notonza\PhpEnumEx\NativeTraits\BackedEnumCollections;
+use Notonza\PhpEnumEx\NativeExtension\BackedEnumExtension;
 
-enum FilePermission: int {
+enum ByteUnit: int {
 
-    use BackedEnumCollections;
+    case BYTE     = 1;
+    case KIBIBYTE = 1 << 10;
+    case MEBIBYTE = 1 << 20;
+    case GIBIBYTE = 1 << 30;
+}
 
-    case READ    = 1 << 0;
-    case WRITE   = 1 << 1;
-    case EXECUTE = 1 << 2;
+/** @extends BackedEnumExtension<ByteUnit> */
+final readonly class ByteUnitFormatter extends BackedEnumExtension {
 
-    public function isGrantedBy(int $mask): bool {
-        return ($mask & $this->value) === $this->value;
+    public static function from(ByteUnit $unit): self {
+        return new self($unit);
     }
 
-    /** @return array<string, self> */
-    public static function granted(int $mask): array {
-        return self::filter(
-            fn (self $permission): bool
-                => $permission->isGrantedBy($mask),
-        );
+    public function bytes(): int {
+        return (int)$this->value();
     }
 
-    /** @return array<string, self> */
-    public static function denied(int $mask): array {
-        return self::except(
-            fn (self $permission): bool
-                => $permission->isGrantedBy($mask),
-        );
+    public function formattedBytes(): string {
+        return number_format($this->bytes());
     }
 }
 
-$mask = FilePermission::READ->value
-      | FilePermission::WRITE->value;
+$unit = ByteUnitFormatter::from(ByteUnit::MEBIBYTE);
 
-FilePermission::READ->isGrantedBy($mask);    // true
-FilePermission::EXECUTE->isGrantedBy($mask); // false
-
-array_keys(FilePermission::granted($mask)); // ['READ', 'WRITE']
-array_keys(FilePermission::denied($mask));  // ['EXECUTE']
+$unit->bytes();          // 1048576
+$unit->formattedBytes(); // '1,048,576'
 ```
 
-The mask is an integer, not an enum case. The collections contain the declared cases only, and unknown bits do not produce additional cases. This is a simplified bit-flag example, not a complete authorization policy.
+See [Backed / ByteUnit](https://github.com/gachakra/php-enumex/blob/ca02ffdf2104698b021c78662ac65837993e423d/examples/NativeExtension/Backed/ByteUnit.php). The formatting convention is illustrative and independent of locale.
 
-See [Collections / FilePermission](https://github.com/gachakra/php-enumex/blob/ca02ffdf2104698b021c78662ac65837993e423d/examples/NativeTraits/Collections/FilePermission.php) and the [class-based inheritance variant](README-ClassBased.md#extend-bit-flags-through-inheritance).
-
-The same [collection traits](#native-enum-traits) also work with ordinary backed enums:
+Native enums you control can also gain common operations directly through [traits](#native-enum-traits), without a wrapper:
 
 ```php
+use Notonza\PhpEnumEx\NativeTraits\BackedEnumCollections;
+use Notonza\PhpEnumEx\NativeTraits\EnumMethods;
+
 enum Currency: string {
 
     use BackedEnumCollections;
@@ -339,40 +331,7 @@ $currency->symbol(); // '¥'
 
 See [Backed / Currency](https://github.com/gachakra/php-enum/blob/25f0bf2d4f8ab304a3d2509010e362484425e34c/examples/NativeExtension/Backed/Currency.php).
 
-An int-backed enum can also keep its numeric values separate from their display format. For example, a byte unit has an exact integer value, while its formatter adds thousands separators without changing the original case.
-
-```php
-enum ByteUnit: int {
-
-    case BYTE     = 1;
-    case KIBIBYTE = 1 << 10;
-    case MEBIBYTE = 1 << 20;
-    case GIBIBYTE = 1 << 30;
-}
-
-/** @extends BackedEnumExtension<ByteUnit> */
-final readonly class ByteUnitFormatter extends BackedEnumExtension {
-
-    public static function from(ByteUnit $unit): self {
-        return new self($unit);
-    }
-
-    public function bytes(): int {
-        return (int)$this->value();
-    }
-
-    public function formattedBytes(): string {
-        return number_format($this->bytes());
-    }
-}
-
-$unit = ByteUnitFormatter::from(ByteUnit::MEBIBYTE);
-
-$unit->bytes();          // 1048576
-$unit->formattedBytes(); // '1,048,576'
-```
-
-See [Backed / ByteUnit](https://github.com/gachakra/php-enumex/blob/ca02ffdf2104698b021c78662ac65837993e423d/examples/NativeExtension/Backed/ByteUnit.php). The formatting convention is illustrative and independent of locale.
+The [byte unit example](#quick-example-extend-a-native-enum) above uses the same extension mechanism with integer backing values.
 
 For a simple method that naturally belongs to an enum you control, prefer an ordinary native enum method. A stateless helper or service may also be simpler than a wrapper when object state, inheritance, and instance-style APIs are not needed.
 
@@ -418,7 +377,55 @@ Status::Paid->debugOutput(); // Status::Paid => 'paid'
 - `valueToElement()` follows PHP array key conversion rules: integer-like string keys become integers.
 - Traits are opt-in and introduce method names that must not conflict with other methods in the enum. They do not replace the native `cases()`, `from()`, or `tryFrom()` APIs.
 
-For a practical example of filtering by a bit mask, see [Working with bit flags](#working-with-bit-flags) above.
+### Working with bit flags
+
+An int-backed enum can represent individual permission flags. A bitwise OR combines them into an integer mask; `filter()` and `except()` can then select granted and denied permissions using a shared predicate.
+
+```php
+use Notonza\PhpEnumEx\NativeTraits\BackedEnumCollections;
+
+enum FilePermission: int {
+
+    use BackedEnumCollections;
+
+    case READ    = 1 << 0;
+    case WRITE   = 1 << 1;
+    case EXECUTE = 1 << 2;
+
+    public function isGrantedBy(int $mask): bool {
+        return ($mask & $this->value) === $this->value;
+    }
+
+    /** @return array<string, self> */
+    public static function granted(int $mask): array {
+        return self::filter(
+            fn (self $permission): bool
+                => $permission->isGrantedBy($mask),
+        );
+    }
+
+    /** @return array<string, self> */
+    public static function denied(int $mask): array {
+        return self::except(
+            fn (self $permission): bool
+                => $permission->isGrantedBy($mask),
+        );
+    }
+}
+
+$mask = FilePermission::READ->value
+      | FilePermission::WRITE->value;
+
+FilePermission::READ->isGrantedBy($mask);    // true
+FilePermission::EXECUTE->isGrantedBy($mask); // false
+
+array_keys(FilePermission::granted($mask)); // ['READ', 'WRITE']
+array_keys(FilePermission::denied($mask));  // ['EXECUTE']
+```
+
+The mask is an integer, not an enum case. The collections contain the declared cases only, and unknown bits do not produce additional cases. This is a simplified bit-flag example, not a complete authorization policy.
+
+See [Collections / FilePermission](https://github.com/gachakra/php-enumex/blob/ca02ffdf2104698b021c78662ac65837993e423d/examples/NativeTraits/Collections/FilePermission.php) and the [class-based inheritance variant](README-ClassBased.md#extend-bit-flags-through-inheritance).
 
 ### Combine library traits with your own traits
 
