@@ -418,9 +418,9 @@ array_keys($europe->filter($affordable)); // []
 
 The concrete strategies above are selected explicitly for illustration. In an application, configuration or runtime context can determine the strategy through a factory, a resolver, or a dependency injection container. The collection does not need to know how that choice was made.
 
-For example, an application-defined resolver can return a factory, a strategy class, or a native enum case. The resolver implementations are omitted here; see the [complete example](examples/NativeExtension/Strategies/AirmailPostage.php).
+For example, an application-defined resolver can return a factory, a strategy class, or a native enum case. The resolver implementations are omitted here; each approach has its own executable example linked below. They share the enum, strategies and business function from [AirmailPostage.php](examples/NativeExtension/Strategies/AirmailPostage.php).
 
-Resolve a factory (a typed Closure) and pass it directly to the collection:
+Resolve a factory (a typed Closure) and pass it directly to the collection ([AirmailPostageByFactory.php](examples/NativeExtension/Strategies/AirmailPostageByFactory.php)):
 
 ```php
 $destination = 'asia'; // Selected by application configuration or runtime context.
@@ -433,7 +433,7 @@ $rates = EnumCollection::of(AirmailWeight::class)
 calculatePostage($rates->fromValue(25)); // 90
 ```
 
-Alternatively, resolve a strategy type (a class-string) and turn its factory method into a Closure:
+Alternatively, resolve a strategy type (a class-string) and turn its factory method into a Closure ([AirmailPostageByType.php](examples/NativeExtension/Strategies/AirmailPostageByType.php)):
 
 ```php
 $rateType = AirmailRate::resolve($destination); // returns class-string
@@ -444,7 +444,7 @@ $rates = EnumCollection::of(AirmailWeight::class)
 calculatePostage($rates->fromValue(25)); // 90
 ```
 
-Or resolve a native enum case that provides a strategy factory method:
+Or resolve a native enum case that provides a strategy factory method ([AirmailPostageByEnum.php](examples/NativeExtension/Strategies/AirmailPostageByEnum.php)):
 
 ```php
 $region = AirmailRegion::resolve($destination); // returns enum
@@ -683,6 +683,9 @@ php -d zend.assertions=1 examples/NativeExtension/Presentation/OrderStatus.php
 php -d zend.assertions=1 examples/NativeExtension/External/PaymentStatus.php
 php -d zend.assertions=1 examples/NativeExtension/Inheritance/Permission.php
 php -d zend.assertions=1 examples/NativeExtension/Strategies/AirmailPostage.php
+php -d zend.assertions=1 examples/NativeExtension/Strategies/AirmailPostageByFactory.php
+php -d zend.assertions=1 examples/NativeExtension/Strategies/AirmailPostageByType.php
+php -d zend.assertions=1 examples/NativeExtension/Strategies/AirmailPostageByEnum.php
 php -d zend.assertions=1 examples/NativeExtension/Backed/Currency.php
 php -d zend.assertions=1 examples/NativeExtension/Backed/ByteUnit.php
 php -d zend.assertions=1 examples/NativeExtension/Collections/FilePermission.php
