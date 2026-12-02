@@ -35,20 +35,21 @@ trait EnumCollections {
         return count(static::cases());
     }
 
-    public static function has(string $name): bool {
-        return NativeCaseLookup::byName(static::cases(), $name) !== null;
+    public static function has(mixed $name): bool {
+        return NativeCaseLookup::hasName(static::cases(), $name);
     }
 
-    public static function of(string $name): static {
-        return static::fromName($name);
-    }
-
-    public static function fromName(string $name): static {
-        return static::tryFromName($name)
+    public static function of(mixed $name): static {
+        return NativeCaseLookup::byName(static::cases(), $name)
             ?? throw new ValueError('Unknown enum case: ' . static::class . '::' . $name);
     }
 
-    public static function tryFromName(string $name): ?static {
+    public static function fromName(mixed $name): static {
+        return NativeCaseLookup::byName(static::cases(), $name)
+            ?? throw new ValueError('Unknown enum case: ' . static::class . '::' . $name);
+    }
+
+    public static function tryFromName(mixed $name): ?static {
         return NativeCaseLookup::byName(static::cases(), $name);
     }
 
@@ -62,7 +63,7 @@ trait EnumCollections {
     }
 
     public static function fromValue(mixed $value): static {
-        return static::tryFromValue($value)
+        return NativeCaseLookup::byValue(static::cases(), $value)
             ?? throw new ValueError('Unknown enum value for ' . static::class . ': ' . var_export($value, true));
     }
 
@@ -75,12 +76,7 @@ trait EnumCollections {
      * @return array<int|string, static>
      */
     public static function valueToElement(): array {
-        $elements = [];
-        foreach (static::cases() as $case) {
-            $elements[NativeCaseValue::of($case)] = $case;
-        }
-
-        return $elements;
+        return NativeCaseValue::map(static::cases());
     }
 
     /**

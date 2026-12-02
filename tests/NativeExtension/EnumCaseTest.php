@@ -93,8 +93,7 @@ final class EnumCaseTest extends TestCase {
     #[DataProvider('caseAccessOperations')]
     public function testMissingParentConstructorFailsClearly(string $method, array $arguments): void {
         $broken = new readonly class extends EnumCase {
-            public function __construct() {
-            }
+            public function __construct() {}
         };
 
         $this->expectException(LogicException::class);
@@ -116,8 +115,7 @@ final class EnumCaseTest extends TestCase {
 
     public function testComparisonRejectsUninitializedOtherExtension(): void {
         $broken = new readonly class extends EnumCase {
-            public function __construct() {
-            }
+            public function __construct() {}
         };
 
         $this->expectException(LogicException::class);
@@ -127,8 +125,7 @@ final class EnumCaseTest extends TestCase {
 
     public function testMissingBackedParentConstructorFailsClearly(): void {
         $broken = new readonly class extends EnumCase {
-            public function __construct() {
-            }
+            public function __construct() {}
         };
 
         $this->expectException(LogicException::class);

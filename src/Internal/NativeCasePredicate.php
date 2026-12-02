@@ -11,8 +11,7 @@ use UnitEnum;
 /** @internal */
 final class NativeCasePredicate {
 
-    private function __construct() {
-    }
+    private function __construct() {}
 
     /**
      * Matches native case identity (including wrappers) or strictly equal logical values.

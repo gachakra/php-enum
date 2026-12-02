@@ -21,18 +21,18 @@ use ValueError;
  * Read-only view of all declared cases, with context-specific wrapper construction.
  *
  * @template TCase of UnitEnum
- * @template TElement of EnumCase
+ * @template TElement of EnumCase<TCase>
  * @implements IteratorAggregate<string, TElement>
  */
 readonly class EnumCollection implements Countable, IteratorAggregate {
 
     /**
      * @param class-string<TCase> $enumClass
-     * @param (Closure(TCase): TElement)|null $factory
+     * @param Closure(TCase): TElement $factory
      */
     protected function __construct(
         private string $enumClass,
-        private ?Closure $factory = null,
+        private Closure $factory,
     ) {
         if (!enum_exists($enumClass)) {
             throw new InvalidArgumentException('Not a native enum: ' . $enumClass);
@@ -42,12 +42,19 @@ readonly class EnumCollection implements Countable, IteratorAggregate {
     /**
      * Constructs a standard collection, not an arbitrary subclass.
      * @template T of UnitEnum
-     * @template TWrapped of EnumCase
+     * @template TWrapped of EnumCase<T>
      * @param class-string<T> $enumClass
      * @param (Closure(T): TWrapped)|null $factory
      * @return ($factory is null ? self<T, EnumCase<T>> : self<T, TWrapped>)
      */
     final public static function of(string $enumClass, ?Closure $factory = null): self {
+        if ($factory === null) {
+            return new self(
+                $enumClass,
+                static fn (UnitEnum $case) => EnumCase::of($case),
+            );
+        }
+
         return new self($enumClass, $factory);
     }
 
@@ -67,22 +74,15 @@ readonly class EnumCollection implements Countable, IteratorAggregate {
         return $enumClass::cases();
     }
 
-    /**
-     * Extension point for custom collections; validation is performed separately.
-     * @param TCase $case
-     * @return EnumCase
-     */
-    protected function extend(UnitEnum $case): EnumCase {
-        return $this->factory === null
-            ? EnumCase::of($case)
-            : ($this->factory)($case);
-    }
-
     /** @param TCase $case
      * @return TElement
      */
     private function wrap(UnitEnum $case): EnumCase {
-        $wrapped = $this->extend($case);
+        $wrapped = ($this->factory)($case);
+        if (!$wrapped instanceof EnumCase) {
+            throw new \TypeError('Case factory must return an EnumCase');
+        }
+
 
         if ($wrapped->unwrap() !== $case) {
             throw new LogicException('Case factory must wrap the exact native case');
@@ -105,18 +105,18 @@ readonly class EnumCollection implements Countable, IteratorAggregate {
         return count($this->cases());
     }
 
-    final public function has(string $name): bool {
-        return NativeCaseLookup::byName($this->cases(), $name) !== null;
+    final public function has(mixed $name): bool {
+        return NativeCaseLookup::hasName($this->cases(), $name);
     }
 
     /** @return TElement */
-    final public function fromName(string $name): EnumCase {
+    final public function fromName(mixed $name): EnumCase {
         return $this->tryFromName($name)
             ?? throw new ValueError('Unknown enum case: ' . $this->enumClass() . '::' . $name);
     }
 
     /** @return TElement|null */
-    final public function tryFromName(string $name): ?EnumCase {
+    final public function tryFromName(mixed $name): ?EnumCase {
         $case = NativeCaseLookup::byName($this->cases(), $name);
 
         return $case === null ? null : $this->wrap($case);
@@ -150,17 +150,10 @@ readonly class EnumCollection implements Countable, IteratorAggregate {
      * @return array<int|string, TElement>
      */
     final public function valueToElement(): array {
-        $elements = [];
-        foreach ($this->cases() as $case) {
-            $value = NativeCaseValue::of($case);
-            if (array_key_exists($value, $elements)) {
-                throw new LogicException('Duplicate enum value key: ' . var_export($value, true));
-            }
-
-            $elements[$value] = $this->wrap($case);
-        }
-
-        return $elements;
+        return array_map(
+            fn (UnitEnum $case) => $this->wrap($case),
+            NativeCaseValue::map($this->cases()),
+        );
     }
 
     /**

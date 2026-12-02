@@ -13,7 +13,7 @@ use UnitEnum;
 /**
  * Adds behavior to a native enum case through composition.
  *
- * @template TCase of UnitEnum
+ * @template-covariant TCase of UnitEnum
  */
 readonly class EnumCase implements Stringable {
 
@@ -36,8 +36,7 @@ readonly class EnumCase implements Stringable {
     }
 
     /** @param TCase $case */
-    protected function __construct(private UnitEnum $case) {
-    }
+    protected function __construct(private UnitEnum $case) {}
 
     /** @return TCase */
     final public function unwrap(): UnitEnum {

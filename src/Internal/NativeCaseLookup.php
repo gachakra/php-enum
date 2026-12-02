@@ -10,15 +10,18 @@ use UnitEnum;
 /** @internal */
 final class NativeCaseLookup {
 
-    private function __construct() {
-    }
+    private function __construct() {}
 
     /**
      * @template TCase of UnitEnum
      * @param list<TCase> $cases
      * @return TCase|null
      */
-    public static function byName(array $cases, string $name): ?UnitEnum {
+    public static function byName(array $cases, mixed $name): ?UnitEnum {
+        if (!is_string($name)) {
+            throw new TypeError('Enum case name must be string, but ' . get_debug_type($name) . ' given');
+        }
+
         foreach ($cases as $case) {
             if ($case->name === $name) {
                 return $case;
@@ -45,6 +48,11 @@ final class NativeCaseLookup {
         }
 
         return null;
+    }
+
+    /** @param list<UnitEnum> $cases */
+    public static function hasName(array $cases, mixed $name): bool {
+        return is_string($name) && self::byName($cases, $name) !== null;
     }
 
     /** @param list<UnitEnum> $cases */

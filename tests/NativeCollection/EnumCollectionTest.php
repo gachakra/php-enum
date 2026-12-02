@@ -42,6 +42,14 @@ enum OtherStatus {
     case Paid;
 }
 
+// Deliberately invalid native declaration to test defensive map construction.
+enum DuplicateValue: string {
+    use EnumCollections;
+
+    case First = '0';
+    case Second = '0';
+}
+
 enum EmptyEnum {
     use EnumCollections;
 }
@@ -65,16 +73,11 @@ final readonly class LocalizedStatus extends EnumCase {
 /** @extends EnumCollection<PureStatus, LocalizedStatus> */
 final readonly class LocalizedCollection extends EnumCollection {
 
-    public function __construct(private string $locale) {
-        parent::__construct(PureStatus::class);
-    }
-
-    protected function extend(UnitEnum $case): LocalizedStatus {
-        if (!$case instanceof PureStatus) {
-            throw new LogicException('Unexpected status');
-        }
-
-        return new LocalizedStatus($case, $this->locale);
+    public function __construct(string $locale) {
+        parent::__construct(
+            PureStatus::class,
+            static fn (PureStatus $case) => new LocalizedStatus($case, $locale),
+        );
     }
 }
 
@@ -210,6 +213,64 @@ final class EnumCollectionTest extends TestCase {
         $collection->tryFromValue('Paid');
     }
 
+    public function testTryFromNamePropagatesFactoryException(): void {
+        $collection = EnumCollection::of(PureStatus::class, static fn () => throw new ValueError('factory failure'));
+        $this->expectException(ValueError::class);
+        $this->expectExceptionMessage('factory failure');
+        $collection->tryFromName('Paid');
+    }
+
+    #[DataProvider('invalidNameLookups')]
+    public function testStrictNameLookup(string $method, mixed $name): void {
+        $collection = EnumCollection::of(PureStatus::class);
+        $this->assertFalse(PureStatus::has($name));
+        $this->assertFalse($collection->has($name));
+
+        $this->expectException(TypeError::class);
+        $collection->$method($name);
+    }
+
+    public static function invalidNameLookups(): iterable {
+        foreach (['fromName', 'tryFromName'] as $method) {
+            foreach ([0, false, null, [], new class {
+                public function __toString(): string {
+                    return 'Paid';
+                }
+            }] as $name) {
+                yield [$method, $name];
+            }
+        }
+    }
+
+    public function testDuplicateValueMapRejectsBeforeGeneratingWrappers(): void {
+        $calls = 0;
+        $collection = EnumCollection::of(DuplicateValue::class, static function (DuplicateValue $case) use (&$calls): EnumCase {
+            ++$calls;
+            return EnumCase::of($case);
+        });
+
+        try {
+            $collection->valueToElement();
+            $this->fail('Duplicate value map was accepted');
+        } catch (LogicException $exception) {
+            $this->assertStringContainsString('Duplicate enum value key', $exception->getMessage());
+            $this->assertSame(0, $calls);
+        }
+
+        $this->expectException(LogicException::class);
+        DuplicateValue::valueToElement();
+    }
+
+    public function testCustomCollectionRequiresExplicitFactory(): void {
+        $this->expectException(\ArgumentCountError::class);
+
+        new readonly class extends EnumCollection {
+            public function __construct() {
+                parent::__construct(PureStatus::class);
+            }
+        };
+    }
+
     public function testInvalidClass(): void {
         $this->expectException(InvalidArgumentException::class);
         EnumCollection::of(\stdClass::class);
@@ -241,8 +302,7 @@ final class EnumCollectionTest extends TestCase {
 
     public function testMissingParentConstructor(): void {
         $broken = new readonly class extends EnumCollection {
-            public function __construct() {
-            }
+            public function __construct() {}
         };
         $this->expectException(LogicException::class);
         $broken->count();

@@ -10,8 +10,7 @@ use UnitEnum;
 /** @internal */
 final class CaseFormatter {
 
-    private function __construct() {
-    }
+    private function __construct() {}
 
     public static function canonicalName(UnitEnum $case): string {
         return $case::class . '::' . $case->name;

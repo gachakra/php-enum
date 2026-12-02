@@ -72,7 +72,78 @@ enum EnumWithTraitCollectionPredicate: string {
     case Paid = 'paid';
 }
 
+enum EnumWithOwnLookup: int {
+    use EnumCollections;
+
+    case Pending = 0;
+    case Paid = 1;
+
+    public static function tryFromValue(mixed $value): ?self {
+        return self::Paid;
+    }
+
+    public static function tryFromName(mixed $name): ?self {
+        return self::Paid;
+    }
+
+    public static function fromName(mixed $name): self {
+        return self::Paid;
+    }
+}
+
+enum EnumWithOwnTryLookup: int {
+    use EnumCollections;
+
+    case Pending = 0;
+    case Paid = 1;
+
+    public static function tryFromName(mixed $name): ?self {
+        return self::Paid;
+    }
+}
+
 final class EnumCollectionsTest extends TestCase {
+
+    public function testApplicationLookupMethodsDoNotReplaceLibraryLookup(): void {
+        $this->assertSame(EnumWithOwnLookup::Pending, EnumWithOwnLookup::of('Pending'));
+        $this->assertSame(EnumWithOwnLookup::Pending, EnumWithOwnLookup::fromValue(0));
+        $this->assertSame(EnumWithOwnTryLookup::Pending, EnumWithOwnTryLookup::fromName('Pending'));
+        $this->assertFalse(EnumWithOwnLookup::has('missing'));
+        $this->assertFalse(EnumWithOwnLookup::hasValue(false));
+
+        $this->expectException(ValueError::class);
+        EnumWithOwnLookup::of('missing');
+    }
+
+    public function testCustomLookupCannotBypassStrictValueTypes(): void {
+        $this->expectException(TypeError::class);
+        EnumWithOwnLookup::fromValue(false);
+    }
+
+    public function testCustomTryNameCannotBypassMissingName(): void {
+        $this->expectException(ValueError::class);
+        EnumWithOwnTryLookup::fromName('missing');
+    }
+
+    #[DataProvider('invalidNameInputs')]
+    public function testStrictNameInput(string $method, mixed $name): void {
+        $this->assertFalse(PureStatus::has($name));
+        $this->expectException(TypeError::class);
+        PureStatus::$method($name);
+    }
+
+    public static function invalidNameInputs(): iterable {
+        foreach (['of', 'fromName', 'tryFromName'] as $method) {
+            foreach ([0, false, null, [], new class {
+                public function __toString(): string {
+                    return 'Paid';
+                }
+            }] as $name) {
+                yield [$method, $name];
+            }
+        }
+    }
+
 
     public function testPureCollections(): void {
         $expected = [
