@@ -1,6 +1,6 @@
 # ADR 0009: Explain common enum behavior and composition through useful examples
 
-- Status: Proposed (documentation improvement; no library API change)
+- Status: Proposed (documentation implemented in PR #17; pending review; no library API change in this ADR)
 - Date: 2026-12-03
 - Related: ADR 0001, 0004, 0006, 0007, 0010
 
@@ -88,3 +88,9 @@ Do not present this simple predicate as a distinct new benefit merely because it
 - Verify PHP 8.4/8.5, assertions, static-analysis fixtures, sample links and distribution archive before merging the actual documentation/examples change. The fixed source-revision links currently work; use an existing revision for new sample links and plan tag-based links at an appropriate future release rather than moving v2.0.0.
 
 This record proposes documentation and sample changes only. It does not implement or publish them.
+
+## Documentation implementation candidate
+
+The owner requested separate top-level chapters for composing extensions and native enum composites, in that order, and a linked table of contents. Useful patterns is now a top-level use-case-oriented chapter, retaining the four existing patterns and adding reuse of behavior through delegation and decisions based on combinations of enum cases. These two patterns show the application need and link to the dedicated implementation chapters. A decision table describes the cancellation rule; EnumComposite represents a single combination rather than a table.
+
+Working with enums regardless of their type is a separate common-feature section. CurrencyFormatter remains in the presentation pattern with the original example and grouping behavior. The composite chapter explains routes, merged requirements, comparison policies, membership and typed domain subclasses. The runnable Composition/OrderStatusBadge.php example reuses the existing presentation definitions and asserts localized labels, badge colors and native case identity. No new EnumCase API is required. Historical documentation is unchanged. Keep this ADR Proposed until the documentation and sample have been reviewed.

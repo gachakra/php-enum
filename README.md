@@ -6,7 +6,41 @@
 
 EnumEx (pronounced "enum-E-X", or simply "enum-ex") stands for **Enum Extension**, bringing extra flexibility and expressiveness to PHP enums.
 
-Native enum extensions, reusable enum traits, and [class-based enums](README-ClassBased.md) for PHP >= 8.4.
+Native enum extensions, collections, composites, reusable enum traits, and [class-based enums](README-ClassBased.md) for PHP >= 8.4.
+
+## Table of contents
+
+- [Quick examples](#quick-examples)
+  - [Byte units: same enum, different formatting](#byte-units-same-enum-different-formatting)
+  - [File permissions: same enum, different context](#file-permissions-same-enum-different-context)
+- [Requirements and installation](#requirements-and-installation)
+- [Choosing an approach](#choosing-an-approach)
+- [Working with enums regardless of their type](#working-with-enums-regardless-of-their-type)
+- [Useful patterns](#useful-patterns)
+  - [1. Presentation and context-specific behavior](#1-presentation-and-context-specific-behavior)
+  - [2. Extend an enum from a third-party library](#2-extend-an-enum-from-a-third-party-library)
+  - [3. Share and specialize behavior through inheritance](#3-share-and-specialize-behavior-through-inheritance)
+  - [4. Strategy: vary behavior without changing the enum](#4-strategy-vary-behavior-without-changing-the-enum)
+  - [5. Reuse and combine existing behaviors](#5-reuse-and-combine-existing-behaviors)
+  - [6. Decisions based on combinations of enum cases](#6-decisions-based-on-combinations-of-enum-cases)
+- [Native Enum Extensions](#native-enum-extensions)
+  - [Extension contract](#extension-contract)
+- [Composing Enum Extensions](#composing-enum-extensions)
+- [Native Enum Collections](#native-enum-collections)
+  - [Selection Operations](#selection-operations)
+- [Native Enum Composites](#native-enum-composites)
+  - [Representing sequences of enum cases](#representing-sequences-of-enum-cases)
+  - [Order and duplicate policies](#order-and-duplicate-policies)
+  - [Structural equality](#structural-equality)
+  - [Membership and access](#membership-and-access)
+  - [Domain-specific composites](#domain-specific-composites)
+- [Native Enum Traits](#native-enum-traits)
+  - [Working with bit flags](#working-with-bit-flags)
+  - [Combine library traits with your own traits](#combine-library-traits-with-your-own-traits)
+- [Running the native enum examples](#running-the-native-enum-examples)
+- [Running examples in Docker](#running-examples-in-docker)
+- [Class-based Enums](#class-based-enums)
+- [Background](#background)
 
 ## Quick examples
 
@@ -161,7 +195,7 @@ The Composer package is `notonza/php-enumex` (formerly `gachakra/php-enum`). Its
 
 The library requires PHP `^8.4`. Development and testing require PHP 8.4.1 or later within that range because of the PHPUnit version in `composer.lock`.
 
-This README describes the v2 API. Install the v2 release once published; until then use a checkout of the v2 development branch for these examples:
+This README describes the v2 API. Install the released v2 package with Composer. For features introduced after the installed release, use a checkout of the corresponding source revision:
 
 ```bash
 composer require notonza/php-enumex:^2.0
@@ -195,13 +229,26 @@ The `Internal` namespace is not a public API.
 | Native enum traits | Add common collection, comparison, and debugging operations to enums you own. |
 | Class-based `Enum` | Maintain existing integrations or model enum-like constant sets that can be extended or overridden through inheritance. |
 
-## Native Enum Extensions
+## Working with enums regardless of their type
 
-Prefer native PHP enums for new domain types. Keep behavior intrinsic to the domain in the enum itself when appropriate. Use `EnumCase` when the behavior belongs outside that enum or needs a class-based extension mechanism.
+EnumEx lets you work with both pure and backed enums through the same API, without having to distinguish between them.
 
-### Useful patterns
+For example, given a pure Direction enum with North and a string-backed Currency enum with JPY = 'JPY':
 
-#### 1. Presentation and context-specific behavior
+```php
+use Notonza\PhpEnumEx\EnumCase;
+
+EnumCase::of(Direction::North)->value(); // 'North'
+EnumCase::of(Currency::JPY)->value();    // 'JPY'
+```
+
+A pure case's logical value is its name; a backed case's logical value is its original int or string backing value. The default string conversion uses the logical value. EnumCollection and the EnumCollections trait share the logical-value, lookup, and selection contracts. Native operations such as from() and tryFrom() remain specific to backed enums; the original native type is preserved.
+
+## Useful patterns
+
+These examples are organized around application needs rather than library types. The following API sections explain how the underlying abstractions work.
+
+### 1. Presentation and context-specific behavior
 
 Keep presentation concerns out of the domain layer. An order status is a domain concept, but its display label, color, icon, and localization are presentation concerns. Adding them directly to the domain enum would couple it to the needs of the UI. An extension keeps those responsibilities separate without changing the original enum.
 
@@ -273,7 +320,63 @@ $statuses->fromValue('Paid')->value(); // 'Paid'
 
 See [Presentation / OrderStatus](https://github.com/gachakra/php-enumex/blob/553c95e735aa88df371a59084cadb263815aba50/examples/NativeExtension/Presentation/OrderStatus.php).
 
-#### 2. Extend an enum from a third-party library
+#### Formatting monetary amounts
+
+Currency formatting is another presentation concern. A string-backed currency enum can retain its logical value while a wrapper supplies a display convention.
+
+```php
+use Notonza\PhpEnumEx\EnumCase;
+
+enum Currency: string {
+    case JPY = 'JPY';
+    case USD = 'USD';
+    case EUR = 'EUR';
+}
+
+/** @extends EnumCase<Currency> */
+final readonly class CurrencyFormatter extends EnumCase {
+
+    public static function from(Currency $currency): self {
+        return new self($currency);
+    }
+
+    public function symbol(): string {
+        return match ($this->unwrap()) {
+            Currency::JPY => '¥',
+            Currency::USD => '$',
+            Currency::EUR => '€',
+        };
+    }
+
+    public function format(int|float $amount, bool $grouping = true): string {
+        $decimals = match ($this->unwrap()) {
+            Currency::JPY                => 0,
+            Currency::USD, Currency::EUR => 2,
+        };
+
+        return $this->symbol() . number_format($amount, $decimals, '.', $grouping ? ',' : '');
+    }
+}
+
+$currency = CurrencyFormatter::from(Currency::JPY);
+
+$currency->value(); // 'JPY'
+$currency->symbol(); // '¥'
+$currency->format(1234); // '¥1,234'
+$currency->format(1234, grouping: false); // '¥1234'
+
+CurrencyFormatter::from(Currency::USD)->format(1234.5); // '$1,234.50'
+CurrencyFormatter::from(Currency::USD)->format(1234.5, grouping: false); // '$1234.50'
+CurrencyFormatter::from(Currency::EUR)->format(1234.5); // '€1,234.50'
+```
+
+The formatter applies the currency's usual number of decimal places with a fixed display convention. Digit grouping is enabled by default and can be disabled with `grouping: false`. It is not locale-aware and does not perform currency conversion.
+
+See [Backed / Currency](https://github.com/gachakra/php-enumex/blob/553c95e735aa88df371a59084cadb263815aba50/examples/NativeExtension/Backed/Currency.php).
+
+The [byte unit example](#byte-units-same-enum-different-formatting) above uses the same extension mechanism with integer backing values.
+
+### 2. Extend an enum from a third-party library
 
 Suppose a vendor SDK exposes a `PaymentStatus` enum. Application-specific policies can be added without modifying the SDK or wrapping its values in a second enum definition.
 
@@ -303,7 +406,7 @@ $policy->unwrap() === PaymentStatus::Failed; // true
 
 The example simulates a vendor SDK; replace the imported enum with the actual vendor type in an application. See [External / PaymentStatus](https://github.com/gachakra/php-enumex/blob/553c95e735aa88df371a59084cadb263815aba50/examples/NativeExtension/External/PaymentStatus.php).
 
-#### 3. Share and specialize behavior through inheritance
+### 3. Share and specialize behavior through inheritance
 
 Native enums cannot inherit from other enums or classes. Extension classes can share implementation through an abstract parent and specialize it for distinct enum types.
 
@@ -333,7 +436,7 @@ UserAccess::from(UserPermission::Admin)->canDeleteUser(); // true
 
 See [Inheritance / Permission](https://github.com/gachakra/php-enumex/blob/553c95e735aa88df371a59084cadb263815aba50/examples/NativeExtension/Inheritance/Permission.php).
 
-#### 4. Strategy: vary behavior without changing the enum
+### 4. Strategy: vary behavior without changing the enum
 
 Use a single native enum for weight categories and choose a strategy according to the destination. Each strategy receives the same type of enum case but supplies a different implementation. This example fixes the strategy constructor so the inherited factory can safely instantiate every subclass. If strategies require different constructor arguments, define factories in their concrete classes instead.
 
@@ -456,61 +559,44 @@ All three approaches separate strategy selection from business logic. A factory 
 
 The original enum remains unchanged. New strategies can be added without modifying its definition or existing strategies. The rates are illustrative, not current postal rates. The complete example also includes an Africa strategy. See [Strategies / AirmailPostage](https://github.com/gachakra/php-enumex/blob/553c95e735aa88df371a59084cadb263815aba50/examples/NativeExtension/Strategies/AirmailPostage.php).
 
-#### 5. Backed enum cases
+### 5. Reuse and combine existing behaviors
 
-The same `EnumCase` class supports pure and backed enums. `value()` returns the original int/string backing value for backed enums and the case name for pure enums; string conversion uses that logical value by default.
+Suppose a localized order-status label already exists, and a badge needs that label together with a badge-specific color. Rather than duplicating translation logic or inheriting from the presentation class, retain the existing presentation object and delegate its behavior.
 
 ```php
-use Notonza\PhpEnumEx\EnumCase;
+$presentation = new OrderStatusPresentation(OrderStatus::Paid, 'ja');
+$badge = new OrderStatusBadge($presentation);
 
-enum Currency: string {
-    case JPY = 'JPY';
-    case USD = 'USD';
-    case EUR = 'EUR';
-}
-
-/** @extends EnumCase<Currency> */
-final readonly class CurrencyFormatter extends EnumCase {
-
-    public static function from(Currency $currency): self {
-        return new self($currency);
-    }
-
-    public function symbol(): string {
-        return match ($this->unwrap()) {
-            Currency::JPY => '¥',
-            Currency::USD => '$',
-            Currency::EUR => '€',
-        };
-    }
-
-    public function format(int|float $amount, bool $grouping = true): string {
-        $decimals = match ($this->unwrap()) {
-            Currency::JPY                => 0,
-            Currency::USD, Currency::EUR => 2,
-        };
-
-        return $this->symbol() . number_format($amount, $decimals, '.', $grouping ? ',' : '');
-    }
-}
-
-$currency = CurrencyFormatter::from(Currency::JPY);
-
-$currency->value(); // 'JPY'
-$currency->symbol(); // '¥'
-$currency->format(1234); // '¥1,234'
-$currency->format(1234, grouping: false); // '¥1234'
-
-CurrencyFormatter::from(Currency::USD)->format(1234.5); // '$1,234.50'
-CurrencyFormatter::from(Currency::USD)->format(1234.5, grouping: false); // '$1234.50'
-CurrencyFormatter::from(Currency::EUR)->format(1234.5); // '€1,234.50'
+$badge->label(); // '支払い済み'
+$badge->color(); // 'green'
+$badge->is($presentation); // true
 ```
 
-The formatter applies the currency's usual number of decimal places with a fixed display convention. Digit grouping is enabled by default and can be disabled with `grouping: false`. It is not locale-aware and does not perform currency conversion.
+The existing extension is reused without changing native case identity. See [Composing Enum Extensions](#composing-enum-extensions) for the implementation.
 
-See [Backed / Currency](https://github.com/gachakra/php-enumex/blob/553c95e735aa88df371a59084cadb263815aba50/examples/NativeExtension/Backed/Currency.php).
+### 6. Decisions based on combinations of enum cases
 
-The [byte unit example](#byte-units-same-enum-different-formatting) above uses the same extension mechanism with integer backing values.
+Some business rules depend on several independent enumerated conditions. For example, a cancellation policy may depend on both order status and user role. The rules can be expressed as a decision table:
+
+| Order status | Admin | Guest |
+| --- | --- | --- |
+| Pending | Allowed | Allowed |
+| Paid | Allowed | Denied |
+
+```php
+$admin = new OrderStatusPolicy(OrderStatus::Paid, UserRole::Admin);
+$guest = new OrderStatusPolicy(OrderStatus::Paid, UserRole::Guest);
+
+$admin->canCancel(); // true
+$guest->canCancel(); // false
+$admin->equals($guest); // false
+```
+
+A native enum method or a policy service is sufficient when only the predicate is needed. A composite is useful when the combination itself must also be carried, compared, or inspected as one value. EnumComposite represents one combination, not the decision table itself. See [Domain-specific composites](#domain-specific-composites) for the implementation.
+
+## Native Enum Extensions
+
+Prefer native PHP enums for new domain types. Keep behavior intrinsic to the domain in the enum itself when appropriate. Use `EnumCase` when the behavior belongs outside that enum or needs a class-based extension mechanism.
 
 For a simple method that naturally belongs to an enum you control, prefer an ordinary native enum method. A stateless helper or service may also be simpler than a wrapper when object state, inheritance, and instance-style APIs are not needed.
 
@@ -523,6 +609,51 @@ For a simple method that naturally belongs to an enum you control, prefer an ord
 - `canonicalName()` uses the native enum class and case name. `debugOutput()` adds the exported backing value for backed cases; pure cases show only the canonical name.
 - `EnumCase::of($case)` creates a standard wrapper for any native case. `value()` always returns an int or string; `__toString()` may be overridden for presentation without changing logical values or identity.
 - Choose domain names for native enums and role-specific names for wrappers, e.g. `OrderStatus` and `OrderStatusPresentation`, or `AirmailWeight` and `AirmailRateStrategy`.
+
+## Composing Enum Extensions
+
+An EnumCase extension can retain another extension and reuse its behavior through delegation. This does not require any additional library API. Reuse the OrderStatus and OrderStatusPresentation definitions from the [presentation example](#1-presentation-and-context-specific-behavior).
+
+```php
+/** @extends EnumCase<OrderStatus> */
+final readonly class OrderStatusBadge extends EnumCase {
+
+    public function __construct(
+        private OrderStatusPresentation $presentation,
+    ) {
+        parent::__construct($presentation->unwrap());
+    }
+
+    public function label(): string {
+        return $this->presentation->label();
+    }
+
+    public function color(): string {
+        return match ($this->unwrap()) {
+            OrderStatus::Pending => 'gray',
+            OrderStatus::Paid    => 'green',
+        };
+    }
+}
+
+$presentation = new OrderStatusPresentation(OrderStatus::Paid, 'ja');
+
+$badge = new OrderStatusBadge($presentation);
+
+$badge->label(); // '支払い済み'
+$badge->color(); // 'green'
+
+$badge->is($presentation);    // true
+$badge->is(OrderStatus::Paid); // true
+```
+
+The badge retains the presentation object, delegates its localized label and supplies its own color policy. The original native case remains the identity of both extensions. Additional context and wrapper class do not participate in is(). This is explicit composition and delegation, not an automatic wrapper-flattening mechanism.
+
+Rewrapping a case through unwrap() alone does not retain the previous wrapper. Use explicit composition when the existing extension's state or behavior must remain available.
+
+See [Composition / OrderStatusBadge](https://github.com/gachakra/php-enumex/blob/13d4e2ba3353f69f704fa422b7aebcb40df31161/examples/NativeExtension/Composition/OrderStatusBadge.php) for the runnable example, including additional statuses and locale checks.
+
+This combines behaviors around one native case. [Native Enum Composites](#native-enum-composites), in contrast, represent multiple native cases as a single structured value.
 
 ## Native Enum Collections
 
@@ -576,7 +707,11 @@ The same selection operations are available as static methods on the native coll
 
 ## Native Enum Composites
 
-`EnumComposite` represents several native enum cases as one readonly value. Unlike an EnumCase wrapper's additional context, all retained cases participate in structural comparison. Cases may belong to different enum types or repeat the same type.
+`EnumComposite` represents several native enum cases as one readonly value. Unlike an EnumCase wrapper's additional context, all retained cases participate in structural comparison. Cases may belong to different enum types or repeat the same type. A composite is not a collection of every case of one enum type.
+
+### Representing sequences of enum cases
+
+A travel route needs both the order and the repeated occurrence of a country:
 
 ```php
 use Notonza\PhpEnumEx\CompositeDuplicates;
@@ -599,27 +734,71 @@ $route->at(1);    // Country::France
 count($route);    // 3
 ```
 
+### Order and duplicate policies
+
 The default is `CompositeOrder::Sensitive` + `CompositeDuplicates::Preserve`: order matters to `equals()`, and all occurrences are retained. Select other policies before supplying the cases:
 
 ```php
-$countries = EnumComposite::as(
+enum Requirement {
+    case IdentityVerification;
+    case AgeVerification;
+    case AddressVerification;
+}
+
+$defaultRequirements = [
+    Requirement::IdentityVerification,
+    Requirement::AgeVerification,
+];
+
+$regionalRequirements = [
+    Requirement::IdentityVerification,
+    Requirement::AddressVerification,
+];
+
+$requirements = EnumComposite::as(
     CompositeOrder::Insensitive,
     CompositeDuplicates::Remove,
 )->of(
-    Country::Japan,
+    ...$defaultRequirements,
+    ...$regionalRequirements,
+);
+
+count($requirements); // 3
+$requirements->has(Requirement::AddressVerification); // true
+```
+
+When merging requirements, a repeated verification is needed only once, and the order does not affect comparison. Both order policies preserve input order in storage and iteration. Duplicate handling is a construction policy: Preserve retains occurrences, Remove retains the first occurrence of each case, and Reject throws InvalidArgumentException if a case is repeated. Duplicate detection uses native case identity, not names or backing values.
+
+| Order | Preserve | Remove | Reject |
+| --- | --- | --- | --- |
+| Sensitive | Sequence | Ordered unique sequence | Ordered unique sequence (validated) |
+| Insensitive | Multiset | Set | Set (validated) |
+
+### Structural equality
+
+`equalsExactly()` compares the retained sequence; `equalsIgnoringOrder()` compares multiplicities without order. Both ignore the construction and comparison policies. `equals()` requires the same order policy on both operands and uses the corresponding comparison. Subclass and additional state do not affect these comparisons.
+
+For example, the same countries in a different order have the same multiplicities but are not the same sequence:
+
+```php
+$other = EnumComposite::of(
     Country::France,
+    Country::Japan,
     Country::Japan,
 );
 
-$countries->unwrap(); // [Country::Japan, Country::France]
-$countries->equalsIgnoringOrder(
-    EnumComposite::of(Country::France, Country::Japan),
-); // true
+$route->equalsExactly($other);       // false
+$route->equalsIgnoringOrder($other); // true
+$route->equals($other);              // false
+
+$unordered = EnumComposite::as(CompositeOrder::Insensitive);
+$a = $unordered->of(...$route->unwrap());
+$b = $unordered->of(...$other->unwrap());
+
+$a->equals($b); // true
 ```
 
-Both order policies preserve input order in storage and iteration. Duplicate handling is a construction policy: Preserve retains occurrences, Remove retains the first occurrence of each case, and Reject throws InvalidArgumentException if a case is repeated. Duplicate detection uses native case identity, not names or backing values.
-
-`equalsExactly()` compares the retained sequence; `equalsIgnoringOrder()` compares multiplicities without order. Both ignore the construction and comparison policies. `equals()` requires the same order policy on both operands and uses the corresponding comparison. Subclass and additional state do not affect these comparisons.
+### Membership and access
 
 Use `has()`, `hasAll()`, and `hasAny()` to check membership. Repeated targets in hasAll() require repeated occurrences. Empty and singleton composites are supported; hasAll() with no targets is true and hasAny() with no targets is false. `at()` throws OutOfBoundsException for a missing zero-based index. Named variadic keys are not retained.
 
@@ -627,9 +806,14 @@ Native PHP serialization and deserialization are not supported yet. Both `serial
 
 ### Domain-specific composites
 
-A subclass can name the roles of its components and add behavior. For example, an order status and a user role can form a cancellation policy:
+A subclass can name the roles of its components and add behavior. Continuing the [decision table example](#6-decisions-based-on-combinations-of-enum-cases), reuse OrderStatus from the presentation example and define UserRole:
 
 ```php
+enum UserRole {
+    case Admin;
+    case Guest;
+}
+
 final readonly class OrderStatusPolicy extends EnumComposite {
 
     public function __construct(
@@ -655,9 +839,9 @@ final readonly class OrderStatusPolicy extends EnumComposite {
 }
 ```
 
-Use the native cases directly in a match expression when order matters, or use the composite's comparison and membership methods for order-independent decisions. The standard of() and as()->of() factories always create a standard EnumComposite, not a subclass.
+Use the typed properties when the roles matter. The composite's structural comparison and membership operations remain available, and both status and role participate in equality. The standard of() and as()->of() factories always create a standard EnumComposite, not a subclass.
 
-See [EnumComposite](https://github.com/gachakra/php-enumex/blob/2c1ff6d5da130e94e021c403c30ba1ae7bc15150/examples/NativeExtension/Composite/EnumComposite.php) for runnable examples, including typed subclasses, dynamic requirements and duplicate rejection.
+See [EnumComposite](https://github.com/gachakra/php-enumex/blob/13d4e2ba3353f69f704fa422b7aebcb40df31161/examples/NativeExtension/Composite/EnumComposite.php) for runnable examples, including typed subclasses, dynamic requirements and duplicate rejection.
 
 ## Native Enum Traits
 
@@ -774,12 +958,14 @@ ShipmentStatus::joinValues(';', skipEmpty: true); // '0;1;2'
 
 `JoinsEnumValues` is an example of an application-defined trait, not a library API. It builds on `values()` and optionally excludes empty strings while preserving valid values such as `'0'`. See [UseTrait / JoinsEnumValues](https://github.com/gachakra/php-enumex/blob/553c95e735aa88df371a59084cadb263815aba50/examples/NativeTraits/UseTrait/JoinsEnumValues.php).
 
-### Running the native enum examples
+## Running the native enum examples
 
 The examples use directory-based `Examples\...` namespaces and are available in the linked source revision, not in the Composer dist archive. To run them, use a Git checkout of the corresponding version and run `composer install` first. Run each script independently with assertions enabled:
 
 ```bash
 php -d zend.assertions=1 examples/NativeExtension/Presentation/OrderStatus.php
+php -d zend.assertions=1 examples/NativeExtension/Composition/OrderStatusBadge.php
+php -d zend.assertions=1 examples/NativeExtension/Composite/EnumComposite.php
 php -d zend.assertions=1 examples/NativeExtension/External/PaymentStatus.php
 php -d zend.assertions=1 examples/NativeExtension/Inheritance/Permission.php
 php -d zend.assertions=1 examples/NativeExtension/Strategies/AirmailPostage.php
