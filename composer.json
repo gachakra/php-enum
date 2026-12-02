@@ -33,6 +33,13 @@
             "Tests\\": "tests/"
         }
     },
+    "archive": {
+        "exclude": [
+            "/vendor",
+            "/.phpunit.result.cache",
+            "/.phpunit.cache"
+        ]
+    },
     "minimum-stability": "dev",
     "prefer-stable": true
 }

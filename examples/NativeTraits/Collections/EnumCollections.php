@@ -6,9 +6,8 @@ namespace Examples\NativeTraits\Collections;
 
 require_once __DIR__ . '/../../../vendor/autoload.php';
 
-use Notonza\PhpEnumEx\NativeTraits\BackedEnumCollections;
-use Notonza\PhpEnumEx\NativeTraits\EnumCollections;
-use Notonza\PhpEnumEx\NativeTraits\EnumMethods;
+use Notonza\PhpEnumEx\EnumTraits\EnumCollections;
+use Notonza\PhpEnumEx\EnumTraits\EnumMethods;
 
 enum DayOfWeek {
     use EnumCollections;
@@ -20,7 +19,7 @@ enum DayOfWeek {
 }
 
 enum OrderStatus: string {
-    use BackedEnumCollections;
+    use EnumCollections;
     use EnumMethods;
 
     case Pending = 'pending';
@@ -55,3 +54,11 @@ assert(iterator_to_array(OrderStatus::iterateExcept([
     'Paid' => OrderStatus::Paid,
 ]);
 assert(OrderStatus::Paid->debugOutput() === OrderStatus::class . "::Paid => 'paid'");
+
+assert(OrderStatus::only(['paid']) === ['Paid' => OrderStatus::Paid]);
+assert(OrderStatus::reject(static fn (OrderStatus $case): bool => $case->is(OrderStatus::Paid)) === [
+    'Pending' => OrderStatus::Pending,
+    'Shipped' => OrderStatus::Shipped,
+]);
+assert(iterator_to_array(OrderStatus::iterateOnly(['paid'])) === OrderStatus::only(['paid']));
+assert(iterator_to_array(OrderStatus::iterateReject(['paid'])) === OrderStatus::except(['paid']));

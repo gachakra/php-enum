@@ -104,7 +104,7 @@ class RootEnumMethodCallExceptionTest extends TestCase {
         foreach ($methods as $method) {
             if ($method->isPublic()) {
                 yield [$method->getName(), self::createTestArguments($method)];
-                if (in_array($method->getName(), ['filter', 'except', 'iterateFilter', 'iterateExcept'], true)) {
+                if (in_array($method->getName(), ['filter', 'reject', 'iterateFilter', 'iterateReject'], true)) {
                     yield [$method->getName(), [static fn (Enum $element): bool => false]];
                 }
             }
@@ -112,7 +112,7 @@ class RootEnumMethodCallExceptionTest extends TestCase {
     }
 
     private static function createTestArguments(ReflectionMethod $method): array {
-        if (in_array($method->getName(), ['filter', 'except', 'iterateFilter', 'iterateExcept'], true)) {
+        if (in_array($method->getName(), ['filter', 'reject', 'only', 'except', 'iterateFilter', 'iterateReject', 'iterateOnly', 'iterateExcept'], true)) {
             return [[]];
         }
 

@@ -14,6 +14,9 @@ namespace Notonza\PhpEnumEx\ClassBased\Exceptions;
 
 use BadMethodCallException;
 
+/**
+ * Indicates that an enum-specific static method was called on the abstract root Enum.
+ */
 class RootEnumMethodCallException extends BadMethodCallException {
 
 }
