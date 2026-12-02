@@ -8,19 +8,344 @@ EnumEx (pronounced "enum-ex") stands for **Enum Extension**, bringing extra flex
 
 Native enum extensions, reusable enum traits, and [class-based enums](README-ClassBased.md) for PHP >= 8.4.
 
-Define a native enum once:
+## Quick examples
+
+### Byte units: same enum, different formatting
+
+Keep the original native enum unchanged. Bit shifts define exact powers of two; independent wrappers provide decimal and hexadecimal behavior. The decimal wrapper also exposes the byte count, decimal digit count, and conversion to kilobytes.
 
 ```php
+use Notonza\PhpEnumEx\EnumCase;
+use Notonza\PhpEnumEx\EnumCollection;
+
+enum ByteUnit: int {
+
+    case BYTE     = 1;
+    case KIBIBYTE = 1 << 10;
+    case MEBIBYTE = 1 << 20;
+    case GIBIBYTE = 1 << 30;
+}
+
+/** @extends EnumCase<ByteUnit> */
+final readonly class ByteUnitDecimal extends EnumCase {
+
+    public static function from(ByteUnit $unit): self {
+        return new self($unit);
+    }
+
+    public function bytes(): int {
+        return $this->unwrap()->value;
+    }
+
+    public function format(): string {
+        return number_format($this->bytes());
+    }
+
+    public function digits(): int {
+        return strlen((string) $this->bytes());
+    }
+
+    public function toKilobytes(): float {
+        return $this->bytes() / 1000;
+    }
+}
+
+/** @extends EnumCase<ByteUnit> */
+final readonly class ByteUnitHex extends EnumCase {
+
+    public static function from(ByteUnit $unit): self {
+        return new self($unit);
+    }
+
+    public function format(): string {
+        return '0x' . strtoupper(dechex($this->unwrap()->value));
+    }
+}
+```
+
+`EnumCollection::of()` selects the native enum. `wrapCasesAs()` selects how its cases are wrapped, returning a new collection without changing the original.
+
+```php
+$units = EnumCollection::of(ByteUnit::class);
+$decimal = $units->wrapCasesAs(ByteUnitDecimal::from(...));
+$hex = $units->wrapCasesAs(ByteUnitHex::from(...));
+
+$decimal->fromName('MEBIBYTE')->format(); // '1,048,576'
+$hex->fromName('MEBIBYTE')->format();     // '0x100000'
+$units->fromName('MEBIBYTE')->value();   // 1048576
+
+$unit = $decimal->fromName('MEBIBYTE');
+$unit->bytes();       // 1048576
+$unit->digits();      // 7
+$unit->toKilobytes(); // 1048.576
+
+$decimal->fromName('MEBIBYTE')->is($hex->fromName('MEBIBYTE')); // true
+```
+
+See [ByteUnit](https://github.com/gachakra/php-enumex/blob/553c95e735aa88df371a59084cadb263815aba50/examples/NativeExtension/Backed/ByteUnit.php). The decimal grouping and hexadecimal formatting are illustrative. `toKilobytes()` uses decimal kilobytes (1 kB = 1000 bytes), not kibibytes (1 KiB = 1024 bytes).
+
+### File permissions: same enum, different context
+
+A bit flag occupies one bit. Combine flags into an integer mask and give each wrapper the mask for its context, without changing the original enum.
+
+```php
+use Notonza\PhpEnumEx\EnumCase;
+use Notonza\PhpEnumEx\EnumCollection;
+
+enum FilePermission: int {
+
+    case READ    = 1 << 0;
+    case WRITE   = 1 << 1;
+    case EXECUTE = 1 << 2;
+}
+
+/** @extends EnumCase<FilePermission> */
+final readonly class PermissionCheck extends EnumCase {
+
+    public function __construct(
+        FilePermission $permission,
+        private int $mask,
+    ) {
+        parent::__construct($permission);
+    }
+
+    public function isGranted(): bool {
+        $flag = $this->unwrap()->value;
+
+        return ($this->mask & $flag) === $flag;
+    }
+}
+```
+
+Use `filter()` and `reject()` to select granted and denied permissions:
+
+```php
+$mask = FilePermission::READ->value
+      | FilePermission::WRITE->value;
+
+$permissions = EnumCollection::of(FilePermission::class);
+$checks = $permissions->wrapCasesAs(
+    fn (FilePermission $case)
+        => new PermissionCheck($case, $mask),
+);
+
+$granted = $checks->filter(
+    fn (PermissionCheck $case): bool
+        => $case->isGranted(),
+);
+
+$denied = $checks->reject(
+    fn (PermissionCheck $case): bool
+        => $case->isGranted(),
+);
+
+array_keys($granted); // ['READ', 'WRITE']
+array_keys($denied);  // ['EXECUTE']
+
+$guest = $permissions->wrapCasesAs(
+    fn (FilePermission $case)
+        => new PermissionCheck($case, FilePermission::READ->value),
+);
+
+$checks->fromName('WRITE')->isGranted(); // true
+$guest->fromName('WRITE')->isGranted();  // false
+$checks->fromName('WRITE')->is($guest->fromName('WRITE')); // true
+```
+
+The original native case remains the same, even when different masks produce different results. The mask is an integer, not an enum case; unknown bits do not create cases. This is an illustrative bit-flag example, not a complete authorization policy.
+
+See [FilePermission](https://github.com/gachakra/php-enumex/blob/553c95e735aa88df371a59084cadb263815aba50/examples/NativeExtension/Collections/FilePermission.php), the [trait variant](#working-with-bit-flags) and the [class-based inheritance variant](README-ClassBased.md#extend-bit-flags-through-inheritance).
+
+## Requirements and installation
+
+The Composer package is `notonza/php-enumex` (formerly `gachakra/php-enum`). Its PSR-4 root namespace is `Notonza\PhpEnumEx`.
+
+The library requires PHP `^8.4`. Development and testing require PHP 8.4.1 or later within that range because of the PHPUnit version in `composer.lock`.
+
+This README describes the v2 API. Install the v2 release once published; until then use a checkout of the v2 development branch for these examples:
+
+```bash
+composer require notonza/php-enumex:^2.0
+```
+
+For local development from a Git checkout:
+
+```bash
+composer install
+vendor/bin/phpunit
+```
+
+The public APIs are organized by approach:
+
+| Namespace | Purpose |
+| --- | --- |
+| `Notonza\PhpEnumEx` | `EnumCase` and `EnumCollection` |
+| `Notonza\PhpEnumEx\EnumTraits` | `EnumMethods` and `EnumCollections` |
+| `Notonza\PhpEnumEx\ClassBased` | Original class-based Enum and its exceptions |
+
+The `Internal` namespace is not a public API.
+
+## Choosing an approach
+
+| Approach | When to use it |
+| --- | --- |
+| Native enum | The default for a fixed set of domain values and intrinsic domain behavior. |
+| `EnumCase` | Add behavior outside an enum, reuse behavior through inheritance, or carry additional state. |
+| `EnumCollection` | Work with every case of an enum, optionally with a context-specific wrapper factory. |
+| Native enum traits | Add common collection, comparison, and debugging operations to enums you own. |
+| Class-based `Enum` | Maintain existing integrations or model enum-like constant sets that can be extended or overridden through inheritance. |
+
+## Native Enum Extensions
+
+Prefer native PHP enums for new domain types. Keep behavior intrinsic to the domain in the enum itself when appropriate. Use `EnumCase` when the behavior belongs outside that enum or needs a class-based extension mechanism.
+
+### Useful patterns
+
+#### 1. Presentation and context-specific behavior
+
+Keep presentation concerns out of the domain layer. An order status is a domain concept, but its display label, color, icon, and localization are presentation concerns. Adding them directly to the domain enum would couple it to the needs of the UI. An extension keeps those responsibilities separate without changing the original enum.
+
+The wrapper can also carry context such as a locale, which native enum cases cannot store as instance properties. The same enum can have separate wrappers for UI labels, colors, or other contexts without accumulating unrelated methods in its definition.
+
+```php
+use Notonza\PhpEnumEx\EnumCase;
+use Notonza\PhpEnumEx\EnumCollection;
+
+enum OrderStatus {
+    case Pending;
+    case Paid;
+}
+
+/** @extends EnumCase<OrderStatus> */
+final readonly class OrderStatusPresentation extends EnumCase {
+
+    public function __construct(OrderStatus $status, private string $locale) {
+        parent::__construct($status);
+    }
+
+    public function label(): string {
+        return match ($this->unwrap()) {
+            OrderStatus::Pending => $this->locale === 'ja' ? '支払い待ち' : 'Pending',
+            OrderStatus::Paid    => $this->locale === 'ja' ? '支払い済み' : 'Paid',
+        };
+    }
+}
+```
+
+Use the same native case with different presentation contexts:
+
+```php
+$status = OrderStatus::Paid;
+
+$ja = new OrderStatusPresentation($status, 'ja');
+$en = new OrderStatusPresentation($status, 'en');
+
+$ja->label(); // 支払い済み
+$en->label(); // Paid
+
+$ja->unwrap() === $status; // true
+$ja->is($en); // true: both wrap the same native case
+```
+
+The same context-specific behavior can be applied to a collection:
+
+```php
+$statuses = EnumCollection::of(OrderStatus::class);
+$japanese = $statuses->wrapCasesAs(
+    fn (OrderStatus $case)
+        => new OrderStatusPresentation($case, 'ja'),
+);
+$english = $statuses->wrapCasesAs(
+    fn (OrderStatus $case)
+        => new OrderStatusPresentation($case, 'en'),
+);
+
+$japanese->fromName('Paid')->label(); // '支払い済み'
+$english->fromName('Paid')->label();  // 'Paid'
+
+$japanese->fromName('Paid')->is(
+    $english->fromName('Paid'),
+); // true
+
+$statuses->fromValue('Paid')->value(); // 'Paid'
+```
+
+See [Presentation / OrderStatus](https://github.com/gachakra/php-enumex/blob/553c95e735aa88df371a59084cadb263815aba50/examples/NativeExtension/Presentation/OrderStatus.php).
+
+#### 2. Extend an enum from a third-party library
+
+Suppose a vendor SDK exposes a `PaymentStatus` enum. Application-specific policies can be added without modifying the SDK or wrapping its values in a second enum definition.
+
+```php
+use Notonza\PhpEnumEx\EnumCase;
+use Examples\NativeExtension\External\Vendor\PaymentStatus;
+
+/** @extends EnumCase<PaymentStatus> */
+final readonly class PaymentStatusPolicy extends EnumCase {
+
+    public static function from(PaymentStatus $status): self {
+        return new self($status);
+    }
+
+    public function requiresNotification(): bool {
+        return match ($this->unwrap()) {
+            PaymentStatus::Succeeded, PaymentStatus::Failed    => true,
+            PaymentStatus::Processing, PaymentStatus::Refunded => false,
+        };
+    }
+}
+
+$policy = PaymentStatusPolicy::from(PaymentStatus::Failed);
+$policy->requiresNotification(); // true
+$policy->unwrap() === PaymentStatus::Failed; // true
+```
+
+The example simulates a vendor SDK; replace the imported enum with the actual vendor type in an application. See [External / PaymentStatus](https://github.com/gachakra/php-enumex/blob/553c95e735aa88df371a59084cadb263815aba50/examples/NativeExtension/External/PaymentStatus.php).
+
+#### 3. Share and specialize behavior through inheritance
+
+Native enums cannot inherit from other enums or classes. Extension classes can share implementation through an abstract parent and specialize it for distinct enum types.
+
+```php
+use Notonza\PhpEnumEx\EnumCase;
+
+/**
+ * @template TCase of BackedEnum
+ * @extends EnumCase<TCase>
+ */
+abstract readonly class PermissionPolicy extends EnumCase {
+
+    abstract public function level(): int;
+
+    final public function allows(int $requiredLevel): bool {
+        return $this->level() >= $requiredLevel;
+    }
+}
+```
+
+For example, `ArticleAccess` and `UserAccess` can extend this policy for `ArticlePermission` and `UserPermission` respectively, sharing level comparisons while defining their own operations. This assumes a hierarchical permission model; real authorization rules may require additional checks.
+
+```php
+ArticleAccess::from(ArticlePermission::Write)->canPublish(); // false
+UserAccess::from(UserPermission::Admin)->canDeleteUser(); // true
+```
+
+See [Inheritance / Permission](https://github.com/gachakra/php-enumex/blob/553c95e735aa88df371a59084cadb263815aba50/examples/NativeExtension/Inheritance/Permission.php).
+
+#### 4. Strategy: vary behavior without changing the enum
+
+Use a single native enum for weight categories and choose a strategy according to the destination. Each strategy receives the same type of enum case but supplies a different implementation. This example fixes the strategy constructor so the inherited factory can safely instantiate every subclass. If strategies require different constructor arguments, define factories in their concrete classes instead.
+
+```php
+use Notonza\PhpEnumEx\EnumCase;
+
 enum AirmailWeight: int {
     case UpTo25Grams = 25;
     case UpTo50Grams = 50;
 }
-```
 
-Create a shared strategy and specialize its behavior through inheritance:
-
-```php
-abstract readonly class AirmailRateStrategy extends EnumExtension {
+/** @extends EnumCase<AirmailWeight> */
+abstract readonly class AirmailRateStrategy extends EnumCase {
 
     final protected function __construct(AirmailWeight $weight) {
         parent::__construct($weight);
@@ -54,259 +379,88 @@ final readonly class EuropeAirmailRate extends AirmailRateStrategy {
 }
 ```
 
-Use the same enum case with different implementations:
+A business function can depend on the shared strategy type instead of selecting a destination itself. With a fixed origin, the concrete strategy determines the destination region, while the enum case determines the weight category.
 
 ```php
+function calculatePostage(AirmailRateStrategy $rate): int {
+    return $rate->postage();
+}
+
 $weight = AirmailWeight::UpTo25Grams;
 
-AsiaAirmailRate::from($weight)->postage();   // 90
-EuropeAirmailRate::from($weight)->postage(); // 110
+calculatePostage(AsiaAirmailRate::from($weight)); // 90
+calculatePostage(EuropeAirmailRate::from($weight)); // 110
 ```
 
-The original enum remains unchanged. New strategies can be added without modifying its definition or existing strategies.
-
-See the [complete strategy example](https://github.com/gachakra/php-enum/blob/25f0bf2d4f8ab304a3d2509010e362484425e34c/examples/NativeExtension/Strategies/AirmailPostage.php). Imports and generic PHPDoc are omitted here for brevity, and the rates are illustrative.
-
-Native enums you control can also gain common operations directly through [traits](#native-enum-traits), without a wrapper:
+Use the same strategies across a collection:
 
 ```php
-enum Currency: string {
+use Notonza\PhpEnumEx\EnumCollection;
 
-    use BackedEnumCollections;
-    use EnumMethods;
+$weights = EnumCollection::of(AirmailWeight::class);
 
-    case JPY = 'JPY';
-    case USD = 'USD';
-    case EUR = 'EUR';
-}
+$asia = $weights->wrapCasesAs(AsiaAirmailRate::from(...));
+$europe = $weights->wrapCasesAs(EuropeAirmailRate::from(...));
 
-Currency::names();                        // ['JPY', 'USD', 'EUR']
-Currency::filter(['JPY', Currency::USD]); // ['JPY' => Currency::JPY, 'USD' => Currency::USD]
-Currency::except(['JPY', Currency::USD]); // ['EUR' => Currency::EUR]
-Currency::JPY->debugOutput();             // Currency::JPY => 'JPY'
+calculatePostage($asia->fromValue(25)); // 90
+calculatePostage($europe->fromValue(25)); // 110
+
+$affordable = fn (AirmailRateStrategy $rate): bool
+    => $rate->postage() <= 100;
+
+array_keys($asia->filter($affordable)); // ['UpTo25Grams']
+array_keys($europe->filter($affordable)); // []
 ```
 
-## Background
+The concrete strategies above are selected explicitly for illustration. In an application, configuration or runtime context can determine the strategy through a factory, a resolver, or a dependency injection container. The collection does not need to know how that choice was made.
 
-This library was originally created in 2019 for PHP >= 7.0, when PHP did not yet have built-in enums, inspired by [this article (Japanese)](https://qiita.com/Hiraku/items/71e385b56dcaa37629fe). Its class-based `Enum` made it possible to model enumerated values with type-specific behavior, properties, and inheritance.
+For example, an application-defined resolver can return a factory, a strategy class, or a native enum case. The following are independent usage examples based on the linked implementation. The resolver implementations are omitted here; each approach has its own executable example linked below. They share the enum, strategies and business function from [AirmailPostage.php](https://github.com/gachakra/php-enumex/blob/553c95e735aa88df371a59084cadb263815aba50/examples/NativeExtension/Strategies/AirmailPostage.php).
 
-PHP 8.1 introduced native enums, including support for methods, interfaces, and stateless traits. Many of the original library's use cases can now be handled directly by the language, making a custom enum implementation less necessary for new code.
-
-`EnumExtension` was introduced to build on native enums rather than replace them. It uses composition to add behavior from outside the enum, keep context-specific concerns separate, and enable class inheritance and additional state. Native enum traits provide shared operations for enums whose definitions you control.
-
-The original class-based `Enum` remains available for existing applications and for cases that require extensible sets of constants, inherited constant values, or scalar backing values beyond native enums' int/string support. It is not deprecated. See the [Class-based Enum documentation](README-ClassBased.md) for usage and examples.
-
-## Requirements and installation
-
-The Composer package is `notonza/php-enumex` (formerly `gachakra/php-enum`). Its PSR-4 root namespace is `Notonza\PhpEnumEx`.
-
-The library requires PHP `^8.4`. Development and testing require PHP 8.4.1 or later within that range because of the PHPUnit version in `composer.lock`.
-
-To install into another project, use Composer once the package is available through your configured repository:
-
-```bash
-composer require notonza/php-enumex
-```
-
-For local development from a Git checkout:
-
-```bash
-composer install
-vendor/bin/phpunit
-```
-
-The public APIs are organized by approach:
-
-| Namespace | Purpose |
-| --- | --- |
-| `Notonza\PhpEnumEx\NativeExtension` | Native enum extension classes |
-| `Notonza\PhpEnumEx\NativeTraits` | Reusable native enum traits |
-| `Notonza\PhpEnumEx\ClassBased` | Original class-based Enum and its exceptions |
-
-The `Internal` namespace is not a public API.
-
-## Choosing an approach
-
-| Approach | When to use it |
-| --- | --- |
-| Native enum | The default for a fixed set of domain values and intrinsic domain behavior. |
-| `EnumExtension` / `BackedEnumExtension` | Add behavior outside an enum, support multiple contexts, reuse behavior through inheritance, or carry additional state. |
-| Native enum traits | Add common collection, comparison, and debugging operations to enums you own. |
-| Class-based `Enum` | Maintain existing integrations or model enum-like constant sets that can be extended or overridden through inheritance. |
-
-## Native Enum Extensions
-
-Prefer native PHP enums for new domain types. Keep behavior intrinsic to the domain in the enum itself when appropriate. Use `EnumExtension` when the behavior belongs outside that enum or needs a class-based extension mechanism.
-
-### Quick example: presentation and additional state
-
-Keep presentation concerns out of the domain layer. An order status is a domain concept, but its display label, color, icon, and localization are presentation concerns. Adding them directly to the domain enum would couple it to the needs of the UI. An extension keeps those responsibilities separate without changing the original enum.
-
-The wrapper can also carry context such as a locale, which native enum cases cannot store as instance properties.
+Resolve a factory (a typed Closure) and pass it directly to the collection ([AirmailPostageByFactory.php](https://github.com/gachakra/php-enumex/blob/553c95e735aa88df371a59084cadb263815aba50/examples/NativeExtension/Strategies/AirmailPostageByFactory.php)):
 
 ```php
-use Notonza\PhpEnumEx\NativeExtension\EnumExtension;
+$destination = 'asia'; // Selected by application configuration or runtime context.
 
-enum OrderStatus {
-    case Pending;
-    case Paid;
-}
+$rateFactory = AirmailRateFactory::resolve($destination); // returns Closure
 
-/** @extends EnumExtension<OrderStatus> */
-final readonly class OrderStatusPresentation extends EnumExtension {
+$rates = EnumCollection::of(AirmailWeight::class)
+    ->wrapCasesAs($rateFactory);
 
-    public function __construct(OrderStatus $status, private string $locale) {
-        parent::__construct($status);
-    }
-
-    public function label(): string {
-        return match ($this->unwrap()) {
-            OrderStatus::Pending => $this->locale === 'ja' ? '支払い待ち' : 'Pending',
-            OrderStatus::Paid    => $this->locale === 'ja' ? '支払い済み' : 'Paid',
-        };
-    }
-}
-
-$view = new OrderStatusPresentation(OrderStatus::Paid, 'ja');
-$view->label(); // 支払い済み
-$view->unwrap() === OrderStatus::Paid; // true
-$view->is(OrderStatus::Paid); // true
+calculatePostage($rates->fromValue(25)); // 90 (for $destination = 'asia')
 ```
 
-### Useful patterns
-
-#### 1. Presentation and other context-specific behavior
-
-The presentation example above keeps localized labels outside the domain enum. The same enum can have separate wrappers for UI labels, colors, or other contexts without accumulating unrelated methods in its definition.
+Alternatively, resolve a strategy type (a class-string) and turn its factory method into a Closure ([AirmailPostageByType.php](https://github.com/gachakra/php-enumex/blob/553c95e735aa88df371a59084cadb263815aba50/examples/NativeExtension/Strategies/AirmailPostageByType.php)):
 
 ```php
-$status = OrderStatus::Paid;
+$rateType = AirmailRate::resolve($destination); // returns class-string
 
-$ja = new OrderStatusPresentation($status, 'ja');
-$en = new OrderStatusPresentation($status, 'en');
+$rates = EnumCollection::of(AirmailWeight::class)
+    ->wrapCasesAs($rateType::from(...));
 
-$ja->label(); // 支払い済み
-$en->label(); // Paid
-$ja->is($en); // true: both wrap the same native case
+calculatePostage($rates->fromValue(25)); // 90 (for $destination = 'asia')
 ```
 
-See [Presentation / OrderStatus](https://github.com/gachakra/php-enum/blob/25f0bf2d4f8ab304a3d2509010e362484425e34c/examples/NativeExtension/Presentation/OrderStatus.php).
-
-#### 2. Extend an enum from a third-party library
-
-Suppose a vendor SDK exposes a `PaymentStatus` enum. Application-specific policies can be added without modifying the SDK or wrapping its values in a second enum definition.
+Or resolve a native enum case that provides a strategy factory method ([AirmailPostageByEnum.php](https://github.com/gachakra/php-enumex/blob/553c95e735aa88df371a59084cadb263815aba50/examples/NativeExtension/Strategies/AirmailPostageByEnum.php)):
 
 ```php
-use Notonza\PhpEnumEx\NativeExtension\EnumExtension;
-use Examples\NativeExtension\External\Vendor\PaymentStatus;
+$region = AirmailRegion::resolve($destination); // returns enum
 
-/** @extends EnumExtension<PaymentStatus> */
-final readonly class PaymentStatusPolicy extends EnumExtension {
+$rates = EnumCollection::of(AirmailWeight::class)
+    ->wrapCasesAs($region->rate(...));
 
-    public static function from(PaymentStatus $status): self {
-        return new self($status);
-    }
-
-    public function requiresNotification(): bool {
-        return match ($this->unwrap()) {
-            PaymentStatus::Succeeded, PaymentStatus::Failed    => true,
-            PaymentStatus::Processing, PaymentStatus::Refunded => false,
-        };
-    }
-}
-
-$policy = PaymentStatusPolicy::from(PaymentStatus::Failed);
-$policy->requiresNotification(); // true
-$policy->unwrap() === PaymentStatus::Failed; // true
+calculatePostage($rates->fromValue(25)); // 90 (for $destination = 'asia')
 ```
 
-The example simulates a vendor SDK; replace the imported enum with the actual vendor type in an application. See [External / PaymentStatus](https://github.com/gachakra/php-enum/blob/25f0bf2d4f8ab304a3d2509010e362484425e34c/examples/NativeExtension/External/PaymentStatus.php).
+All three approaches separate strategy selection from business logic. A factory can also capture additional configuration or dependencies when constructing wrappers. The enum-based approach lets one native enum determine the behavior of another. `AirmailRateFactory`, `AirmailRate` and `AirmailRegion` are application-defined examples, not EnumEx APIs.
 
-#### 3. Share and specialize behavior through inheritance
+The original enum remains unchanged. New strategies can be added without modifying its definition or existing strategies. The rates are illustrative, not current postal rates. The complete example also includes an Africa strategy. See [Strategies / AirmailPostage](https://github.com/gachakra/php-enumex/blob/553c95e735aa88df371a59084cadb263815aba50/examples/NativeExtension/Strategies/AirmailPostage.php).
 
-Native enums cannot inherit from other enums or classes. Extension classes can share implementation through an abstract parent and specialize it for distinct enum types.
+#### 5. Backed enum cases
 
-```php
-use Notonza\PhpEnumEx\NativeExtension\BackedEnumExtension;
-
-/**
- * @template TCase of BackedEnum
- * @extends BackedEnumExtension<TCase>
- */
-abstract readonly class PermissionPolicy extends BackedEnumExtension {
-
-    abstract public function level(): int;
-
-    final public function allows(int $requiredLevel): bool {
-        return $this->level() >= $requiredLevel;
-    }
-}
-```
-
-For example, `ArticleAccess` and `UserAccess` can extend this policy for `ArticlePermission` and `UserPermission` respectively, sharing level comparisons while defining their own operations. This assumes a hierarchical permission model; real authorization rules may require additional checks.
+The same `EnumCase` class supports pure and backed enums. `value()` returns the original int/string backing value for backed enums and the case name for pure enums; string conversion uses that logical value by default.
 
 ```php
-ArticleAccess::from(ArticlePermission::Write)->canPublish(); // false
-UserAccess::from(UserPermission::Admin)->canDeleteUser(); // true
-```
-
-See [Inheritance / Permission](https://github.com/gachakra/php-enum/blob/25f0bf2d4f8ab304a3d2509010e362484425e34c/examples/NativeExtension/Inheritance/Permission.php).
-
-#### 4. Strategy: vary behavior without changing the enum
-
-Use a single native enum for weight categories and choose a strategy according to the destination. Each strategy receives the same type of enum case but supplies a different implementation. This example fixes the strategy constructor so the inherited factory can safely instantiate every subclass. If strategies require different constructor arguments, define factories in their concrete classes instead.
-
-```php
-use Notonza\PhpEnumEx\NativeExtension\EnumExtension;
-
-enum AirmailWeight: int {
-    case UpTo25Grams = 25;
-    case UpTo50Grams = 50;
-}
-
-/** @extends EnumExtension<AirmailWeight> */
-abstract readonly class AirmailRateStrategy extends EnumExtension {
-
-    final protected function __construct(AirmailWeight $weight) {
-        parent::__construct($weight);
-    }
-
-    final public static function from(AirmailWeight $weight): static {
-        return new static($weight);
-    }
-
-    abstract public function postage(): int;
-}
-
-final readonly class AsiaAirmailRate extends AirmailRateStrategy {
-
-    public function postage(): int {
-        return match ($this->unwrap()) {
-            AirmailWeight::UpTo25Grams => 90,
-            AirmailWeight::UpTo50Grams => 160,
-        };
-    }
-}
-```
-
-With the other strategies defined in the example:
-
-```php
-$weight = AirmailWeight::UpTo25Grams;
-
-AsiaAirmailRate::from($weight)->postage(); // 90
-EuropeAirmailRate::from($weight)->postage(); // 110
-AfricaAirmailRate::from($weight)->postage(); // 130
-```
-
-The rates are illustrative, not current postal rates. See [Strategies / AirmailPostage](https://github.com/gachakra/php-enum/blob/25f0bf2d4f8ab304a3d2509010e362484425e34c/examples/NativeExtension/Strategies/AirmailPostage.php).
-
-#### 5. Backed enum extensions
-
-When the wrapper needs access to an int/string backing value, extend `BackedEnumExtension`. It adds `value()` and string conversion while retaining the original native case.
-
-```php
-use Notonza\PhpEnumEx\NativeExtension\BackedEnumExtension;
+use Notonza\PhpEnumEx\EnumCase;
 
 enum Currency: string {
     case JPY = 'JPY';
@@ -314,8 +468,8 @@ enum Currency: string {
     case EUR = 'EUR';
 }
 
-/** @extends BackedEnumExtension<Currency> */
-final readonly class CurrencyFormatter extends BackedEnumExtension {
+/** @extends EnumCase<Currency> */
+final readonly class CurrencyFormatter extends EnumCase {
 
     public static function from(Currency $currency): self {
         return new self($currency);
@@ -328,37 +482,105 @@ final readonly class CurrencyFormatter extends BackedEnumExtension {
             Currency::EUR => '€',
         };
     }
+
+    public function format(int|float $amount, bool $grouping = true): string {
+        $decimals = match ($this->unwrap()) {
+            Currency::JPY => 0,
+            Currency::USD, Currency::EUR => 2,
+        };
+
+        return $this->symbol() . number_format($amount, $decimals, '.', $grouping ? ',' : '');
+    }
 }
 
 $currency = CurrencyFormatter::from(Currency::JPY);
 $currency->value(); // 'JPY'
 $currency->symbol(); // '¥'
+$currency->format(1234); // '¥1,234'
+$currency->format(1234, grouping: false); // '¥1234'
+CurrencyFormatter::from(Currency::USD)->format(1234.5); // '$1,234.50'
+CurrencyFormatter::from(Currency::USD)->format(1234.5, grouping: false); // '$1234.50'
+CurrencyFormatter::from(Currency::EUR)->format(1234.5); // '€1,234.50'
 ```
 
-See [Backed / Currency](https://github.com/gachakra/php-enum/blob/25f0bf2d4f8ab304a3d2509010e362484425e34c/examples/NativeExtension/Backed/Currency.php).
+The formatter applies the currency's usual number of decimal places with a fixed display convention. Digit grouping is enabled by default and can be disabled with `grouping: false`. It is not locale-aware and does not perform currency conversion.
+
+See [Backed / Currency](https://github.com/gachakra/php-enumex/blob/553c95e735aa88df371a59084cadb263815aba50/examples/NativeExtension/Backed/Currency.php).
+
+The [byte unit example](#byte-units-same-enum-different-formatting) above uses the same extension mechanism with integer backing values.
 
 For a simple method that naturally belongs to an enum you control, prefer an ordinary native enum method. A stateless helper or service may also be simpler than a wrapper when object state, inheritance, and instance-style APIs are not needed.
 
 ### Extension contract
 
 - Extensions wrap a native case; they are not themselves `UnitEnum` or `BackedEnum`.
-- Concrete extensions should accept the specific enum type in a constructor or factory, and declare the generic type with `@extends EnumExtension<YourEnum>`.
+- Concrete extensions should accept the specific enum type in a constructor or factory, and declare the generic type with `@extends EnumCase<YourEnum>`.
 - A subclass overriding the constructor must call `parent::__construct()` with the wrapped case. Readonly subclasses may add their own initialized readonly state. If the parent constructor is omitted, case access throws `LogicException`. Readonly does not enforce deep immutability of additional objects.
 - `unwrap()` returns the original case. `is()` and `isNot()` compare native case identity, even across different extension classes; additional wrapper state is ignored. Wrapper object identity is not guaranteed.
 - `canonicalName()` uses the native enum class and case name. `debugOutput()` adds the exported backing value for backed cases; pure cases show only the canonical name.
-- Use `BackedEnumExtension` for int/string backed enums. It provides `value()` and string conversion, and its constructor accepts only `BackedEnum`.
+- `EnumCase::of($case)` creates a standard wrapper for any native case. `value()` always returns an int or string; `__toString()` may be overridden for presentation without changing logical values or identity.
 - Choose domain names for native enums and role-specific names for wrappers, e.g. `OrderStatus` and `OrderStatusPresentation`, or `AirmailWeight` and `AirmailRateStrategy`.
+
+## Native Enum Collections
+
+Use `EnumCollection` when you want collection operations on an enum without modifying its definition. The default collection creates standard `EnumCase` wrappers; custom factories preserve the concrete wrapper type in PHPDoc-aware static analysis.
+
+Continuing the [presentation example](#1-presentation-and-context-specific-behavior), the same collections also support lookup, iteration and other collection operations:
+
+```php
+$statuses->names(); // ['Pending', 'Paid']
+$statuses->fromName('Paid')->unwrap(); // OrderStatus::Paid
+
+$japanese->tryFromName('Unknown'); // null
+
+foreach ($japanese as $name => $presentation) {
+    echo $presentation->label();
+}
+```
+
+- `of()` selects the enum type; `wrapCasesAs()` returns a new standard collection with a replacement factory that receives the original native case. The default factory is `EnumCase::of(...)`. No wrapper is generated until needed, and wrappers are not cached.
+- A factory must return an `EnumCase` wrapping the exact input case; non-wrapper results throw `TypeError`, different cases throw `LogicException`. Factory exceptions propagate, including in try lookups.
+- `elements()`, selection operations and iterators preserve declaration order and case-name keys. `foreach` and `count()` are supported. `random()` throws `ValueError` for an empty enum.
+- `fromName()` / `fromValue()` throw `ValueError` for missing cases; their try variants return null for misses. Non-string names or non-int/string values throw `TypeError` even in weak mode. `has()` and `hasValue()` return false for invalid inputs. Pure logical values are case names.
+- `names()`, `values()`, `count()`, `has()`, `hasValue()` and `listDebugOutput()` do not create wrappers. `valueToElement()` follows PHP array-key conversion rules and rejects duplicate resulting keys before invoking the factory.
+- Custom readonly collection subclasses must pass an explicit typed factory to the protected parent constructor; the standard public factories create the base collection, not arbitrary subclasses.
+
+### Selection Operations
+
+The four selection operations return arrays keyed by case name. Their generator counterparts evaluate selection lazily.
+
+| Operation | Array result | Lazy generator |
+| --- | --- | --- |
+| General inclusion | `filter(array\|Closure $selector)` | `iterateFilter(array\|Closure $selector)` |
+| General exclusion | `reject(array\|Closure $selector)` | `iterateReject(array\|Closure $selector)` |
+| Explicit inclusion | `only(array $targets)` | `iterateOnly(array $targets)` |
+| Explicit exclusion | `except(array $targets)` | `iterateExcept(array $targets)` |
+
+```php
+$statuses->filter(fn (EnumCase $case): bool => $case->is(OrderStatus::Paid));
+$statuses->reject(fn (EnumCase $case): bool => $case->is(OrderStatus::Paid));
+$statuses->only([OrderStatus::Paid]);
+$statuses->except([OrderStatus::Paid]);
+
+foreach ($statuses->iterateOnly([OrderStatus::Paid]) as $name => $case) {
+    // ...
+}
+```
+
+Array selection matches native case identity (including the case inside an `EnumCase` wrapper) or exact logical values, not wrapper reference identity. An empty array matches nothing: inclusion returns no elements and exclusion retains all elements. Closure selectors receive the configured wrapper. Array selection constructs only retained wrappers; closure selection constructs one wrapper per evaluated case.
+
+The same selection operations are available as static methods on the native collection trait and [Class-based Enum](README-ClassBased.md). To exclude cases using a closure, use `reject()` or `iterateReject()`, not `except()` or `iterateExcept()`.
 
 ## Native Enum Traits
 
 For enums you own, use traits to add shared operations without wrapping the enum. This is useful when collection operations or debugging helpers should be available directly on several native enum types, but there is no need for an extension object:
 
 ```php
-use Notonza\PhpEnumEx\NativeTraits\BackedEnumCollections;
-use Notonza\PhpEnumEx\NativeTraits\EnumMethods;
+use Notonza\PhpEnumEx\EnumTraits\EnumCollections;
+use Notonza\PhpEnumEx\EnumTraits\EnumMethods;
 
 enum Status: string {
-    use BackedEnumCollections;
+    use EnumCollections;
     use EnumMethods;
 
     case Pending = 'pending';
@@ -367,19 +589,82 @@ enum Status: string {
 
 Status::names(); // ['Pending', 'Paid']
 Status::values(); // ['pending', 'paid']
-Status::filter(['paid']); // ['Paid' => Status::Paid]
+Status::only(['paid']); // ['Paid' => Status::Paid]
 Status::except([Status::Paid]); // ['Pending' => Status::Pending]
 Status::fromValue('paid') === Status::Paid; // true
 Status::Paid->debugOutput(); // Status::Paid => 'paid'
 ```
 
-- `EnumCollections` works with pure and backed enums: `elements()`, `names()`, `count()`, `has()`, `of()`, `filter()`, `except()`, `iterate()`, `iterateFilter()`, `iterateExcept()`, `random()`, `listDebugOutput()`.
-- `BackedEnumCollections` includes `EnumCollections` and adds `values()`, `hasValue()`, strict `fromValue()`, and `valueToElement()`. Use it only on backed enums. Its backed-specific operations throw `LogicException` if applied to a non-backed enum. Native `from()` / `tryFrom()` are unchanged.
-- `EnumMethods` adds `is()`, `isNot()`, `canonicalName()`, and `debugOutput()` to pure or backed enums. All traits are stateless.
-- Collections preserve declaration order and case-name keys. `filter()` and `except()` return arrays of matching and non-matching cases respectively; `iterateFilter()` and `iterateExcept()` yield the corresponding cases lazily, while `iterate()` yields all cases. The four conditional operations accept a closure or an array. A closure receives the case; an array matches by native case identity or strictly equal backing value (backed enums only). Unsupported array entries do not match. An empty array matches no cases.
-- `of()` and strict `fromValue()` throw `ValueError` for unknown names or values; `fromValue()` throws `TypeError` for inputs other than int/string, including Stringable objects, even from weakly typed callers. `random()` throws `ValueError` for an empty enum.
-- `valueToElement()` follows PHP array key conversion rules: integer-like string keys become integers.
-- Traits are opt-in and introduce method names that must not conflict with other methods in the enum. They do not replace the native `cases()`, `from()`, or `tryFrom()` APIs.
+- `EnumCollections` works with pure and backed enums. Both support `elements()`, `names()`, `count()`, `has()`, `of()` (alias of `fromName()`), `fromName()`, `tryFromName()`, `values()`, `hasValue()`, `fromValue()`, `tryFromValue()`, `valueToElement()`, `filter()`, `reject()`, `only()`, `except()`, `iterate()`, `iterateFilter()`, `iterateReject()`, `iterateOnly()`, `iterateExcept()`, `random()` and `listDebugOutput()`.
+- `EnumMethods` adds `value()`, `is()`, `isNot()`, `canonicalName()` and `debugOutput()`. Both traits are stateless.
+- Collection operations follow the same strict lookup, matching, key and order rules as the instance collection, but yield native cases rather than wrappers. Closure predicates receive native cases. Built-in operations use the declared native cases directly, not other application-overridable trait methods.
+- Pure enum logical values are case names; backed enum logical values are backing values. Native `cases()`, `from()` and `tryFrom()` are unchanged. Traits are opt-in; resolve method-name conflicts in the consuming enum.
+
+For example, a pure enum can use exactly the same value operations:
+
+```php
+enum Direction {
+    use EnumCollections;
+    use EnumMethods;
+
+    case North;
+    case South;
+}
+
+Direction::values(); // ['North', 'South']
+Direction::fromValue('North') === Direction::North; // true
+Direction::North->value(); // 'North'
+```
+
+### Working with bit flags
+
+An int-backed enum can represent individual permission flags. A bitwise OR combines them into an integer mask; `filter()` and `reject()` can then select granted and denied permissions using a shared predicate.
+
+```php
+use Notonza\PhpEnumEx\EnumTraits\EnumCollections;
+
+enum FilePermission: int {
+
+    use EnumCollections;
+
+    case READ    = 1 << 0;
+    case WRITE   = 1 << 1;
+    case EXECUTE = 1 << 2;
+
+    public function isGrantedBy(int $mask): bool {
+        return ($mask & $this->value) === $this->value;
+    }
+
+    /** @return array<string, self> */
+    public static function granted(int $mask): array {
+        return self::filter(
+            fn (self $permission): bool
+                => $permission->isGrantedBy($mask),
+        );
+    }
+
+    /** @return array<string, self> */
+    public static function denied(int $mask): array {
+        return self::reject(
+            fn (self $permission): bool
+                => $permission->isGrantedBy($mask),
+        );
+    }
+}
+
+$mask = FilePermission::READ->value
+      | FilePermission::WRITE->value;
+
+FilePermission::READ->isGrantedBy($mask);    // true
+FilePermission::EXECUTE->isGrantedBy($mask); // false
+
+array_keys(FilePermission::granted($mask)); // ['READ', 'WRITE']
+array_keys(FilePermission::denied($mask));  // ['EXECUTE']
+```
+
+The mask is an integer, not an enum case. The collections contain the declared cases only, and unknown bits do not produce additional cases. This is a simplified bit-flag example, not a complete authorization policy.
+
+See [Collections / FilePermission](https://github.com/gachakra/php-enumex/blob/553c95e735aa88df371a59084cadb263815aba50/examples/NativeTraits/Collections/FilePermission.php) and the [class-based inheritance variant](README-ClassBased.md#extend-bit-flags-through-inheritance).
 
 ### Combine library traits with your own traits
 
@@ -387,7 +672,7 @@ The library's collection methods can serve as building blocks for application-sp
 
 ```php
 enum ShipmentStatus: string {
-    use BackedEnumCollections;
+    use EnumCollections;
     use JoinsEnumValues;
 
     case Unspecified = '';
@@ -400,7 +685,7 @@ ShipmentStatus::joinValues();                    // ',0,1,2'
 ShipmentStatus::joinValues(';', skipEmpty: true); // '0;1;2'
 ```
 
-`JoinsEnumValues` is an example of an application-defined trait, not a library API. It builds on `values()` and optionally excludes empty strings while preserving valid values such as `'0'`. See [UseTrait / JoinsEnumValues](https://github.com/gachakra/php-enum/blob/25f0bf2d4f8ab304a3d2509010e362484425e34c/examples/NativeTraits/UseTrait/JoinsEnumValues.php).
+`JoinsEnumValues` is an example of an application-defined trait, not a library API. It builds on `values()` and optionally excludes empty strings while preserving valid values such as `'0'`. See [UseTrait / JoinsEnumValues](https://github.com/gachakra/php-enumex/blob/553c95e735aa88df371a59084cadb263815aba50/examples/NativeTraits/UseTrait/JoinsEnumValues.php).
 
 ### Running the native enum examples
 
@@ -411,8 +696,14 @@ php -d zend.assertions=1 examples/NativeExtension/Presentation/OrderStatus.php
 php -d zend.assertions=1 examples/NativeExtension/External/PaymentStatus.php
 php -d zend.assertions=1 examples/NativeExtension/Inheritance/Permission.php
 php -d zend.assertions=1 examples/NativeExtension/Strategies/AirmailPostage.php
+php -d zend.assertions=1 examples/NativeExtension/Strategies/AirmailPostageByFactory.php
+php -d zend.assertions=1 examples/NativeExtension/Strategies/AirmailPostageByType.php
+php -d zend.assertions=1 examples/NativeExtension/Strategies/AirmailPostageByEnum.php
 php -d zend.assertions=1 examples/NativeExtension/Backed/Currency.php
+php -d zend.assertions=1 examples/NativeExtension/Backed/ByteUnit.php
+php -d zend.assertions=1 examples/NativeExtension/Collections/FilePermission.php
 php -d zend.assertions=1 examples/NativeTraits/Collections/EnumCollections.php
+php -d zend.assertions=1 examples/NativeTraits/Collections/FilePermission.php
 php -d zend.assertions=1 examples/NativeTraits/UseTrait/JoinsEnumValues.php
 ```
 
@@ -441,5 +732,17 @@ php -d zend.assertions=1 examples/NativeExtension/Presentation/OrderStatus.php
 The original class-based `Enum` is still part of this library. See its dedicated documentation for usage and examples.
 
 [Read the Class-based Enum documentation](README-ClassBased.md).
+
+## Background
+
+This library was created in 2019 for PHP 7.0 and later, when PHP did not yet have built-in enums, inspired by [this article (Japanese)](https://qiita.com/Hiraku/items/71e385b56dcaa37629fe). Beyond simply defining enumerated values, its class-based `Enum` made it possible to express enumerated types with type-specific behavior and properties that could also be extended through inheritance.
+
+With the introduction of native enums in PHP 8.1, the language itself took on many of the roles previously fulfilled by this library.
+
+EnumEx has since evolved to extend the possibilities of native enums rather than replace them.
+
+Through composition with `EnumCase` and `EnumCollection`, as well as reusable traits, EnumEx makes it possible to add behavior suited to different purposes and contexts while respecting native enums.
+
+The original [class-based Enum](README-ClassBased.md) also remains part of EnumEx, enabling forms of expression that native enums cannot provide.
 
 I call it いーなめ
