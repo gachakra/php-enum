@@ -66,6 +66,7 @@ final readonly class ByteUnitHex extends EnumCase {
 
 ```php
 $units = EnumCollection::of(ByteUnit::class);
+
 $decimal = $units->wrapCasesAs(ByteUnitDecimal::from(...));
 $hex = $units->wrapCasesAs(ByteUnitHex::from(...));
 
@@ -249,6 +250,7 @@ The same context-specific behavior can be applied to a collection:
 
 ```php
 $statuses = EnumCollection::of(OrderStatus::class);
+
 $japanese = $statuses->wrapCasesAs(
     fn (OrderStatus $case)
         => new OrderStatusPresentation($case, 'ja'),
@@ -492,10 +494,12 @@ final readonly class CurrencyFormatter extends EnumCase {
 }
 
 $currency = CurrencyFormatter::from(Currency::JPY);
+
 $currency->value(); // 'JPY'
 $currency->symbol(); // '¥'
 $currency->format(1234); // '¥1,234'
 $currency->format(1234, grouping: false); // '¥1234'
+
 CurrencyFormatter::from(Currency::USD)->format(1234.5); // '$1,234.50'
 CurrencyFormatter::from(Currency::USD)->format(1234.5, grouping: false); // '$1234.50'
 CurrencyFormatter::from(Currency::EUR)->format(1234.5); // '€1,234.50'
