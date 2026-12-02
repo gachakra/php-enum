@@ -150,9 +150,104 @@ $table->get(OrderStatus::Paid, UserRole::Admin);
 
 EnumTable, EnumCasesCollection, or another name may be considered separately. A single composite is not a table. A table or product collection raises independent questions about dimensions, positional roles, laziness, combinatorial growth, keys, missing entries, type inference and duplicate axes. Do not implement it as part of the initial composite just because the concept is related. The lazy-view proposal in ADR 0008 remains deferred.
 
+## Follow-up: compose independent order and duplicate policies (2026-12-03)
+
+### Motivation
+
+After the initial record, the owner observed that the two bits of CompositeType express independent properties. Instead of giving every combination a separate enum case (and inventing names such as UniqueSequence), the construction policy itself could be composed from two native enums. This is also a concrete illustration of why combining enum cases can be useful.
+
+The current first-choice direction is:
+
+```php
+enum CompositeOrder {
+    case Sensitive;
+    case Insensitive;
+}
+
+enum CompositeDuplicates {
+    case Preserve;
+    case Remove;
+    case Reject;
+}
+```
+
+These names are the owner's current preference, not a finalized API. The earlier four-case CompositeType proposal above is retained as design history; the independent-policy approach is now the leading alternative to it. Neither has been implemented.
+
+### Order policy
+
+Sequence / Group was initially attractive, especially with a separate Unique / Multiple axis. However, Sequence implies order whereas Group only means a collection or grouping and does not necessarily imply an absence of order. Sequence / Collection has a similar problem. Bag already implies multiplicity, so it is not independent of the duplicate axis. Queue / Stack introduce FIFO / LIFO removal behavior, which is unrelated to this readonly composite. Ordered / Unordered is a familiar alternative but may suggest sorting or iteration order rather than equality. Significant / Insignificant was also considered.
+
+CompositeOrder::Sensitive and CompositeOrder::Insensitive are preferred because the enum name supplies the subject and the case name describes whether order matters. The intended concern is order sensitivity in structural comparison, not sorting, FIFO/LIFO, or discarding insertion order. Both policies can retain the supplied sequence for iteration; exact storage and iteration contracts remain to be settled. Explicit exact and order-insensitive comparisons may remain useful, independently of any policy-based comparison.
+
+### Duplicate policy: three construction behaviors
+
+The original Unique / Multiple distinction describes the resulting structure, but does not tell callers what happens when they supply a repeated case. Allowed / Forbidden, with CompositeDuplication, suggests preserving or rejecting duplicates. Requiring callers to pre-deduplicate all dynamically obtained input would omit a useful third behavior.
+
+Consider the following examples:
+
+- A travel route Japan, France, Japan needs both occurrences of Japan. Removing the final occurrence changes the route.
+- Requirements assembled from default and regional configuration may include IdentityVerification in both sources. One verification is enough; callers may not know the input in advance, so removing repetitions can be useful without throwing an exception.
+- In an approval workflow where each stage must occur at most once, Manager, Accounting, Manager is a configuration error. Removing the second Manager silently would conceal that error.
+
+Therefore the leading proposal explicitly distinguishes the following behaviors (A and B denote distinct native enum cases):
+
+| CompositeDuplicates | Input A, B, A | Intended behavior |
+| --- | --- | --- |
+| Preserve | A, B, A | Retain all occurrences |
+| Remove | A, B | Deduplicate by native case identity |
+| Reject | Exception | Refuse input containing a repeated case |
+
+The Remove example assumes first-occurrence retention, a natural provisional rule that still needs agreement. The specific exception class and message for Reject are open. Never confuse duplicate case identity with repeated enum types or equal backing values/names from different enum types. A and B can belong to the same enum type. Preserve and Reject must not silently discard input; Remove is explicitly requested normalization.
+
+Naming alternatives discussed: Multiplicity (number of occurrences), Duplication (the phenomenon), Repetition (recurrence), Uniqueness and Distinctness (properties), Redundancy (implies unwanted excess), Occurrence and Frequency (counts). Unique / Multiple is a reasonable structural vocabulary; Multiple / Unique / StrictlyUnique could distinguish normalization and validation, but the latter two produce the same unique structure. CompositeDuplicates is a short, direct subject for the action names Preserve / Remove / Reject and is the current first choice.
+
+### Two independent dimensions, six construction combinations
+
+| CompositeOrder | Preserve | Remove | Reject |
+| --- | --- | --- | --- |
+| Sensitive | Sequence/List | Ordered unique sequence (normalize) | Ordered unique sequence (validate) |
+| Insensitive | Multiset | Set (normalize) | Set (validate) |
+
+This is six construction-policy combinations but still four structural categories: Remove and Reject both yield unique cases when construction succeeds. Do not introduce six named structures merely to describe how input is processed.
+
+Order sensitivity is a structural comparison policy; duplicate handling is primarily a construction policy. Whether the latter needs to be retained on the resulting object is unresolved. In particular, two successful constructions using Remove and Reject with the same retained cases should not automatically be deemed unequal just because their construction histories differ; decide equality deliberately. If any later operation introduces cases, its duplicate policy must also be explicit. Keep the exact versus order-insensitive comparison contracts, multiplicities, strict case identity, and symmetry questions from the original record.
+
+### Revised construction sketch
+
+```php
+$composite = EnumComposite::as(
+    CompositeOrder::Sensitive,
+    CompositeDuplicates::Preserve,
+)->of(
+    Country::Japan,
+    Country::France,
+    Country::Japan,
+);
+```
+
+For dynamic requirements:
+
+```php
+$requirements = EnumComposite::as(
+    CompositeOrder::Insensitive,
+    CompositeDuplicates::Remove,
+)->of(
+    ...$defaultRequirements,
+    ...$regionalRequirements,
+);
+```
+
+A fluent alternative such as as(CompositeOrder::Sensitive)->with(CompositeDuplicates::Reject)->of(...) was discussed earlier. The two-argument as() sketch above demonstrates the preferred separation of policies from the cases; exact signatures, defaults, and whether fluent configuration is useful remain open. A subclass could select both policies in its own constructor. Preserve the earlier requirement that future shortcut factories accept cases directly rather than returning a builder. A shortcut implying uniqueness would need an explicit documented choice between Remove and Reject.
+
+A separate readonly CompositeType value object containing the two enums was also considered. It might represent the combined policy if a real use warrants it, but it is not required by the two-argument API. Do not make CompositeType depend on constructing EnumComposite if EnumComposite itself requires CompositeType to construct; avoid circular initialization. The factored design is a useful example of composition without requiring the library to bootstrap itself.
+
+### Additional validation and open decisions
+
+Before implementation, decide whether the independent-policy proposal supersedes the four-case CompositeType design; confirm names, input normalization order, exception contract, defaults (or require both policies), equality across construction histories, and where the policies live. Verify all six combinations, including repeated identical cases from multiple unpacked arrays, distinct cases with colliding names/backing values, order reversals, first-occurrence retention if adopted, duplicate rejection, and equality of retained representations constructed by different routes. Do not introduce runtime code, aliases, or a release on the basis of this follow-up alone.
+
 ## Validation and next decisions
 
-Before requesting an implementation, settle naming, the four structural policies, duplicate normalization/rejection, construction boundaries and the equality/membership contracts. Prefer a small executable prototype or domain examples to demonstrate benefit beyond native methods, ordinary value objects and the existing wrapper/collection abstractions.
+Before requesting an implementation, settle naming, structural and construction policies (including the independent-policy follow-up), duplicate normalization/rejection, construction boundaries and the equality/membership contracts. Prefer a small executable prototype or domain examples to demonstrate benefit beyond native methods, ordinary value objects and the existing wrapper/collection abstractions.
 
 Test order-sensitive reversal; repeated cases; differing multiplicities; distinct enum types with equal names/values; empty/singleton inputs if allowed; duplicate policy; readonly construction; symmetric comparisons across policies/subclasses; pure/int-backed/string-backed cases; and generic inference. Add supported PHP 8.4/8.5 tests, runnable examples and migration/documentation review if the feature is accepted. Do not publish a version or commit to a compatibility policy before scope is agreed.
 
