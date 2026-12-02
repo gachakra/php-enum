@@ -5,9 +5,9 @@
 namespace Tests\NativeTraits;
 
 use Closure;
-use Notonza\PhpEnumEx\NativeTraits\BackedEnumCollections;
-use Notonza\PhpEnumEx\NativeTraits\EnumCollections;
-use Notonza\PhpEnumEx\NativeTraits\EnumMethods;
+use Notonza\PhpEnumEx\EnumTraits\BackedEnumCollections;
+use Notonza\PhpEnumEx\EnumTraits\EnumCollections;
+use Notonza\PhpEnumEx\EnumTraits\EnumMethods;
 use LogicException;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;

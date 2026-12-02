@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Notonza\PhpEnumEx\NativeTraits;
+namespace Notonza\PhpEnumEx\EnumTraits;
 
 use Closure;
 use Notonza\PhpEnumEx\Internal\CaseFormatter;

@@ -6,7 +6,7 @@ namespace Examples\NativeExtension\Backed;
 
 require_once __DIR__ . '/../../../vendor/autoload.php';
 
-use Notonza\PhpEnumEx\NativeExtension\BackedEnumExtension;
+use Notonza\PhpEnumEx\NativeExtension\BackedEnumCase;
 
 enum Currency: string {
     case JPY = 'JPY';
@@ -14,8 +14,8 @@ enum Currency: string {
     case EUR = 'EUR';
 }
 
-/** @extends BackedEnumExtension<Currency> */
-final readonly class CurrencyFormatter extends BackedEnumExtension {
+/** @extends BackedEnumCase<Currency> */
+final readonly class CurrencyFormatter extends BackedEnumCase {
 
     public static function from(Currency $currency): self {
         return new self($currency);

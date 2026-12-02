@@ -7,7 +7,7 @@ namespace Examples\NativeExtension\Inheritance;
 require_once __DIR__ . '/../../../vendor/autoload.php';
 
 use BackedEnum;
-use Notonza\PhpEnumEx\NativeExtension\BackedEnumExtension;
+use Notonza\PhpEnumEx\NativeExtension\BackedEnumCase;
 
 enum ArticlePermission: int {
     case Read   = 1;
@@ -25,9 +25,9 @@ enum UserPermission: int {
  * Illustrative hierarchical permission model.
  *
  * @template TCase of BackedEnum
- * @extends BackedEnumExtension<TCase>
+ * @extends BackedEnumCase<TCase>
  */
-abstract readonly class PermissionPolicy extends BackedEnumExtension {
+abstract readonly class PermissionPolicy extends BackedEnumCase {
 
     abstract public function level(): int;
 

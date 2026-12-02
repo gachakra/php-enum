@@ -7,7 +7,7 @@ namespace Examples\NativeExtension\Presentation;
 require_once __DIR__ . '/../../../vendor/autoload.php';
 
 use DomainException;
-use Notonza\PhpEnumEx\NativeExtension\EnumExtension;
+use Notonza\PhpEnumEx\NativeExtension\UnitEnumCase;
 
 enum OrderStatus {
     case Pending;
@@ -20,8 +20,8 @@ enum OrderStatus {
     }
 }
 
-/** @extends EnumExtension<OrderStatus> */
-final readonly class OrderStatusPresentation extends EnumExtension {
+/** @extends UnitEnumCase<OrderStatus> */
+final readonly class OrderStatusPresentation extends UnitEnumCase {
 
     public function __construct(OrderStatus $status, private string $locale) {
         parent::__construct($status);

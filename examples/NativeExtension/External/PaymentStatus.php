@@ -18,10 +18,10 @@ namespace Examples\NativeExtension\External {
     require_once __DIR__ . '/../../../vendor/autoload.php';
 
     use Examples\NativeExtension\External\Vendor\PaymentStatus;
-    use Notonza\PhpEnumEx\NativeExtension\EnumExtension;
+    use Notonza\PhpEnumEx\NativeExtension\BackedEnumCase;
 
-    /** @extends EnumExtension<PaymentStatus> */
-    final readonly class PaymentStatusPolicy extends EnumExtension {
+    /** @extends BackedEnumCase<PaymentStatus> */
+    final readonly class PaymentStatusPolicy extends BackedEnumCase {
 
         public static function from(PaymentStatus $status): self {
             return new self($status);

@@ -5,7 +5,9 @@ declare(strict_types=1);
 namespace Notonza\PhpEnumEx\NativeExtension;
 
 use Notonza\PhpEnumEx\Internal\CaseFormatter;
+use BackedEnum;
 use LogicException;
+use Stringable;
 use UnitEnum;
 
 /**
@@ -13,7 +15,25 @@ use UnitEnum;
  *
  * @template TCase of UnitEnum
  */
-abstract readonly class EnumExtension {
+abstract readonly class EnumCase implements Stringable {
+
+    /**
+     * Constructs a standard wrapper, not an arbitrary subclass.
+     * @template T of UnitEnum
+     * @param T $case
+     * @return (T is BackedEnum ? BackedEnumCase<T> : UnitEnumCase<T>)
+     */
+    final public static function of(UnitEnum $case): self {
+        return $case instanceof BackedEnum
+            ? new BackedEnumCase($case)
+            : new UnitEnumCase($case);
+    }
+
+    abstract public function value(): int|string;
+
+    public function __toString(): string {
+        return (string) $this->value();
+    }
 
     /** @param TCase $case */
     protected function __construct(private UnitEnum $case) {
