@@ -13,6 +13,9 @@ namespace Notonza\PhpEnumEx\ClassBased\Exceptions;
 
 use DomainException;
 
+/**
+ * Indicates an unknown class-based enum name or value, or a value-map key collision.
+ */
 class EnumDomainException extends DomainException {
 
 }

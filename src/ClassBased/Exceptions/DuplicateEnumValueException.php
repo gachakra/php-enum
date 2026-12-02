@@ -14,6 +14,9 @@ namespace Notonza\PhpEnumEx\ClassBased\Exceptions;
 
 use LogicException;
 
+/**
+ * Indicates that multiple constants of a class-based enum have the same value.
+ */
 class DuplicateEnumValueException extends LogicException {
 
 }

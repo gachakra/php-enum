@@ -2,6 +2,7 @@
 
 - Status: Accepted (architectural direction)
 - Date: 2026-12-02
+- Partially superseded by [ADR 0006](0006-unify-pure-and-backed-apis.md); read the newer decision for the final shared API.
 
 ## Context
 
