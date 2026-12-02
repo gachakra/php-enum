@@ -426,7 +426,7 @@ $rateFactory = AirmailRateFactory::resolve($destination); // returns Closure
 $rates = EnumCollection::of(AirmailWeight::class)
     ->wrapCasesAs($rateFactory);
 
-calculatePostage($rates->fromValue(25)); // 90
+calculatePostage($rates->fromValue(25)); // 90 (for $destination = 'asia')
 ```
 
 Alternatively, resolve a strategy type (a class-string) and turn its factory method into a Closure ([AirmailPostageByType.php](https://github.com/gachakra/php-enumex/blob/553c95e735aa88df371a59084cadb263815aba50/examples/NativeExtension/Strategies/AirmailPostageByType.php)):
@@ -437,7 +437,7 @@ $rateType = AirmailRate::resolve($destination); // returns class-string
 $rates = EnumCollection::of(AirmailWeight::class)
     ->wrapCasesAs($rateType::from(...));
 
-calculatePostage($rates->fromValue(25)); // 90
+calculatePostage($rates->fromValue(25)); // 90 (for $destination = 'asia')
 ```
 
 Or resolve a native enum case that provides a strategy factory method ([AirmailPostageByEnum.php](https://github.com/gachakra/php-enumex/blob/553c95e735aa88df371a59084cadb263815aba50/examples/NativeExtension/Strategies/AirmailPostageByEnum.php)):
@@ -448,7 +448,7 @@ $region = AirmailRegion::resolve($destination); // returns enum
 $rates = EnumCollection::of(AirmailWeight::class)
     ->wrapCasesAs($region->rate(...));
 
-calculatePostage($rates->fromValue(25)); // 90
+calculatePostage($rates->fromValue(25)); // 90 (for $destination = 'asia')
 ```
 
 All three approaches separate strategy selection from business logic. A factory can also capture additional configuration or dependencies when constructing wrappers. The enum-based approach lets one native enum determine the behavior of another. `AirmailRateFactory`, `AirmailRate` and `AirmailRegion` are application-defined examples, not EnumEx APIs.
