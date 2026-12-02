@@ -328,11 +328,11 @@ readonly class EnumCollection implements Countable, IteratorAggregate {
      * $currencies->filter(fn (EnumCase $c): bool => $c->value() > 900);
      * // ['EUR' => EnumCase::of(Currency::EUR)]
      *
-     * @param (Closure(TElement): bool)|array<array-key, mixed> $filtering
+     * @param (Closure(TElement): bool)|array<array-key, mixed> $selector
      * @return array<string, TElement>
      */
-    final public function filter(Closure|array $filtering): array {
-        return iterator_to_array($this->iterateFilter($filtering));
+    final public function filter(array|Closure $selector): array {
+        return iterator_to_array($this->iterateFilter($selector));
     }
 
     /**
@@ -340,14 +340,45 @@ readonly class EnumCollection implements Countable, IteratorAggregate {
      * Preserves name keys and declaration order; an empty array excludes nothing.
      *
      * Example:
+     * $currencies->reject([Currency::JPY]);
+     * // ['USD' => EnumCase::of(Currency::USD), 'EUR' => EnumCase::of(Currency::EUR)]
+     *
+     * @param (Closure(TElement): bool)|array<array-key, mixed> $selector
+     * @return array<string, TElement>
+     */
+    final public function reject(array|Closure $selector): array {
+        return iterator_to_array($this->iterateReject($selector));
+    }
+
+    /**
+     * Returns wrappers for matching cases, keyed by case name in declaration order.
+     * Array selectors use the same strict matching rules as filter().
+     * Array selection creates wrappers only for selected cases. An empty array matches nothing.
+     *
+     * Example:
+     * $currencies->only([392]); // ['JPY' => EnumCase::of(Currency::JPY)]
+     * $currencies->only([EnumCase::of(Currency::JPY)]); // same native case, a newly created wrapper
+     *
+     * @param array<array-key, mixed> $selectors
+     * @return array<string, TElement>
+     */
+    final public function only(array $selectors): array {
+        return $this->filter($selectors);
+    }
+
+    /**
+     * Returns wrappers for cases not matched by the array selectors accepted by only().
+     * Preserves name keys and declaration order; an empty array excludes nothing.
+     *
+     * Example:
      * $currencies->except([Currency::JPY]);
      * // ['USD' => EnumCase::of(Currency::USD), 'EUR' => EnumCase::of(Currency::EUR)]
      *
-     * @param (Closure(TElement): bool)|array<array-key, mixed> $excluding
+     * @param array<array-key, mixed> $selectors
      * @return array<string, TElement>
      */
-    final public function except(Closure|array $excluding): array {
-        return iterator_to_array($this->iterateExcept($excluding));
+    final public function except(array $selectors): array {
+        return $this->reject($selectors);
     }
 
     /**
@@ -389,26 +420,56 @@ readonly class EnumCollection implements Countable, IteratorAggregate {
      * iterator_to_array($currencies->iterateFilter([840]));
      * // ['USD' => EnumCase::of(Currency::USD)]
      *
-     * @param (Closure(TElement): bool)|array<array-key, mixed> $filtering
+     * @param (Closure(TElement): bool)|array<array-key, mixed> $selector
      * @return Generator<string, TElement>
      */
-    final public function iterateFilter(Closure|array $filtering): Generator {
-        yield from $this->iterateCondition($filtering, false);
+    final public function iterateFilter(array|Closure $selector): Generator {
+        yield from $this->iterateCondition($selector, false);
+    }
+
+    /**
+     * Lazily yields non-matching wrappers using the same conditions, order and keys as reject().
+     * Only evaluated closure candidates or retained array candidates are wrapped as iteration advances.
+     *
+     * Example:
+     * iterator_to_array($currencies->iterateReject([392]));
+     * // ['USD' => EnumCase::of(Currency::USD), 'EUR' => EnumCase::of(Currency::EUR)]
+     *
+     * @param (Closure(TElement): bool)|array<array-key, mixed> $selector
+     * @return Generator<string, TElement>
+     */
+    final public function iterateReject(array|Closure $selector): Generator {
+        yield from $this->iterateCondition($selector, true);
+    }
+
+    /**
+     * Lazily yields matching wrappers using the same conditions, order and keys as only().
+     * Only selected array candidates are wrapped as iteration advances.
+     *
+     * Example:
+     * iterator_to_array($currencies->iterateOnly([840]));
+     * // ['USD' => EnumCase::of(Currency::USD)]
+     *
+     * @param array<array-key, mixed> $selectors
+     * @return Generator<string, TElement>
+     */
+    final public function iterateOnly(array $selectors): Generator {
+        return $this->iterateFilter($selectors);
     }
 
     /**
      * Lazily yields non-matching wrappers using the same conditions, order and keys as except().
-     * Only evaluated closure candidates or retained array candidates are wrapped as iteration advances.
+     * Only retained array candidates are wrapped as iteration advances.
      *
      * Example:
      * iterator_to_array($currencies->iterateExcept([392]));
      * // ['USD' => EnumCase::of(Currency::USD), 'EUR' => EnumCase::of(Currency::EUR)]
      *
-     * @param (Closure(TElement): bool)|array<array-key, mixed> $excluding
+     * @param array<array-key, mixed> $selectors
      * @return Generator<string, TElement>
      */
-    final public function iterateExcept(Closure|array $excluding): Generator {
-        yield from $this->iterateCondition($excluding, true);
+    final public function iterateExcept(array $selectors): Generator {
+        return $this->iterateReject($selectors);
     }
 
     /**

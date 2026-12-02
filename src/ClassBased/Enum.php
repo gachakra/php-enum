@@ -453,12 +453,12 @@ abstract class Enum {
      * Currency::filter(fn (Currency $c): bool => $c->value() === 978);
      * // ['EUR' => Currency::EUR()]
      *
-     * @param (Closure(static): bool)|array<array-key, static|bool|float|int|string|null> $filtering
+     * @param (Closure(static): bool)|array<array-key, static|bool|float|int|string|null> $selector
      * @return array<string, static>
      * @throws RootEnumMethodCallException If called directly on the abstract root Enum.
      */
-    public final static function filter(Closure|array $filtering): array {
-        return array_filter(static::elements(), self::collectionPredicate($filtering));
+    public final static function filter(array|Closure $selector): array {
+        return array_filter(static::elements(), self::collectionPredicate($selector));
     }
 
     /**
@@ -466,22 +466,56 @@ abstract class Enum {
      * An empty array excludes nothing.
      *
      * Example:
-     * Currency::except([Currency::JPY()]);
+     * Currency::reject([Currency::JPY()]);
      * // ['USD' => Currency::USD(), 'EUR' => Currency::EUR()]
-     * Currency::except([392]); // same result
+     * Currency::reject([392]); // same result
      *
-     * @param (Closure(static): bool)|array<array-key, static|bool|float|int|string|null> $excluding
+     * @param (Closure(static): bool)|array<array-key, static|bool|float|int|string|null> $selector
      * @return array<string, static>
      * @throws RootEnumMethodCallException If called directly on the abstract root Enum.
      */
-    public final static function except(Closure|array $excluding): array {
+    public final static function reject(array|Closure $selector): array {
         $elements = static::elements();
-        $predicate = self::collectionPredicate($excluding);
+        $predicate = self::collectionPredicate($selector);
 
         return array_filter(
             $elements,
             static fn (self $element): bool => !$predicate($element),
         );
+    }
+
+    /**
+     * Returns matching cached elements with original name keys and reflected constant order.
+     * Array selectors use the same strict matching rules as filter().
+     * An empty array matches nothing.
+     *
+     * Example:
+     * Currency::only([Currency::JPY()]); // ['JPY' => Currency::JPY()]
+     * Currency::only([392]); // ['JPY' => Currency::JPY()]
+     *
+     * @param array<array-key, static|bool|float|int|string|null> $selectors
+     * @return array<string, static>
+     * @throws RootEnumMethodCallException If called directly on the abstract root Enum.
+     */
+    public final static function only(array $selectors): array {
+        return self::filter($selectors);
+    }
+
+    /**
+     * Returns cached elements not matched by the array selectors accepted by only(), preserving name keys and order.
+     * An empty array excludes nothing.
+     *
+     * Example:
+     * Currency::except([Currency::JPY()]);
+     * // ['USD' => Currency::USD(), 'EUR' => Currency::EUR()]
+     * Currency::except([392]); // same result
+     *
+     * @param array<array-key, static|bool|float|int|string|null> $selectors
+     * @return array<string, static>
+     * @throws RootEnumMethodCallException If called directly on the abstract root Enum.
+     */
+    public final static function except(array $selectors): array {
+        return self::reject($selectors);
     }
 
     /**
@@ -513,13 +547,13 @@ abstract class Enum {
      * iterator_to_array(Currency::iterateFilter([840]));
      * // ['USD' => Currency::USD()]
      *
-     * @param (Closure(static): bool)|array<array-key, static|bool|float|int|string|null> $filtering
+     * @param (Closure(static): bool)|array<array-key, static|bool|float|int|string|null> $selector
      * @return Generator<string, static>
      * @throws RootEnumMethodCallException If called directly on the abstract root Enum.
      */
-    public final static function iterateFilter(Closure|array $filtering): Generator {
+    public final static function iterateFilter(array|Closure $selector): Generator {
         $elements = static::iterate();
-        $predicate = self::collectionPredicate($filtering);
+        $predicate = self::collectionPredicate($selector);
 
         $iterate = static function () use ($elements, $predicate): Generator {
             foreach ($elements as $name => $element) {
@@ -533,20 +567,20 @@ abstract class Enum {
     }
 
     /**
-     * Lazily yields non-matching elements with the same conditions, keys and order as except().
+     * Lazily yields non-matching elements with the same conditions, keys and order as reject().
      * Closure predicates are evaluated as iteration advances; element initialization is still collection-wide.
      *
      * Example:
-     * iterator_to_array(Currency::iterateExcept([392]));
+     * iterator_to_array(Currency::iterateReject([392]));
      * // ['USD' => Currency::USD(), 'EUR' => Currency::EUR()]
      *
-     * @param (Closure(static): bool)|array<array-key, static|bool|float|int|string|null> $excluding
+     * @param (Closure(static): bool)|array<array-key, static|bool|float|int|string|null> $selector
      * @return Generator<string, static>
      * @throws RootEnumMethodCallException If called directly on the abstract root Enum.
      */
-    public final static function iterateExcept(Closure|array $excluding): Generator {
+    public final static function iterateReject(array|Closure $selector): Generator {
         $elements = static::iterate();
-        $predicate = self::collectionPredicate($excluding);
+        $predicate = self::collectionPredicate($selector);
 
         $iterate = static function () use ($elements, $predicate): Generator {
             foreach ($elements as $name => $element) {
@@ -557,6 +591,38 @@ abstract class Enum {
         };
 
         return $iterate();
+    }
+
+    /**
+     * Lazily yields matching elements with the same conditions, keys and order as only().
+     * Element initialization is still collection-wide.
+     *
+     * Example:
+     * iterator_to_array(Currency::iterateOnly([840]));
+     * // ['USD' => Currency::USD()]
+     *
+     * @param array<array-key, static|bool|float|int|string|null> $selectors
+     * @return Generator<string, static>
+     * @throws RootEnumMethodCallException If called directly on the abstract root Enum.
+     */
+    public final static function iterateOnly(array $selectors): Generator {
+        return self::iterateFilter($selectors);
+    }
+
+    /**
+     * Lazily yields non-matching elements with the same conditions, keys and order as except().
+     * Element initialization is still collection-wide.
+     *
+     * Example:
+     * iterator_to_array(Currency::iterateExcept([392]));
+     * // ['USD' => Currency::USD(), 'EUR' => Currency::EUR()]
+     *
+     * @param array<array-key, static|bool|float|int|string|null> $selectors
+     * @return Generator<string, static>
+     * @throws RootEnumMethodCallException If called directly on the abstract root Enum.
+     */
+    public final static function iterateExcept(array $selectors): Generator {
+        return self::iterateReject($selectors);
     }
 
     /**

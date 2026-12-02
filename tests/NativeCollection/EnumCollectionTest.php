@@ -105,9 +105,9 @@ final class EnumCollectionTest extends TestCase {
             $this->assertTrue($collection->hasValue($value));
             foreach ([[$case], [$value], [EnumCase::of($case)]] as $condition) {
                 $this->assertSame($enum::filter($condition), $this->unwrap($collection->filter($condition)));
-                $this->assertSame($enum::except($condition), $this->unwrap($collection->except($condition)));
+                $this->assertSame($enum::reject($condition), $this->unwrap($collection->reject($condition)));
                 $this->assertSame($enum::filter($condition), $this->unwrap(iterator_to_array($collection->iterateFilter($condition))));
-                $this->assertSame($enum::except($condition), $this->unwrap(iterator_to_array($collection->iterateExcept($condition))));
+                $this->assertSame($enum::reject($condition), $this->unwrap(iterator_to_array($collection->iterateReject($condition))));
             }
         }
 
@@ -116,6 +116,8 @@ final class EnumCollectionTest extends TestCase {
         $this->assertFalse($collection->has('unknown'));
         $this->assertFalse($collection->hasValue('unknown'));
         $this->assertSame([], $collection->filter([]));
+        $this->assertSame([], $collection->only([]));
+        $this->assertSame($enum::elements(), $this->unwrap($collection->reject([])));
         $this->assertSame($enum::elements(), $this->unwrap($collection->except([])));
     }
 
@@ -168,8 +170,10 @@ final class EnumCollectionTest extends TestCase {
         $this->assertTrue($paid->is($en->fromValue('Paid')));
         $this->assertNotSame($paid, $ja->fromName('Paid'));
         $this->assertSame(['Paid'], array_keys($ja->filter(static fn (LocalizedStatus $case): bool => (string) $case === 'ja:Paid')));
+        $this->assertSame(['Pending', 'Shipped'], array_keys($ja->reject([$en->fromName('Paid')])));
         $this->assertSame(['Pending', 'Shipped'], array_keys($ja->except([$en->fromName('Paid')])));
         $this->assertSame([], $ja->filter([OtherStatus::Paid, 'ja:Paid']));
+        $this->assertSame([], $ja->only([OtherStatus::Paid, 'ja:Paid']));
         $this->assertSame(EnumCollection::class, LocalizedCollection::of(PureStatus::class)::class);
     }
 
@@ -210,8 +214,55 @@ final class EnumCollectionTest extends TestCase {
         $this->assertSame(PureStatus::Shipped, $iterator->current()->unwrap());
         $this->assertSame([PureStatus::Shipped], $generated);
         $generated = [];
+        $this->assertSame([], $collection->reject(PureStatus::cases()));
         $this->assertSame([], $collection->except(PureStatus::cases()));
         $this->assertSame([], $generated);
+    }
+
+    public function testSelectionApiPreservesKeysAndLazyFactoryEvaluation(): void {
+        $generated = [];
+        $collection = EnumCollection::of(PureStatus::class)->wrapCasesAs(
+            static function (PureStatus $case) use (&$generated): EnumCase {
+                $generated[] = $case;
+                return EnumCase::of($case);
+            },
+        );
+        $selected = $collection->iterateOnly(selectors: [PureStatus::Paid, 'Paid', 'missing']);
+        $this->assertSame([], $generated);
+        $this->assertSame(['Paid' => PureStatus::Paid], $this->unwrap(iterator_to_array($selected)));
+        $this->assertSame([PureStatus::Paid], $generated);
+        $generated = [];
+        $visited = [];
+        $remaining = $collection->iterateReject(selector: static function (EnumCase $case) use (&$visited): bool {
+            $visited[] = $case->unwrap();
+            return $case->is(PureStatus::Paid);
+        });
+        $this->assertSame([], $visited);
+        $this->assertSame([], $generated);
+        $this->assertSame(PureStatus::Pending, $remaining->current()->unwrap());
+        $this->assertSame([PureStatus::Pending], $generated);
+        $this->assertSame($generated, $visited);
+        $remaining->next();
+        $this->assertSame(PureStatus::Shipped, $remaining->current()->unwrap());
+        $this->assertSame(PureStatus::cases(), $generated);
+        $this->assertSame($generated, $visited);
+        $this->assertSame(['Paid' => PureStatus::Paid], $this->unwrap($collection->only(selectors: ['Paid'])));
+        $this->assertSame(['Pending', 'Shipped'], array_keys($collection->except(selectors: ['Paid'])));
+        $this->assertSame(['Pending', 'Shipped'], array_keys($collection->reject(selector: ['Paid'])));
+    }
+
+    public function testExplicitArrayOperationsRejectClosures(): void {
+        $collection = EnumCollection::of(PureStatus::class);
+        foreach ([$collection, PureStatus::class, \Tests\ClassBased\BasicMethods\EnumWithPublicConstructor::class] as $target) {
+            foreach (['only', 'except', 'iterateOnly', 'iterateExcept'] as $method) {
+                try {
+                    is_object($target) ? $target->$method(static fn (): bool => true) : $target::$method(static fn (): bool => true);
+                    $this->fail('Expected TypeError for ' . $method);
+                } catch (TypeError) {
+                    $this->addToAssertionCount(1);
+                }
+            }
+        }
     }
 
     public function testInvalidFactoryResult(): void {
@@ -309,6 +360,7 @@ final class EnumCollectionTest extends TestCase {
         $this->assertNull($string->tryFromValue(0));
         foreach ([false, 0.0, '0', StringStatus::Zero] as $candidate) {
             $this->assertSame([], $numeric->filter([$candidate]));
+            $this->assertSame([], $numeric->only([$candidate]));
         }
         $this->assertFalse($numeric->hasValue(false));
         $this->assertSame('00', $string->fromValue('00')->value());

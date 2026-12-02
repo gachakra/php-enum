@@ -10,5 +10,7 @@ These records capture the motivation and decisions behind PHP EnumEx, including 
 | [0004](0004-stable-identity-and-values.md) | Keep case identity and values stable; allow presentation to vary | Accepted; partially superseded by 0006 |
 | [0005](0005-v2-migration-and-validation.md) | Isolate the v2 redesign and validate it before release | Accepted; partially superseded by 0006 |
 | [0006](0006-unify-pure-and-backed-apis.md) | Unify pure and backed enum APIs | Accepted |
+| [0007](0007-selection-api.md) | Separate general and explicit array selection | Accepted |
+| [0008](0008-lazy-collection-view.md) | Consider a lazy collection view | Proposed |
 
 Accepted means the architectural direction was agreed on 2026-12-02. Open implementation details are identified separately and must not be treated as finalized API contracts. Amend or supersede these records when decisions change.

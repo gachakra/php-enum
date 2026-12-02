@@ -63,3 +63,13 @@ foreach ($custom as $element) {
 }
 
 assertType('EnumExStaticAnalysis\LocalizedStatus', (new LocalizedCollection('ja'))->fromName('Paid'));
+
+assertType('array<string, EnumExStaticAnalysis\LocalizedStatus>', $custom->only(selectors: ['Paid']));
+assertType('array<string, EnumExStaticAnalysis\LocalizedStatus>', $custom->except(selectors: ['Paid']));
+assertType('array<string, EnumExStaticAnalysis\LocalizedStatus>', $custom->reject(selector: static fn (LocalizedStatus $case): bool => $case->label() === 'ja:Paid'));
+foreach ($custom->iterateOnly(['Paid']) as $element) {
+    assertType('EnumExStaticAnalysis\LocalizedStatus', $element);
+}
+foreach ($custom->iterateReject(['Paid']) as $element) {
+    assertType('EnumExStaticAnalysis\LocalizedStatus', $element);
+}

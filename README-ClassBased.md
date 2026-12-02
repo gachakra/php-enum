@@ -101,14 +101,14 @@ $element->is(PublicEnumChild::elements()['ELEMENT1']); // true
 $element->is(PublicEnumChild::valueToElement()['element1']); // true
 ```
 
-`filter()` returns matching elements, while `except()` returns non-matching elements. Both accept a closure or an array of enum elements and values, preserve constant names as keys and element order, compare enum elements by equality, and compare raw values strictly. An empty array matches no elements.
+`filter()` and `reject()` accept a closure or an array of enum elements and values, returning matching and non-matching elements respectively. `only()` and `except()` are array-only forms of `filter()` and `reject()`. All preserve constant names as keys and element order, compare enum elements by equality, and compare raw values strictly. An empty array matches no elements.
 
 ```php
 PublicEnumChild::filter(
     fn (PublicEnumChild $element): bool
         => $element->is(PublicEnumChild::ELEMENT1()),
 );
-PublicEnumChild::filter([
+PublicEnumChild::only([
     'element1',
     PublicEnumChild::ELEMENT2,
     PublicEnumChild::ELEMENT3(),
@@ -118,7 +118,7 @@ PublicEnumChild::except([
 ]);
 ```
 
-`iterate()` yields all elements as a Generator. `iterateFilter()` and `iterateExcept()` accept the same conditions as `filter()` and `except()`, but evaluate them lazily as the iterator advances. All three iterators preserve the element names as keys.
+`iterate()` yields all elements as a Generator. `iterateFilter()`, `iterateReject()`, `iterateOnly()` and `iterateExcept()` accept the same selectors as their array-returning counterparts and evaluate them lazily as the iterator advances. All iterators preserve the element names as keys.
 
 ```php
 foreach (PublicEnumChild::iterateExcept([

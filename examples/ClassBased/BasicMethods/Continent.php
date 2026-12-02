@@ -107,6 +107,10 @@ final class Continent extends Enum {
                     'AFRICA', 'ASIA', 'EUROPE', 'NORTH_AMERICA', 'SOUTH_AMERICA', 'AUSTRALIA',
             ]);
     assert(iterator_to_array(Continent::iterateExcept([Continent::ANTARCTICA()])) === $inhabited);
+    assert(Continent::reject(static fn (Continent $element): bool => $element->is(Continent::ANTARCTICA())) === $inhabited);
+    assert(iterator_to_array(Continent::iterateReject([6])) === $inhabited);
+    assert(Continent::only([2]) === ['ASIA' => Continent::ASIA()]);
+    assert(iterator_to_array(Continent::iterateOnly([2])) === Continent::only([2]));
 
     assert(Continent::toStrings() === [
                     'AFRICA'        => '1',

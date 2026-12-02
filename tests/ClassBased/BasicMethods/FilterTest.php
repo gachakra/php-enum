@@ -13,7 +13,7 @@ class FilterTest extends TestCase {
         $element = EnumWithPublicConstructor::ELEMENT2();
 
         $filtered = EnumWithPublicConstructor::filter(
-            filtering: fn (EnumWithPublicConstructor $candidate): bool => $candidate->equals($element),
+            selector: fn (EnumWithPublicConstructor $candidate): bool => $candidate->equals($element),
         );
 
         $this->assertSame(['ELEMENT2' => $element], $filtered);
@@ -28,6 +28,7 @@ class FilterTest extends TestCase {
 
         $this->assertSame(EnumWithPublicConstructor::elements(), $filtered);
         $this->assertSame([], EnumWithPublicConstructor::filter([EnumWithProtectedConstructor::ELEMENT1()]));
+        $this->assertSame([], EnumWithPublicConstructor::only([EnumWithProtectedConstructor::ELEMENT1()]));
     }
 
     public function testSelectionAndExclusionShareStrictMatching(): void {
@@ -44,23 +45,23 @@ class FilterTest extends TestCase {
 
         foreach ($conditions as $condition) {
             $this->assertSame($second, $enum::filter($condition));
-            $this->assertSame($first, $enum::except($condition));
+            $this->assertSame($first, $enum::reject($condition));
             $this->assertSame($second, iterator_to_array($enum::iterateFilter($condition)));
-            $this->assertSame($first, iterator_to_array($enum::iterateExcept($condition)));
+            $this->assertSame($first, iterator_to_array($enum::iterateReject($condition)));
         }
 
         foreach ([[], ['unknown'], [EnumWithProtectedConstructor::ELEMENT1()]] as $condition) {
             $this->assertSame([], $enum::filter($condition));
-            $this->assertSame($all, $enum::except($condition));
+            $this->assertSame($all, $enum::reject($condition));
             $this->assertSame([], iterator_to_array($enum::iterateFilter($condition)));
-            $this->assertSame($all, iterator_to_array($enum::iterateExcept($condition)));
+            $this->assertSame($all, iterator_to_array($enum::iterateReject($condition)));
         }
 
         $condition = [$enum::ELEMENT2(), 'element1', $enum::ELEMENT1()];
         $this->assertSame($all, $enum::filter($condition));
-        $this->assertSame([], $enum::except($condition));
+        $this->assertSame([], $enum::reject($condition));
         $this->assertSame($all, iterator_to_array($enum::iterateFilter($condition)));
-        $this->assertSame([], iterator_to_array($enum::iterateExcept($condition)));
+        $this->assertSame([], iterator_to_array($enum::iterateReject($condition)));
     }
 
     public function testSelectionAndExclusionDistinguishBooleanAndFloatValues(): void {
@@ -84,16 +85,24 @@ class FilterTest extends TestCase {
         foreach ([[$boolean, [0, '0', 0.0], false], [$float, [0, '0', false], 0.0]] as [$example, $nonMatches, $value]) {
             $all = $example::elements();
             $this->assertSame([], $example::filter($nonMatches));
+            $this->assertSame([], $example::only($nonMatches));
+            $this->assertSame($all, $example::reject($nonMatches));
             $this->assertSame($all, $example::except($nonMatches));
             $this->assertSame([], iterator_to_array($example::iterateFilter($nonMatches)));
+            $this->assertSame([], iterator_to_array($example::iterateOnly($nonMatches)));
+            $this->assertSame($all, iterator_to_array($example::iterateReject($nonMatches)));
             $this->assertSame($all, iterator_to_array($example::iterateExcept($nonMatches)));
 
             $element = $example::fromValue($value);
             $selected = [$element->name() => $element];
             $remaining = array_diff_key($all, $selected);
             $this->assertSame($selected, $example::filter([$value]));
+            $this->assertSame($selected, $example::only([$value]));
+            $this->assertSame($remaining, $example::reject([$value]));
             $this->assertSame($remaining, $example::except([$value]));
             $this->assertSame($selected, iterator_to_array($example::iterateFilter([$value])));
+            $this->assertSame($selected, iterator_to_array($example::iterateOnly([$value])));
+            $this->assertSame($remaining, iterator_to_array($example::iterateReject([$value])));
             $this->assertSame($remaining, iterator_to_array($example::iterateExcept([$value])));
         }
     }
@@ -109,11 +118,16 @@ class FilterTest extends TestCase {
         };
 
         $this->assertSame([], $example::filter([false, '0', 0.0]));
+        $this->assertSame([], $example::only([false, '0', 0.0]));
         $selected = ['NONE' => $example::fromValue(null)];
         $remaining = ['ZERO' => $example::fromValue(0)];
         $this->assertSame($selected, $example::filter([null]));
+        $this->assertSame($selected, $example::only([null]));
+        $this->assertSame($remaining, $example::reject([null, false, '0', 0.0]));
         $this->assertSame($remaining, $example::except([null, false, '0', 0.0]));
         $this->assertSame($selected, iterator_to_array($example::iterateFilter([null])));
+        $this->assertSame($selected, iterator_to_array($example::iterateOnly([null])));
+        $this->assertSame($remaining, iterator_to_array($example::iterateReject([null, false, '0', 0.0])));
         $this->assertSame($remaining, iterator_to_array($example::iterateExcept([null, false, '0', 0.0])));
     }
 }
