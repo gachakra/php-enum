@@ -418,31 +418,7 @@ array_keys($europe->filter($affordable)); // []
 
 The concrete strategies above are selected explicitly for illustration. In an application, configuration or runtime context can determine the strategy through a factory, a resolver, or a dependency injection container. The collection does not need to know how that choice was made.
 
-For example, application-defined resolvers can expose either a factory or a strategy class:
-
-```php
-final class AirmailRate {
-
-    /** @return class-string<AirmailRateStrategy> */
-    public static function resolve(string $destination): string {
-        return match ($destination) {
-            'asia'   => AsiaAirmailRate::class,
-            'europe' => EuropeAirmailRate::class,
-            default  => throw new \InvalidArgumentException($destination),
-        };
-    }
-}
-
-final class AirmailRateFactory {
-
-    /** @return \Closure(AirmailWeight): AirmailRateStrategy */
-    public static function resolve(string $destination): \Closure {
-        $rateType = AirmailRate::resolve($destination);
-
-        return $rateType::from(...);
-    }
-}
-```
+For example, an application-defined resolver can return a factory, a strategy class, or a native enum case. The resolver implementations are omitted here; see the [complete example](examples/NativeExtension/Strategies/AirmailPostage.php).
 
 Resolve a factory (a typed Closure) and pass it directly to the collection:
 
@@ -468,7 +444,18 @@ $rates = EnumCollection::of(AirmailWeight::class)
 calculatePostage($rates->fromValue(25)); // 90
 ```
 
-Both approaches separate strategy selection from business logic. A factory can also capture additional configuration or dependencies when constructing wrappers. The `AirmailRate` and `AirmailRateFactory` classes are application examples, not EnumEx APIs.
+Or resolve a native enum case that provides a strategy factory method:
+
+```php
+$region = AirmailRegion::resolve($destination); // returns enum
+
+$rates = EnumCollection::of(AirmailWeight::class)
+    ->wrapCasesAs($region->rate(...));
+
+calculatePostage($rates->fromValue(25)); // 90
+```
+
+All three approaches separate strategy selection from business logic. A factory can also capture additional configuration or dependencies when constructing wrappers. The enum-based approach lets one native enum determine the behavior of another. `AirmailRateFactory`, `AirmailRate` and `AirmailRegion` are application-defined examples, not EnumEx APIs.
 
 The original enum remains unchanged. New strategies can be added without modifying its definition or existing strategies. The rates are illustrative, not current postal rates. The complete example also includes an Africa strategy. See [Strategies / AirmailPostage](examples/NativeExtension/Strategies/AirmailPostage.php).
 

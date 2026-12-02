@@ -81,6 +81,30 @@ final class AirmailRateFactory {
     }
 }
 
+enum AirmailRegion {
+
+    case Asia;
+    case Europe;
+    case Africa;
+
+    public static function resolve(string $destination): self {
+        return match ($destination) {
+            'asia'   => self::Asia,
+            'europe' => self::Europe,
+            'africa' => self::Africa,
+            default  => throw new \InvalidArgumentException($destination),
+        };
+    }
+
+    public function rate(AirmailWeight $weight): AirmailRateStrategy {
+        return match ($this) {
+            self::Asia   => AsiaAirmailRate::from($weight),
+            self::Europe => EuropeAirmailRate::from($weight),
+            self::Africa => AfricaAirmailRate::from($weight),
+        };
+    }
+}
+
 function calculatePostage(AirmailRateStrategy $rate): int {
     return $rate->postage();
 }
@@ -107,23 +131,38 @@ assert($europe->filter($affordable) === []);
 
 // Resolve the strategy from application configuration or runtime context.
 foreach (['asia' => 90, 'europe' => 110, 'africa' => 130] as $destination => $expected) {
-    $rateFactory = AirmailRateFactory::resolve($destination);
-    
+    $rateFactory = AirmailRateFactory::resolve($destination); // returns Closure
+
     $rates = EnumCollection::of(AirmailWeight::class)
         ->wrapCasesAs($rateFactory);
 
     assert(calculatePostage($rates->fromValue(25)) === $expected);
 
-    $rateType = AirmailRate::resolve($destination);
-    
+    $rateType = AirmailRate::resolve($destination); // returns class-string
+
     $rates = EnumCollection::of(AirmailWeight::class)
         ->wrapCasesAs($rateType::from(...));
 
     assert(calculatePostage($rates->fromValue(25)) === $expected);
+
+    $region = AirmailRegion::resolve($destination); // returns enum
+
+    $rates = EnumCollection::of(AirmailWeight::class)
+        ->wrapCasesAs($region->rate(...));
+
+    assert(calculatePostage($rates->fromValue(25)) === $expected);
+    assert($rates->fromValue(25)->unwrap() === AirmailWeight::UpTo25Grams);
 }
 
 try {
     AirmailRateFactory::resolve('unknown');
+    throw new \LogicException('Expected an invalid destination to be rejected');
+} catch (\InvalidArgumentException $exception) {
+    assert($exception->getMessage() === 'unknown');
+}
+
+try {
+    AirmailRegion::resolve('unknown');
     throw new \LogicException('Expected an invalid destination to be rejected');
 } catch (\InvalidArgumentException $exception) {
     assert($exception->getMessage() === 'unknown');
