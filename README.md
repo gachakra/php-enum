@@ -379,21 +379,14 @@ final readonly class EuropeAirmailRate extends AirmailRateStrategy {
 }
 ```
 
-Use the same enum case with different implementations:
-
-```php
-$weight = AirmailWeight::UpTo25Grams;
-
-AsiaAirmailRate::from($weight)->postage(); // 90
-EuropeAirmailRate::from($weight)->postage(); // 110
-```
-
-A business function can depend on the shared strategy type instead of selecting a destination itself:
+A business function can depend on the shared strategy type instead of selecting a destination itself. With a fixed origin, the concrete strategy determines the destination region, while the enum case determines the weight category.
 
 ```php
 function calculatePostage(AirmailRateStrategy $rate): int {
     return $rate->postage();
 }
+
+$weight = AirmailWeight::UpTo25Grams;
 
 calculatePostage(AsiaAirmailRate::from($weight)); // 90
 calculatePostage(EuropeAirmailRate::from($weight)); // 110
@@ -405,12 +398,16 @@ Use the same strategies across a collection:
 use Notonza\PhpEnumEx\EnumCollection;
 
 $weights = EnumCollection::of(AirmailWeight::class);
+
 $asia = $weights->wrapCasesAs(AsiaAirmailRate::from(...));
 $europe = $weights->wrapCasesAs(EuropeAirmailRate::from(...));
-$affordable = fn (AirmailRateStrategy $rate): bool => $rate->postage() <= 100;
 
 calculatePostage($asia->fromValue(25)); // 90
 calculatePostage($europe->fromValue(25)); // 110
+
+$affordable = fn (AirmailRateStrategy $rate): bool
+    => $rate->postage() <= 100;
+
 array_keys($asia->filter($affordable)); // ['UpTo25Grams']
 array_keys($europe->filter($affordable)); // []
 ```
