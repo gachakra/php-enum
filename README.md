@@ -231,15 +231,15 @@ The `Internal` namespace is not a public API.
 
 ## Working with enums regardless of their type
 
-EnumEx lets you work with both pure and backed enums through the same API, without having to distinguish between them.
+EnumEx lets you work with both pure enums (`UnitEnum` only) and backed enums (`BackedEnum`) through the same API, without having to distinguish between them.
 
 For example, given a pure Direction enum with North and a string-backed Currency enum with JPY = 'JPY':
 
 ```php
 use Notonza\PhpEnumEx\EnumCase;
 
-EnumCase::of(Direction::North)->value(); // 'North'
-EnumCase::of(Currency::JPY)->value();    // 'JPY'
+EnumCase::of(Direction::North)->value(); // 'North' (UnitEnum only)
+EnumCase::of(Currency::JPY)->value();    // 'JPY' (BackedEnum)
 ```
 
 A pure case's logical value is its name; a backed case's logical value is its original int or string backing value. The default string conversion uses the logical value. EnumCollection and the EnumCollections trait share the logical-value, lookup, and selection contracts. Native operations such as from() and tryFrom() remain specific to backed enums; the original native type is preserved.
