@@ -21,21 +21,21 @@ final class CaseFormatter {
      * Formats the fully qualified native enum class and case name.
      *
      * Example:
-     * CaseFormatter::canonicalName(Currency::JPY); // 'App\Currency::JPY'
+     * CaseFormatter::qualifiedName(Currency::JPY); // 'App\Currency::JPY'
      */
-    public static function canonicalName(UnitEnum $case): string {
+    public static function qualifiedName(UnitEnum $case): string {
         return $case::class . '::' . $case->name;
     }
 
     /**
-     * Formats a pure case as its canonical name, or a backed case as its canonical name plus exported value.
+     * Formats a pure case as its qualified name, or a backed case as its qualified name plus exported value.
      *
      * Example:
-     * CaseFormatter::debugOutput(Currency::JPY); // 'App\Currency::JPY => 392'
-     * CaseFormatter::debugOutput(Direction::North); // 'App\Direction::North'
+     * CaseFormatter::qualifiedInfo(Currency::JPY); // 'App\Currency::JPY => 392'
+     * CaseFormatter::qualifiedInfo(Direction::North); // 'App\Direction::North'
      */
-    public static function debugOutput(UnitEnum $case, string $delimiter = ' => '): string {
-        $name = self::canonicalName($case);
+    public static function qualifiedInfo(UnitEnum $case, string $delimiter = ' => '): string {
+        $name = self::qualifiedName($case);
 
         return $case instanceof BackedEnum
             ? $name . $delimiter . var_export($case->value, true)

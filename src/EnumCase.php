@@ -128,22 +128,22 @@ readonly class EnumCase implements Stringable {
      * Returns the original native enum's fully qualified class name followed by :: and the case name.
      *
      * Example:
-     * EnumCase::of(Currency::JPY)->canonicalName(); // 'App\Currency::JPY'
+     * EnumCase::of(Currency::JPY)->qualifiedName(); // 'App\Currency::JPY'
      */
-    final public function canonicalName(): string {
-        return CaseFormatter::canonicalName($this->unwrap());
+    final public function qualifiedName(): string {
+        return CaseFormatter::qualifiedName($this->unwrap());
     }
 
     /**
-     * Returns the canonical name and, for backed enums, the exported backing value.
+     * Returns the qualified name and, for backed enums, the exported backing value.
      *
      * Example:
-     * EnumCase::of(Currency::JPY)->debugOutput(); // 'App\Currency::JPY => 392'
-     * EnumCase::of(Direction::North)->debugOutput(); // 'App\Direction::North'
+     * EnumCase::of(Currency::JPY)->qualifiedInfo(); // 'App\Currency::JPY => 392'
+     * EnumCase::of(Direction::North)->qualifiedInfo(); // 'App\Direction::North'
      *
-     * @param string $delimiter Separator between the canonical name and backing value.
+     * @param string $delimiter Separator between the qualified name and backing value.
      */
-    final public function debugOutput(string $delimiter = ' => '): string {
-        return CaseFormatter::debugOutput($this->unwrap(), $delimiter);
+    final public function qualifiedInfo(string $delimiter = ' => '): string {
+        return CaseFormatter::qualifiedInfo($this->unwrap(), $delimiter);
     }
 }

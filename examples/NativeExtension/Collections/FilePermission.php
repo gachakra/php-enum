@@ -42,6 +42,12 @@ $mask = FilePermission::READ->value
 $permissions = EnumCollection::of(FilePermission::class);
 assert(!$permissions->isEmpty());
 assert($permissions->isNotEmpty());
+assert($permissions->nameToValue() === ['READ' => 1, 'WRITE' => 2, 'EXECUTE' => 4]);
+assert($permissions->valueToName() === [1 => 'READ', 2 => 'WRITE', 4 => 'EXECUTE']);
+assert($permissions->nameToCase()['WRITE'] === FilePermission::WRITE);
+assert($permissions->valueToCase()[2] === FilePermission::WRITE);
+assert($permissions->qualifiedNames()[1] === FilePermission::class . '::WRITE');
+assert($permissions->listQualifiedInfo(' = ')[1] === FilePermission::class . '::WRITE = 2');
 
 $empty = EnumCollection::of(NoPermission::class);
 assert($empty->isEmpty());
@@ -51,6 +57,9 @@ $checks = $permissions->wrapCasesAs(
     fn (FilePermission $case)
         => new PermissionCheck($case, $mask),
 );
+
+assert($checks->nameToElement()['WRITE']->isGranted());
+assert($checks->valueToElement()[2]->unwrap() === FilePermission::WRITE);
 
 $granted = $checks->filter(
     fn (PermissionCheck $case): bool

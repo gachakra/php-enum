@@ -73,3 +73,12 @@ foreach ($custom->iterateOnly(['Paid']) as $element) {
 foreach ($custom->iterateReject(['Paid']) as $element) {
     assertType('EnumExStaticAnalysis\LocalizedStatus', $element);
 }
+
+assertType('array<string, EnumExStaticAnalysis\\Status>', $custom->nameToCase());
+assertType('array<int|string, EnumExStaticAnalysis\\Status>', $custom->valueToCase());
+assertType('array<string, EnumExStaticAnalysis\\LocalizedStatus>', $custom->nameToElement());
+assertType('array<int|string, EnumExStaticAnalysis\\LocalizedStatus>', $custom->valueToElement());
+assertType('array<string, int|string>', $custom->nameToValue());
+assertType('array<int|string, string>', $custom->valueToName());
+assertType('list<string>', $custom->qualifiedNames());
+assertType('list<string>', $custom->listQualifiedInfo());

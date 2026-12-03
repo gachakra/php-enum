@@ -54,23 +54,23 @@ trait EnumMethods {
      * Returns the enum's fully qualified class name followed by :: and the case name.
      *
      * Example:
-     * Currency::JPY->canonicalName(); // 'App\Currency::JPY'
+     * Currency::JPY->qualifiedName(); // 'App\Currency::JPY'
      */
-    public function canonicalName(): string {
-        return CaseFormatter::canonicalName($this);
+    public function qualifiedName(): string {
+        return CaseFormatter::qualifiedName($this);
     }
 
     /**
-     * Pure cases use their canonical names; backed cases append their exported backing values using the supplied delimiter.
-     * Returns a debug string for this case.
+     * Pure cases use their qualified names; backed cases append their exported backing values using the supplied delimiter.
+     * Returns a qualified information string for this case.
      *
      * Example:
-     * Currency::JPY->debugOutput(); // 'App\Currency::JPY => 392'
-     * Direction::North->debugOutput(); // 'App\Direction::North'
+     * Currency::JPY->qualifiedInfo(); // 'App\Currency::JPY => 392'
+     * Direction::North->qualifiedInfo(); // 'App\Direction::North'
      *
      * @param string $delimiter Separator between a backed case name and its value.
      */
-    public function debugOutput(string $delimiter = ' => '): string {
-        return CaseFormatter::debugOutput($this, $delimiter);
+    public function qualifiedInfo(string $delimiter = ' => '): string {
+        return CaseFormatter::qualifiedInfo($this, $delimiter);
     }
 }

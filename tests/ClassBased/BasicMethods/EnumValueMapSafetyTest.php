@@ -33,6 +33,30 @@ class EnumValueMapSafetyTest extends TestCase {
         ], SafeFloatMapFixture::valueToElement());
     }
 
+    public function testNewMapsDelegateToHistoricalMaps(): void {
+        $this->assertSame(SafeBooleanMapFixture::constants(), SafeBooleanMapFixture::nameToValue());
+        $this->assertSame(['ON' => true, 'OFF' => false, 'NONE' => null], SafeBooleanMapFixture::nameToValue());
+        $this->assertSame(SafeBooleanMapFixture::elements(), SafeBooleanMapFixture::nameToElement());
+        $this->assertSame(SafeBooleanMapFixture::elements(), SafeBooleanMapFixture::nameToCase());
+        $this->assertSame(SafeBooleanMapFixture::valueToElement(), SafeBooleanMapFixture::valueToCase());
+        $this->assertSame([1 => 'ON', 0 => 'OFF', '' => 'NONE'], SafeBooleanMapFixture::valueToName());
+        $this->assertSame([0 => 'ZERO', '01' => 'PADDED', 'text' => 'TEXT'], SafeStringMapFixture::valueToName());
+        $this->assertSame(['1.25' => 'VALUE', '1.75' => 'OTHER'], FractionalMapFixture::valueToName());
+        $this->assertSame(FractionalMapFixture::valueToElement(), FractionalMapFixture::valueToCase());
+        $this->assertSame(['NONE' => null, 'EMPTY' => ''], CollidingStringMapFixture::nameToValue());
+    }
+
+    #[DataProvider('newValueMapAliases')]
+    public function testValueMapAliasesPreserveCollisionChecks(string $method): void {
+        $this->expectException(EnumDomainException::class);
+        CollidingStringMapFixture::$method();
+    }
+
+    public static function newValueMapAliases(): iterable {
+        yield ['valueToCase'];
+        yield ['valueToName'];
+    }
+
     public function testNullAndEmptyStringCollisionThrowsInsteadOfOverwriting(): void {
         $this->assertCount(2, CollidingStringMapFixture::elements());
         $this->assertSame(null, CollidingStringMapFixture::fromValue(null)->value());

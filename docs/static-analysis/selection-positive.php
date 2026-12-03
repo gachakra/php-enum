@@ -61,3 +61,10 @@ foreach (First::iterateFilter($targets) as $element) {
 foreach (First::iterateReject($targets) as $element) {
     assertType('EnumExSelectionStaticAnalysis\First', $element);
 }
+
+assertType('array<string, EnumExSelectionStaticAnalysis\\Colour>', Colour::nameToCase());
+assertType('array<int|string, EnumExSelectionStaticAnalysis\\Colour>', Colour::valueToCase());
+assertType('array<string, int|string>', Colour::nameToValue());
+assertType('array<int|string, string>', Colour::valueToName());
+assertType('list<string>', Colour::qualifiedNames());
+assertType('list<string>', Colour::listQualifiedInfo());

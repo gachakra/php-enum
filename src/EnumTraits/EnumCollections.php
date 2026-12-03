@@ -28,12 +28,12 @@ trait EnumCollections {
      * Returns every declared case, keyed by its exact case name, in declaration order.
      *
      * Example:
-     * Currency::elements();
+     * Currency::nameToCase();
      * // ['JPY' => Currency::JPY, 'USD' => Currency::USD, 'EUR' => Currency::EUR]
      *
      * @return array<string, static>
      */
-    public static function elements(): array {
+    public static function nameToCase(): array {
         return NativeCaseLookup::mapByName(static::cases());
     }
 
@@ -170,19 +170,49 @@ trait EnumCollections {
     }
 
     /**
+     * Returns logical values keyed by case name, in declaration order.
+     * Pure cases use their names; backed cases use their original backing values.
+     *
+     * Example:
+     * Currency::nameToValue(); // ['JPY' => 392, 'USD' => 840, 'EUR' => 978]
+     *
+     * @return array<string, int|string>
+     */
+    public static function nameToValue(): array {
+        return array_map(NativeCaseValue::of(...), NativeCaseLookup::mapByName(static::cases()));
+    }
+
+    /**
+     * Returns case names keyed by logical value, in declaration order.
+     * Uses PHP array-key conversion and rejects duplicate keys.
+     *
+     * Example:
+     * Currency::valueToName(); // [392 => 'JPY', 840 => 'USD', 978 => 'EUR']
+     *
+     * @return array<int|string, string>
+     * @throws \LogicException If two cases produce the same array key.
+     */
+    public static function valueToName(): array {
+        return array_map(
+            static fn (UnitEnum $case): string => $case->name,
+            NativeCaseValue::map(static::cases()),
+        );
+    }
+
+    /**
      * Returns cases keyed by logical value in declaration order.
      * PHP converts integer-like string array keys to integers; lookup values themselves remain unchanged.
      *
      * Example:
-     * Currency::valueToElement();
+     * Currency::valueToCase();
      * // [392 => Currency::JPY, 840 => Currency::USD, 978 => Currency::EUR]
-     * Direction::valueToElement();
+     * Direction::valueToCase();
      * // ['North' => Direction::North, 'South' => Direction::South]
      *
      * @return array<int|string, static>
      * @throws \LogicException If two cases produce the same array key.
      */
-    public static function valueToElement(): array {
+    public static function valueToCase(): array {
         return NativeCaseValue::map(static::cases());
     }
 
@@ -364,20 +394,33 @@ trait EnumCollections {
     }
 
     /**
-     * Returns debug strings for all cases in declaration order.
-     * Pure cases use their canonical names; backed cases append their exported backing values using the supplied delimiter.
+     * Returns the fully qualified enum class and case names in declaration order.
      *
      * Example:
-     * Currency::listDebugOutput();
+     * Currency::qualifiedNames();
+     * // ['App\\Currency::JPY', 'App\\Currency::USD', 'App\\Currency::EUR']
+     *
+     * @return list<string>
+     */
+    public static function qualifiedNames(): array {
+        return array_map(CaseFormatter::qualifiedName(...), static::cases());
+    }
+
+    /**
+     * Returns qualified information strings for all cases in declaration order.
+     * Pure cases use their qualified names; backed cases append their exported backing values using the supplied delimiter.
+     *
+     * Example:
+     * Currency::listQualifiedInfo();
      * // ['App\Currency::JPY => 392', 'App\Currency::USD => 840',
      * //  'App\Currency::EUR => 978']
      *
      * @return list<string>
      * @param string $delimiter Separator between a backed case name and its value.
      */
-    public static function listDebugOutput(string $delimiter = ' => '): array {
+    public static function listQualifiedInfo(string $delimiter = ' => '): array {
         return array_map(
-            static fn (UnitEnum $case): string => CaseFormatter::debugOutput($case, $delimiter),
+            static fn (UnitEnum $case): string => CaseFormatter::qualifiedInfo($case, $delimiter),
             static::cases(),
         );
     }
