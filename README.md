@@ -28,7 +28,7 @@ flowchart LR
         EC["EnumCase"] -->|wraps| Paid("OrderStatus::Paid")
     end
 
-    CaseBox ~~~ Relationship
+    CaseBox ~~~~~~~ Relationship
 
     style CaseBox fill:transparent,stroke:#64748b,stroke-width:2px,rx:12,ry:12
     style Relationship fill:transparent,stroke:transparent
