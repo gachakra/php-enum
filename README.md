@@ -235,6 +235,7 @@ The left diagrams show abstract structure; the right diagrams give concrete exam
 - [Native Enum Traits](#native-enum-traits)
   - [Working with bit flags](#working-with-bit-flags)
   - [Combine library traits with your own traits](#combine-library-traits-with-your-own-traits)
+- [Detailed documentation](#detailed-documentation)
 - [Running the native enum examples](#running-the-native-enum-examples)
 - [Running examples in Docker](#running-examples-in-docker)
 - [Class-based Enums](#class-based-enums)
@@ -261,19 +262,7 @@ composer install
 vendor/bin/phpunit
 ```
 
-The public APIs are organized by approach:
-
-| Namespace | Purpose |
-| --- | --- |
-| `Notonza\PhpEnumEx\Extension\Case` | `EnumCase` |
-| `Notonza\PhpEnumEx\Extension\Collection` | `EnumCollection` |
-| `Notonza\PhpEnumEx\Extension\Composite` | `EnumComposite`, `EnumCompositeBuilder`, `CompositeOrder`, and `CompositeDuplicates` |
-| `Notonza\PhpEnumEx\EnumTraits` | `EnumMethods` and `EnumCollections` |
-| `Notonza\PhpEnumEx\ClassBased` | Original class-based Enum and its exceptions |
-
-The `Internal` namespace is not a public API.
-
-**Migration from v2:** move imports of `Notonza\PhpEnumEx\EnumCase` to `Notonza\PhpEnumEx\Extension\Case\EnumCase` and `Notonza\PhpEnumEx\EnumCollection` to `Notonza\PhpEnumEx\Extension\Collection\EnumCollection`. The composite types are new in v3. Update fully qualified type references, PHPDoc, and configuration containing class names as well. The class names, PSR-4 root, EnumTraits and ClassBased namespaces remain unchanged. No legacy namespace aliases are provided. If an application persists PHP objects or class names containing the old namespaces, handle that migration explicitly.
+**Upgrading from v2?** See the [v3 migration guide](docs/api/migration-v3.md) for namespace changes, renamed methods and compatibility considerations.
 
 ## Choosing an approach
 
@@ -288,9 +277,7 @@ The `Internal` namespace is not a public API.
 
 ## Working with enums regardless of their type
 
-EnumEx lets you work with both pure enums (`UnitEnum` only) and backed enums (`BackedEnum`) through the same API, without having to distinguish between them.
-
-For example, given a pure Direction enum with North and a string-backed Currency enum with JPY = 'JPY':
+EnumEx provides a common API for pure and backed enums. A pure case's logical value is its name; a backed case's logical value is its original int or string backing value.
 
 ```php
 use Notonza\PhpEnumEx\Extension\Case\EnumCase;
@@ -299,7 +286,7 @@ EnumCase::of(Direction::North)->value(); // 'North' (UnitEnum only)
 EnumCase::of(Currency::JPY)->value();    // 'JPY' (BackedEnum)
 ```
 
-A pure case's logical value is its name; a backed case's logical value is its original int or string backing value. The default string conversion uses the logical value. EnumCollection and the EnumCollections trait share the logical-value, lookup, and selection contracts. Native operations such as from() and tryFrom() remain specific to backed enums; the original native type is preserved.
+See [common native enum contracts](docs/api/common.md).
 
 ## Useful patterns
 
@@ -837,13 +824,9 @@ For a simple method that naturally belongs to an enum you control, prefer an ord
 
 ### Extension contract
 
-- Extensions wrap a native case; they are not themselves `UnitEnum` or `BackedEnum`.
-- Concrete extensions should accept the specific enum type in a constructor or factory, and declare the generic type with `@extends EnumCase<YourEnum>`.
-- A subclass overriding the constructor must call `parent::__construct()` with the wrapped case. Readonly subclasses may add their own initialized readonly state. If the parent constructor is omitted, case access throws `LogicException`. Readonly does not enforce deep immutability of additional objects.
-- `unwrap()` returns the original case. `is()` and `isNot()` compare native case identity, even across different extension classes; additional wrapper state is ignored. Wrapper object identity is not guaranteed.
-- `qualifiedName()` uses the native enum class and case name. `qualifiedInfo()` adds the exported backing value for backed cases; pure cases show only the qualified name.
-- `EnumCase::of($case)` creates a standard wrapper for any native case. `value()` always returns an int or string; `__toString()` may be overridden for presentation without changing logical values or identity.
-- Choose domain names for native enums and role-specific names for wrappers, e.g. `OrderStatus` and `OrderStatusPresentation`, or `AirmailWeight` and `AirmailRateStrategy`.
+Extensions preserve the original native case. `unwrap()` returns that case, and `is()` / `isNot()` compare native case identity rather than wrapper state.
+
+See the [EnumCase reference](docs/api/enum-case.md#extension-contract) for construction, typing and identity contracts.
 
 ## Composing Enum Extensions
 
@@ -895,9 +878,7 @@ $badge->is($presentation);    // true
 $badge->is(OrderStatus::Paid); // true
 ```
 
-The badge retains the presentation object, delegates its localized label and supplies its own color policy. The original native case remains the identity of both extensions. Additional context and wrapper class do not participate in is(). This is explicit composition and delegation, not an automatic wrapper-flattening mechanism.
-
-Rewrapping a case through unwrap() alone does not retain the previous wrapper. Use explicit composition when the existing extension's state or behavior must remain available.
+The badge explicitly retains and delegates to the presentation object while preserving native case identity. See [composition contracts](docs/api/enum-case.md#composing-enum-extensions).
 
 See [Composition / OrderStatusBadge](https://github.com/gachakra/php-enumex/blob/21843ce4cc3856c09260422236763ce2a54c3fc8/examples/NativeExtension/Composition/OrderStatusBadge.php) for the runnable example, including additional statuses and locale checks.
 
@@ -922,13 +903,7 @@ foreach ($japanese as $name => $presentation) {
 }
 ```
 
-- `of()` selects the enum type; `wrapCasesAs()` returns a new standard collection with a replacement factory that receives the original native case. The default factory is `EnumCase::of(...)`. No wrapper is generated until needed, and wrappers are not cached.
-- A factory must return an `EnumCase` wrapping the exact input case; non-wrapper results throw `TypeError`, different cases throw `LogicException`. Factory exceptions propagate, including in try lookups.
-- `nameToElement()`, selection operations and iterators preserve declaration order and case-name keys. `foreach` and `count()` are supported. `random()` throws `ValueError` for an empty enum.
-- `fromName()` / `fromValue()` throw `ValueError` for missing cases; their try variants return null for misses. Non-string names or non-int/string values throw `TypeError` even in weak mode. `has()` and `hasValue()` return false for invalid inputs. Pure logical values are case names.
-- `names()`, `values()`, `count()`, `isEmpty()`, `isNotEmpty()`, `has()`, `hasValue()`, `qualifiedNames()` and `listQualifiedInfo()` do not create wrappers. `isEmpty()` checks whether the enum declares zero cases; `isNotEmpty()` is its complement. `valueToElement()` follows PHP array-key conversion rules and rejects duplicate resulting keys before invoking the factory.
-- Custom readonly collection subclasses must pass an explicit typed factory to the protected parent constructor; the standard public factories create the base collection, not arbitrary subclasses.
-- Compatibility note for upgrades from v2.0.0: the new final collection methods can conflict with methods already declared by custom subclasses. Rename conflicting methods before upgrading. See the mapping and qualified-formatting migration notes below, including new `isEmpty()` and `isNotEmpty()` methods.
+See the [EnumCollection reference](docs/api/enum-collection.md) for factory, lookup, iteration, typing and exception contracts.
 
 ### Mapping Operations
 
@@ -947,24 +922,11 @@ $japanese->nameToElement()['Paid']; // OrderStatusPresentation wrapper
 $japanese->valueToElement()['Paid']->unwrap(); // OrderStatus::Paid
 ```
 
-For an int-backed Currency enum with JPY = 392, USD = 840 and EUR = 978, the same methods produce the following mappings:
-
-| Operation | Result |
-| --- | --- |
-| `nameToValue()` | `['JPY' => 392, 'USD' => 840, 'EUR' => 978]` |
-| `valueToName()` | `[392 => 'JPY', 840 => 'USD', 978 => 'EUR']` |
-| `nameToCase()` | `['JPY' => Currency::JPY, ...]` |
-| `valueToCase()` | `[392 => Currency::JPY, ...]` |
-| `nameToElement()` | `['JPY' => EnumCase::of(Currency::JPY), ...]` |
-| `valueToElement()` | `[392 => EnumCase::of(Currency::JPY), ...]` |
-
-All maps preserve declaration order. Only element maps invoke the wrapper factory; case and scalar maps work directly with the native cases. Name-to-value maps retain original logical values, including numeric strings. Value-keyed maps use PHP array-key conversion (for example, the string '0' becomes the integer key 0) and throw LogicException on duplicate keys. Value-to-element maps validate all keys before invoking the factory. Empty enums return empty maps.
-
-The native EnumCollections trait provides the four case and scalar maps as static operations. It has no wrapper factory, so it does not provide element maps. Native `cases()` remains a list, and `fromName()` / `fromValue()` remain individual strict lookups rather than map access.
+See [mapping operations](docs/api/enum-collection.md#mapping-operations) for all six maps, key conversion and collision rules.
 
 ### Qualified names and information
 
-`qualifiedName()` identifies the case by its native enum class and case name; `qualifiedInfo()` also includes the exported backing value for backed cases. These are technical, human-readable strings for diagnostics, logs and developer tools, not stable business identifiers. Pure cases use only their qualified name. Neither method prints or changes state.
+`qualifiedName()` identifies the case by its native enum class and case name; `qualifiedInfo()` also includes the exported backing value for backed cases.
 
 ```php
 EnumCase::of(OrderStatus::Paid)->qualifiedName(); // e.g. 'App\\OrderStatus::Paid'
@@ -973,9 +935,9 @@ $statuses->qualifiedNames(); // list of qualified names
 $statuses->listQualifiedInfo(' = '); // list of qualified information strings
 ```
 
-The default delimiter is `' => '` for backed cases. Both collection operations return a list in declaration order without creating wrappers. The native traits provide the corresponding single-case and static collection operations.
+See [qualified names and information](docs/api/common.md#qualified-names-and-information) for formatting details.
 
-**Migration from v2:** for native EnumCase and EnumMethods, replace `canonicalName()` with `qualifiedName()` and `debugOutput()` with `qualifiedInfo()`. Replace `listDebugOutput()` with `listQualifiedInfo()` on EnumCollection and EnumCollections. Replace EnumCollection's `elements()` with `nameToElement()`, and the EnumCollections trait's `elements()` / `valueToElement()` with `nameToCase()` / `valueToCase()`. EnumCollection's `valueToElement()` is unchanged. Check application-defined methods for collisions with new or renamed methods provided by the native traits and with final methods inherited from extension classes. The historical [Class-based Enum API](README-ClassBased.md#mapping-and-qualified-information-aliases) retains its original names, but new methods may conflict with subclass methods or case-insensitive constant shortcuts.
+
 
 ### Selection Operations
 
@@ -999,9 +961,7 @@ foreach ($statuses->iterateOnly([OrderStatus::Paid]) as $name => $case) {
 }
 ```
 
-Array selection matches native case identity (including the case inside an `EnumCase` wrapper) or exact logical values, not wrapper reference identity. An empty array matches nothing: inclusion returns no elements and exclusion retains all elements. Closure selectors receive the configured wrapper. Array selection constructs only retained wrappers; closure selection constructs one wrapper per evaluated case.
-
-The same selection operations are available as static methods on the native collection trait and [Class-based Enum](README-ClassBased.md). To exclude cases using a closure, use `reject()` or `iterateReject()`, not `except()` or `iterateExcept()`.
+The same selection operations are available on native enum traits and [Class-based Enum](README-ClassBased.md). See [selection operations](docs/api/enum-collection.md#selection-operations) for matching and evaluation rules.
 
 ## Native Enum Composites
 
@@ -1065,7 +1025,7 @@ count($requirements); // 3
 $requirements->has(Requirement::AddressVerification); // true
 ```
 
-When merging requirements, a repeated verification is needed only once, and the order does not affect comparison. Both order policies preserve input order in storage and iteration. Duplicate handling is a construction policy: Preserve retains occurrences, Remove retains the first occurrence of each case, and Reject throws InvalidArgumentException if a case is repeated. Duplicate detection uses native case identity, not names or backing values.
+When merging requirements, a repeated verification is needed only once, and the order does not affect comparison. Both order policies preserve input order in storage and iteration. See [order and duplicate policies](docs/api/enum-composite.md#order-and-duplicate-policies) for the complete contract.
 
 | Order | Preserve | Remove | Reject |
 | --- | --- | --- | --- |
@@ -1076,7 +1036,7 @@ For more policy examples, see [Composite / ConstructionPolicies](https://github.
 
 ### Structural equality
 
-`equalsExactly()` compares the retained sequence; `equalsIgnoringOrder()` compares multiplicities without order. Both ignore the construction and comparison policies. `equals()` requires the same order policy on both operands and uses the corresponding comparison. Subclass and additional state do not affect these comparisons.
+Compare the retained sequence with `equalsExactly()`, multiplicities with `equalsIgnoringOrder()`, or use the configured order policy with `equals()`. See [structural equality](docs/api/enum-composite.md#structural-equality) for the full comparison contract.
 
 For example, the same countries in a different order have the same multiplicities but are not the same sequence:
 
@@ -1100,9 +1060,9 @@ $a->equals($b); // true
 
 ### Membership and access
 
-Use `has()`, `hasAll()`, and `hasAny()` to check membership. Repeated targets in hasAll() require repeated occurrences. Empty and singleton composites are supported. `isEmpty()` and `isNotEmpty()` check whether the composite itself contains any cases. `hasAll()` with no targets is true and `hasAny()` with no targets is false, regardless of whether the composite is empty. `at()` throws OutOfBoundsException for a missing zero-based index. Named variadic keys are not retained.
+Use `has()`, `hasAll()`, and `hasAny()` to check membership; `at()` accesses cases by zero-based index. Native PHP serialization is not supported.
 
-Native PHP serialization and deserialization are not supported yet. The final `__serialize()` and `__unserialize()` hooks throw `LogicException` for serialization and ordinary object-format restoration of EnumComposite and its subclasses. Subclasses implementing the legacy `Serializable` interface are outside the supported serialization contract: PHP can dispatch legacy `C` records directly to their `unserialize()` method, bypassing the inherited hook. Do not use this interface to persist composites. Persist the required domain data explicitly and reconstruct the composite through its normal construction API instead.
+See [membership, access and serialization contracts](docs/api/enum-composite.md#membership-and-access).
 
 ### Domain-specific composites
 
@@ -1139,7 +1099,7 @@ final readonly class OrderStatusPolicy extends EnumComposite {
 }
 ```
 
-Use the typed properties when the roles matter. The composite's structural comparison and membership operations remain available, and both status and role participate in equality. The standard of() and as()->of() factories always create a standard EnumComposite, not a subclass.
+Use the typed properties when the roles matter. Both cases participate in structural comparison. See [domain-specific composites](docs/api/enum-composite.md#domain-specific-composites) for subclass and factory contracts.
 
 See [EnumComposite](https://github.com/gachakra/php-enumex/blob/21843ce4cc3856c09260422236763ce2a54c3fc8/examples/NativeExtension/Composite/EnumComposite.php) for runnable examples, including typed subclasses, dynamic requirements and duplicate rejection.
 
@@ -1167,10 +1127,9 @@ Status::fromValue('paid') === Status::Paid; // true
 Status::Paid->qualifiedInfo(); // Status::Paid => 'paid'
 ```
 
-- `EnumCollections` works with pure and backed enums. Both support `nameToCase()`, `nameToValue()`, `valueToCase()`, `valueToName()`, `names()`, `count()`, `has()`, `of()` (alias of `fromName()`), `fromName()`, `tryFromName()`, `values()`, `hasValue()`, `fromValue()`, `tryFromValue()`, `qualifiedNames()`, `filter()`, `reject()`, `only()`, `except()`, `iterate()`, `iterateFilter()`, `iterateReject()`, `iterateOnly()`, `iterateExcept()`, `random()` and `listQualifiedInfo()`.
-- `EnumMethods` adds `value()`, `is()`, `isNot()`, `qualifiedName()` and `qualifiedInfo()`. Both traits are stateless.
-- Collection operations follow the same strict lookup, matching, key and order rules as the instance collection, but yield native cases rather than wrappers. Closure predicates receive native cases. Built-in operations use the declared native cases directly, not other application-overridable trait methods.
-- Pure enum logical values are case names; backed enum logical values are backing values. Native `cases()`, `from()` and `tryFrom()` are unchanged. Traits are opt-in; resolve method-name conflicts in the consuming enum.
+`EnumCollections` provides static operations over native cases; `EnumMethods` provides single-case operations. Both work with pure and backed enums.
+
+See the [native enum traits reference](docs/api/enum-traits.md) for the method list and detailed contracts.
 
 For example, a pure enum can use exactly the same value operations:
 
@@ -1258,76 +1217,37 @@ ShipmentStatus::joinValues(';', skipEmpty: true); // '0;1;2'
 
 `JoinsEnumValues` is an example of an application-defined trait, not a library API. It builds on `values()` and optionally excludes empty strings while preserving valid values such as `'0'`. See [UseTrait / JoinsEnumValues](https://github.com/gachakra/php-enumex/blob/21843ce4cc3856c09260422236763ce2a54c3fc8/examples/NativeTraits/UseTrait/JoinsEnumValues.php).
 
+## Detailed documentation
+
+See the [documentation index](docs/README.md) for the complete API reference, [public namespaces](docs/api/README.md), migration guide and development documentation.
+
 ## Running the native enum examples
 
-The examples use directory-based `Examples\...` namespaces and are available in the linked source revision, not in the Composer dist archive. To run them, use a Git checkout of the corresponding version and run `composer install` first. Run each script independently with assertions enabled:
+From a Git checkout with dependencies installed, run each script independently with assertions enabled:
 
 ```bash
 php -d zend.assertions=1 examples/NativeExtension/Presentation/OrderStatus.php
-php -d zend.assertions=1 examples/NativeExtension/Composition/OrderStatusBadge.php
-php -d zend.assertions=1 examples/NativeExtension/Composite/EnumComposite.php
-php -d zend.assertions=1 examples/NativeExtension/Composite/ConstructionPolicies.php
-php -d zend.assertions=1 examples/NativeExtension/External/PaymentStatus.php
-php -d zend.assertions=1 examples/NativeExtension/Inheritance/Permission.php
-php -d zend.assertions=1 examples/NativeExtension/Strategies/AirmailPostage.php
-php -d zend.assertions=1 examples/NativeExtension/Strategies/AirmailPostageByFactory.php
-php -d zend.assertions=1 examples/NativeExtension/Strategies/AirmailPostageByType.php
-php -d zend.assertions=1 examples/NativeExtension/Strategies/AirmailPostageByEnum.php
-php -d zend.assertions=1 examples/NativeExtension/Backed/Currency.php
-php -d zend.assertions=1 examples/NativeExtension/Backed/ByteUnit.php
-php -d zend.assertions=1 examples/NativeExtension/Collections/FilePermission.php
-php -d zend.assertions=1 examples/NativeTraits/Collections/EnumCollections.php
-php -d zend.assertions=1 examples/NativeTraits/Collections/FilePermission.php
-php -d zend.assertions=1 examples/NativeTraits/UseTrait/JoinsEnumValues.php
 ```
+
+See the [complete example list](docs/development/examples.md). Examples are not included in Composer dist archives.
 
 ## Running examples in Docker
 
-From a Git checkout (not the installed Composer package):
-
-If migrating an existing development environment, run `docker compose down --remove-orphans` with the previous Compose configuration and project name before switching to this configuration. This removes the old fixed-name containers and custom network without deleting `vendor/` or the named cache volume. If the project name changes, the old cache remains in its original project-scoped volume.
+From a Git checkout, use Docker Compose 2.39.3 or later so that the local build provenance setting is correctly forwarded to Bake.
 
 ```bash
 docker compose up -d --build --remove-orphans
-docker compose ps -a
+docker compose exec php bash
 ```
 
-Docker is a CLI-only development environment; no HTTP service or host port is published. The `--remove-orphans` option also removes the obsolete Nginx service if you used an older checkout.
-
-The default Compose project name is `php-enumex`. Compose manages container names and the default project network automatically. Both services use the same PHP 8.4 CLI image, tagged `php-enumex:local-${COMPOSE_PROJECT_NAME}` (by default, `php-enumex:local-php-enumex`), and mount the project directory. Use `docker compose -p <project-name>` consistently to isolate Compose resources for another checkout; separate checkouts also keep their bind-mounted `vendor/` directories separate. Compose supplies `COMPOSE_PROJECT_NAME` automatically. Docker image tags are limited to 128 characters, so the `local-` prefix leaves at most 122 characters for the project name; use `-p` to select a shorter name if necessary. Only the `composer` service builds the shared local image; the `php` service uses that image without pulling it. To build the image explicitly, run `docker compose build composer`. To apply the built image, run `docker compose up -d --no-build`. An actual change to the image may recreate the PHP container and interrupt active shell sessions.
-
-Build provenance attestations are disabled for this local development image so that changes in attestation metadata alone do not alter the OCI index digest during otherwise unchanged cached rebuilds. The explicit `provenance: "disabled=true"` form is forwarded by the Compose 2.40.3 Bake build path, where `provenance: false` can be omitted. Use Docker Compose 2.39.3 or later for this workaround: earlier versions such as 2.39.0 accept the build provenance setting but do not forward it to Bake. This choice is limited to the local development image, not images published for distribution.
-
-The one-shot `composer` service installs the locked development dependencies into the host project's `vendor/` directory, then exits. On a fresh startup with `docker compose up`, the `php` service waits for Composer to exit successfully and then remains available for development. The host IDE and both services see the same installed dependencies. The named `composer-cache` volume retains downloaded package data independently of the installed dependencies.
-
-An exited Composer service with exit code 0 is expected. If installation fails during a fresh startup, the dependent PHP service does not start; inspect `docker compose logs composer`. This startup condition is not a continuous dependency health check: an already-running PHP container can remain available after a failed installation, and `docker compose restart` does not guarantee successful dependency synchronization. Use the explicit Composer command below to synchronize dependencies while PHP is running, and check its exit status before running tests.
-
-Enter the PHP container to run examples or tests:
-
 ```bash
-docker compose exec php bash
-
 php -d zend.assertions=1 examples/NativeExtension/Presentation/OrderStatus.php
 vendor/bin/phpunit
 ```
 
-After switching branches, changing the lock file, or recovering from a failed installation, synchronize dependencies explicitly (also when PHP is already running):
+Exit the shell and run `docker compose down` when finished.
 
-```bash
-docker compose run --rm composer
-```
-
-To deliberately update dependency versions and the lock file:
-
-```bash
-docker compose run --rm composer composer update
-```
-
-The service command can also be overridden with other Composer commands. Avoid running tests or another Composer installation while the shared `vendor/` directory is being modified. The current development image runs as root; on native Linux, files created in the bind mount may be owned by root.
-
-Use `docker compose down` to stop and remove the development containers. The host `vendor/` directory and the named download cache persist. Removing volumes with `docker compose down -v` also removes the download cache.
-
-GitHub Actions retains the PHP 8.4 and 8.5 test matrix and separately checks the Docker development environment: single-service build ownership, project-specific image tags, successful Composer completion, shared dependencies, matching image IDs, stable image and PHP container identity across unchanged cached rebuilds, PHPUnit, and failed installation followed by recovery.
+See [Docker development](docs/development/docker.md) for configuration, dependency synchronization and troubleshooting.
 
 ## Class-based Enums
 
@@ -1343,7 +1263,7 @@ With the introduction of native enums in PHP 8.1, the language itself took on ma
 
 EnumEx has since evolved to extend the possibilities of native enums rather than replace them.
 
-Through composition with `EnumCase` and `EnumCollection`, as well as reusable traits, EnumEx makes it possible to add behavior suited to different purposes and contexts while respecting native enums.
+Through `EnumCase`, `EnumCollection`, `EnumComposite` and reusable traits, EnumEx extends native enum expressiveness while preserving native case identity.
 
 The original [class-based Enum](README-ClassBased.md) also remains part of EnumEx, enabling forms of expression that native enums cannot provide.
 
