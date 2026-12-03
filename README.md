@@ -19,10 +19,21 @@ Extend a single native enum case with context-specific behavior or additional st
 ```mermaid
 flowchart LR
     subgraph CaseBox[" "]
+        direction LR
         A("A")
     end
+
+    subgraph Relationship[" "]
+        direction TB
+        EC["EnumCase"] -->|wraps| Paid("OrderStatus::Paid")
+    end
+
+    CaseBox ~~~ Relationship
+
     style CaseBox fill:transparent,stroke:#64748b,stroke-width:2px,rx:12,ry:12
-    style A fill:#0d948820,stroke:#0d9488,stroke-width:1.5px
+    style Relationship fill:transparent,stroke:transparent
+    classDef native fill:#0d948820,stroke:#0d9488,stroke-width:1.5px
+    class A,Paid native
 ```
 
 *Wraps one native case.*
@@ -37,9 +48,23 @@ flowchart LR
         direction LR
         A("A") ~~~ B("B") ~~~ C("C")
     end
+
+    subgraph Relationship[" "]
+        direction TB
+        subgraph Cases[" "]
+            direction LR
+            Paid("OrderStatus::Paid") ~~~ Pending("OrderStatus::Pending") ~~~ Cancelled("OrderStatus::Cancelled")
+        end
+        COL["EnumCollection"] -->|represents all declared cases of one enum| Cases
+    end
+
+    CollectionBox ~~~ Relationship
+
     style CollectionBox fill:transparent,stroke:#64748b,stroke-width:2px,stroke-dasharray:5 4,rx:12,ry:12
+    style Relationship fill:transparent,stroke:transparent
+    style Cases fill:transparent,stroke:#64748b,stroke-dasharray:5 4
     classDef native fill:#0d948820,stroke:#0d9488,stroke-width:1.5px
-    class A,B,C native
+    class A,B,C,Paid,Pending,Cancelled native
 ```
 
 *Represents all declared cases of one enum.*
@@ -54,16 +79,30 @@ flowchart LR
         direction LR
         A1("A") ~~~ X("X") ~~~ A2("A")
     end
+
+    subgraph Relationship[" "]
+        direction TB
+        subgraph Cases[" "]
+            direction LR
+            Paid1("OrderStatus::Paid") ~~~ Admin("UserRole::Admin") ~~~ Paid2("OrderStatus::Paid")
+        end
+        COMP["EnumComposite"] -->|retains| Cases
+    end
+
+    CompositeBox ~~~ Relationship
+
     style CompositeBox fill:transparent,stroke:#64748b,stroke-width:2px,rx:12,ry:12
+    style Relationship fill:transparent,stroke:transparent
+    style Cases fill:transparent,stroke:#64748b
     classDef native fill:#0d948820,stroke:#0d9488,stroke-width:1.5px
     classDef other fill:#6366f120,stroke:#6366f1,stroke-width:1.5px
-    class A1,A2 native
-    class X other
+    class A1,A2,Paid1,Paid2 native
+    class X,Admin other
 ```
 
 *Retains a sequence of native cases.*
 
-In these diagrams, A, B and C are cases of the same enum; X belongs to another enum. The repeated A represents two occurrences of the same native case, not two different cases.
+The left diagrams show abstract structure; the right diagrams give concrete examples. For illustration, A, B and C represent the Paid, Pending and Cancelled cases of a three-case OrderStatus enum; X represents UserRole::Admin. This illustrative enum is independent of the examples below. The repeated A represents two occurrences of the same native case, not two different cases.
 
 ## Table of contents
 
