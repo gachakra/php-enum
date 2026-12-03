@@ -10,6 +10,7 @@ EnumEx stands for **Enum Extension**, bringing extra flexibility and expressiven
 <br>
 
 Native enum extensions, collections, composites, reusable enum traits, and [class-based enums](README-ClassBased.md) for PHP >= 8.4.
+<br><br>
 
 **Playing with bits**
 
@@ -150,6 +151,7 @@ flowchart LR
 $case = EnumCase::of(OrderStatus::Paid);
 $case->is(OrderStatus::Paid); // true
 ```
+<br>
 
 **Collection** — [`EnumCollection`](#native-enum-collections)
 
@@ -186,6 +188,7 @@ flowchart LR
 $collection = EnumCollection::of(OrderStatus::class);
 array_keys($collection->except([OrderStatus::Cancelled])); // ['Paid', 'Pending']
 ```
+<br>
 
 **Composite** — [`EnumComposite`](#native-enum-composites)
 
