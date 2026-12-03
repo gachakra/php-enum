@@ -51,8 +51,8 @@ Native enum extensions, collections, composites, reusable enum traits, and [clas
 Keep the original native enum unchanged. Bit shifts define exact powers of two; independent wrappers provide decimal and hexadecimal behavior. The decimal wrapper also exposes the byte count, decimal digit count, and conversion to kilobytes.
 
 ```php
-use Notonza\PhpEnumEx\EnumCase;
-use Notonza\PhpEnumEx\EnumCollection;
+use Notonza\PhpEnumEx\Extension\Case\EnumCase;
+use Notonza\PhpEnumEx\Extension\Collection\EnumCollection;
 
 enum ByteUnit: int {
     case BYTE     = 1;
@@ -118,15 +118,15 @@ $unit->toKilobytes(); // 1048.576
 $decimal->fromName('MEBIBYTE')->is($hex->fromName('MEBIBYTE')); // true
 ```
 
-See [ByteUnit](https://github.com/gachakra/php-enumex/blob/f00f7ac3412789ba8ce179fb449be4a3cb43b4c0/examples/NativeExtension/Backed/ByteUnit.php). The decimal grouping and hexadecimal formatting are illustrative. `toKilobytes()` uses decimal kilobytes (1 kB = 1000 bytes), not kibibytes (1 KiB = 1024 bytes).
+See [ByteUnit](https://github.com/gachakra/php-enumex/blob/21843ce4cc3856c09260422236763ce2a54c3fc8/examples/NativeExtension/Backed/ByteUnit.php). The decimal grouping and hexadecimal formatting are illustrative. `toKilobytes()` uses decimal kilobytes (1 kB = 1000 bytes), not kibibytes (1 KiB = 1024 bytes).
 
 ### File permissions: same enum, different context
 
 A bit flag occupies one bit. Combine flags into an integer mask and give each wrapper the mask for its context, without changing the original enum.
 
 ```php
-use Notonza\PhpEnumEx\EnumCase;
-use Notonza\PhpEnumEx\EnumCollection;
+use Notonza\PhpEnumEx\Extension\Case\EnumCase;
+use Notonza\PhpEnumEx\Extension\Collection\EnumCollection;
 
 enum FilePermission: int {
     case READ    = 1 << 0;
@@ -189,7 +189,7 @@ $checks->fromName('WRITE')->is($guest->fromName('WRITE')); // true
 
 The original native case remains the same, even when different masks produce different results. The mask is an integer, not an enum case; unknown bits do not create cases. This is an illustrative bit-flag example, not a complete authorization policy.
 
-See [FilePermission](https://github.com/gachakra/php-enumex/blob/f00f7ac3412789ba8ce179fb449be4a3cb43b4c0/examples/NativeExtension/Collections/FilePermission.php), the [trait variant](#working-with-bit-flags) and the [class-based inheritance variant](README-ClassBased.md#extend-bit-flags-through-inheritance).
+See [FilePermission](https://github.com/gachakra/php-enumex/blob/21843ce4cc3856c09260422236763ce2a54c3fc8/examples/NativeExtension/Collections/FilePermission.php), the [trait variant](#working-with-bit-flags) and the [class-based inheritance variant](README-ClassBased.md#extend-bit-flags-through-inheritance).
 
 ## Requirements and installation
 
@@ -197,7 +197,7 @@ The Composer package is `notonza/php-enumex` (formerly `gachakra/php-enum`). Its
 
 The library requires PHP `^8.4`. Development and testing require PHP 8.4.1 or later within that range because of the PHPUnit version in `composer.lock`.
 
-This README describes the development API for the next major release. The native mapping and qualified-formatting names below replace v2 names and are not available in the released v2 package. For the stable v2 API, use the README at the installed release tag:
+This README describes the development API for the next major release. The native extension namespaces and the mapping and qualified-formatting APIs below differ from those in the released v2 package. For the stable v2 API, use the README at the installed release tag:
 
 ```bash
 composer require notonza/php-enumex:^2.0
@@ -214,11 +214,15 @@ The public APIs are organized by approach:
 
 | Namespace | Purpose |
 | --- | --- |
-| `Notonza\PhpEnumEx` | `EnumCase`, `EnumCollection`, and `EnumComposite` |
+| `Notonza\PhpEnumEx\Extension\Case` | `EnumCase` |
+| `Notonza\PhpEnumEx\Extension\Collection` | `EnumCollection` |
+| `Notonza\PhpEnumEx\Extension\Composite` | `EnumComposite`, `EnumCompositeBuilder`, `CompositeOrder`, and `CompositeDuplicates` |
 | `Notonza\PhpEnumEx\EnumTraits` | `EnumMethods` and `EnumCollections` |
 | `Notonza\PhpEnumEx\ClassBased` | Original class-based Enum and its exceptions |
 
 The `Internal` namespace is not a public API.
+
+**Migration from v2:** update imports of native extension classes formerly in the root namespace to their corresponding `Extension\Case`, `Extension\Collection`, or `Extension\Composite` namespace above. Update fully qualified type references, PHPDoc, and configuration containing class names as well. The class names, PSR-4 root, EnumTraits and ClassBased namespaces remain unchanged. No legacy namespace aliases are provided. If an application persists PHP objects or class names containing the old namespaces, handle that migration explicitly.
 
 ## Choosing an approach
 
@@ -238,7 +242,7 @@ EnumEx lets you work with both pure enums (`UnitEnum` only) and backed enums (`B
 For example, given a pure Direction enum with North and a string-backed Currency enum with JPY = 'JPY':
 
 ```php
-use Notonza\PhpEnumEx\EnumCase;
+use Notonza\PhpEnumEx\Extension\Case\EnumCase;
 
 EnumCase::of(Direction::North)->value(); // 'North' (UnitEnum only)
 EnumCase::of(Currency::JPY)->value();    // 'JPY' (BackedEnum)
@@ -257,8 +261,8 @@ Keep presentation concerns out of the domain layer. An order status is a domain 
 The wrapper can also carry context such as a locale, which native enum cases cannot store as instance properties. The same enum can have separate wrappers for UI labels, colors, or other contexts without accumulating unrelated methods in its definition.
 
 ```php
-use Notonza\PhpEnumEx\EnumCase;
-use Notonza\PhpEnumEx\EnumCollection;
+use Notonza\PhpEnumEx\Extension\Case\EnumCase;
+use Notonza\PhpEnumEx\Extension\Collection\EnumCollection;
 
 enum OrderStatus {
     case Pending;
@@ -320,14 +324,14 @@ $japanese->fromName('Paid')->is(
 $statuses->fromValue('Paid')->value(); // 'Paid'
 ```
 
-See [Presentation / OrderStatus](https://github.com/gachakra/php-enumex/blob/f00f7ac3412789ba8ce179fb449be4a3cb43b4c0/examples/NativeExtension/Presentation/OrderStatus.php).
+See [Presentation / OrderStatus](https://github.com/gachakra/php-enumex/blob/21843ce4cc3856c09260422236763ce2a54c3fc8/examples/NativeExtension/Presentation/OrderStatus.php).
 
 #### Formatting monetary amounts
 
 Currency formatting is another presentation concern. A string-backed currency enum can retain its logical value while a wrapper supplies a display convention.
 
 ```php
-use Notonza\PhpEnumEx\EnumCase;
+use Notonza\PhpEnumEx\Extension\Case\EnumCase;
 
 enum Currency: string {
     case JPY = 'JPY';
@@ -374,7 +378,7 @@ CurrencyFormatter::from(Currency::EUR)->format(1234.5); // '€1,234.50'
 
 The formatter applies the currency's usual number of decimal places with a fixed display convention. Digit grouping is enabled by default and can be disabled with `grouping: false`. It is not locale-aware and does not perform currency conversion.
 
-See [Backed / Currency](https://github.com/gachakra/php-enumex/blob/f00f7ac3412789ba8ce179fb449be4a3cb43b4c0/examples/NativeExtension/Backed/Currency.php).
+See [Backed / Currency](https://github.com/gachakra/php-enumex/blob/21843ce4cc3856c09260422236763ce2a54c3fc8/examples/NativeExtension/Backed/Currency.php).
 
 The [byte unit example](#byte-units-same-enum-different-formatting) above uses the same extension mechanism with integer backing values.
 
@@ -383,7 +387,7 @@ The [byte unit example](#byte-units-same-enum-different-formatting) above uses t
 Suppose a vendor SDK exposes a `PaymentStatus` enum. Application-specific policies can be added without modifying the SDK or wrapping its values in a second enum definition.
 
 ```php
-use Notonza\PhpEnumEx\EnumCase;
+use Notonza\PhpEnumEx\Extension\Case\EnumCase;
 use Examples\NativeExtension\External\Vendor\PaymentStatus;
 
 /** @extends EnumCase<PaymentStatus> */
@@ -406,14 +410,14 @@ $policy->requiresNotification(); // true
 $policy->unwrap() === PaymentStatus::Failed; // true
 ```
 
-The example simulates a vendor SDK; replace the imported enum with the actual vendor type in an application. See [External / PaymentStatus](https://github.com/gachakra/php-enumex/blob/f00f7ac3412789ba8ce179fb449be4a3cb43b4c0/examples/NativeExtension/External/PaymentStatus.php).
+The example simulates a vendor SDK; replace the imported enum with the actual vendor type in an application. See [External / PaymentStatus](https://github.com/gachakra/php-enumex/blob/21843ce4cc3856c09260422236763ce2a54c3fc8/examples/NativeExtension/External/PaymentStatus.php).
 
 ### 3. Share and specialize behavior through inheritance
 
 Native enums cannot inherit from other enums or classes. Extension classes can share implementation through an abstract parent and specialize it for distinct enum types.
 
 ```php
-use Notonza\PhpEnumEx\EnumCase;
+use Notonza\PhpEnumEx\Extension\Case\EnumCase;
 
 /**
  * @template TCase of BackedEnum
@@ -436,14 +440,14 @@ ArticleAccess::from(ArticlePermission::Write)->canPublish(); // false
 UserAccess::from(UserPermission::Admin)->canDeleteUser(); // true
 ```
 
-See [Inheritance / Permission](https://github.com/gachakra/php-enumex/blob/f00f7ac3412789ba8ce179fb449be4a3cb43b4c0/examples/NativeExtension/Inheritance/Permission.php).
+See [Inheritance / Permission](https://github.com/gachakra/php-enumex/blob/21843ce4cc3856c09260422236763ce2a54c3fc8/examples/NativeExtension/Inheritance/Permission.php).
 
 ### 4. Strategy: vary behavior without changing the enum
 
 Use a single native enum for weight categories and choose a strategy according to the destination. Each strategy receives the same type of enum case but supplies a different implementation. This example fixes the strategy constructor so the inherited factory can safely instantiate every subclass. If strategies require different constructor arguments, define factories in their concrete classes instead.
 
 ```php
-use Notonza\PhpEnumEx\EnumCase;
+use Notonza\PhpEnumEx\Extension\Case\EnumCase;
 
 enum AirmailWeight: int {
     case UpTo25Grams = 25;
@@ -501,7 +505,7 @@ calculatePostage(EuropeAirmailRate::from($weight)); // 110
 Use the same strategies across a collection:
 
 ```php
-use Notonza\PhpEnumEx\EnumCollection;
+use Notonza\PhpEnumEx\Extension\Collection\EnumCollection;
 
 $weights = EnumCollection::of(AirmailWeight::class);
 
@@ -520,9 +524,9 @@ array_keys($europe->filter($affordable)); // []
 
 The concrete strategies above are selected explicitly for illustration. In an application, configuration or runtime context can determine the strategy through a factory, a resolver, or a dependency injection container. The collection does not need to know how that choice was made.
 
-For example, an application-defined resolver can return a factory, a strategy class, or a native enum case. The following are independent usage examples based on the linked implementation. The resolver implementations are omitted here; each approach has its own executable example linked below. They share the enum, strategies and business function from [AirmailPostage.php](https://github.com/gachakra/php-enumex/blob/f00f7ac3412789ba8ce179fb449be4a3cb43b4c0/examples/NativeExtension/Strategies/AirmailPostage.php).
+For example, an application-defined resolver can return a factory, a strategy class, or a native enum case. The following are independent usage examples based on the linked implementation. The resolver implementations are omitted here; each approach has its own executable example linked below. They share the enum, strategies and business function from [AirmailPostage.php](https://github.com/gachakra/php-enumex/blob/21843ce4cc3856c09260422236763ce2a54c3fc8/examples/NativeExtension/Strategies/AirmailPostage.php).
 
-Resolve a factory (a typed Closure) and pass it directly to the collection ([AirmailPostageByFactory.php](https://github.com/gachakra/php-enumex/blob/f00f7ac3412789ba8ce179fb449be4a3cb43b4c0/examples/NativeExtension/Strategies/AirmailPostageByFactory.php)):
+Resolve a factory (a typed Closure) and pass it directly to the collection ([AirmailPostageByFactory.php](https://github.com/gachakra/php-enumex/blob/21843ce4cc3856c09260422236763ce2a54c3fc8/examples/NativeExtension/Strategies/AirmailPostageByFactory.php)):
 
 ```php
 $destination = 'asia'; // Selected by application configuration or runtime context.
@@ -535,7 +539,7 @@ $rates = EnumCollection::of(AirmailWeight::class)
 calculatePostage($rates->fromValue(25)); // 90 (for $destination = 'asia')
 ```
 
-Alternatively, resolve a strategy type (a class-string) and turn its factory method into a Closure ([AirmailPostageByType.php](https://github.com/gachakra/php-enumex/blob/f00f7ac3412789ba8ce179fb449be4a3cb43b4c0/examples/NativeExtension/Strategies/AirmailPostageByType.php)):
+Alternatively, resolve a strategy type (a class-string) and turn its factory method into a Closure ([AirmailPostageByType.php](https://github.com/gachakra/php-enumex/blob/21843ce4cc3856c09260422236763ce2a54c3fc8/examples/NativeExtension/Strategies/AirmailPostageByType.php)):
 
 ```php
 $rateType = AirmailRate::resolve($destination); // returns class-string
@@ -546,7 +550,7 @@ $rates = EnumCollection::of(AirmailWeight::class)
 calculatePostage($rates->fromValue(25)); // 90 (for $destination = 'asia')
 ```
 
-Or resolve a native enum case that provides a strategy factory method ([AirmailPostageByEnum.php](https://github.com/gachakra/php-enumex/blob/f00f7ac3412789ba8ce179fb449be4a3cb43b4c0/examples/NativeExtension/Strategies/AirmailPostageByEnum.php)):
+Or resolve a native enum case that provides a strategy factory method ([AirmailPostageByEnum.php](https://github.com/gachakra/php-enumex/blob/21843ce4cc3856c09260422236763ce2a54c3fc8/examples/NativeExtension/Strategies/AirmailPostageByEnum.php)):
 
 ```php
 $region = AirmailRegion::resolve($destination); // returns enum
@@ -559,7 +563,7 @@ calculatePostage($rates->fromValue(25)); // 90 (for $destination = 'asia')
 
 All three approaches separate strategy selection from business logic. A factory can also capture additional configuration or dependencies when constructing wrappers. The enum-based approach lets one native enum determine the behavior of another. `AirmailRateFactory`, `AirmailRate` and `AirmailRegion` are application-defined examples, not EnumEx APIs.
 
-The original enum remains unchanged. New strategies can be added without modifying its definition or existing strategies. The rates are illustrative, not current postal rates. The complete example also includes an Africa strategy. See [Strategies / AirmailPostage](https://github.com/gachakra/php-enumex/blob/f00f7ac3412789ba8ce179fb449be4a3cb43b4c0/examples/NativeExtension/Strategies/AirmailPostage.php).
+The original enum remains unchanged. New strategies can be added without modifying its definition or existing strategies. The rates are illustrative, not current postal rates. The complete example also includes an Africa strategy. See [Strategies / AirmailPostage](https://github.com/gachakra/php-enumex/blob/21843ce4cc3856c09260422236763ce2a54c3fc8/examples/NativeExtension/Strategies/AirmailPostage.php).
 
 ### 5. Reuse and combine existing behaviors
 
@@ -653,7 +657,7 @@ The badge retains the presentation object, delegates its localized label and sup
 
 Rewrapping a case through unwrap() alone does not retain the previous wrapper. Use explicit composition when the existing extension's state or behavior must remain available.
 
-See [Composition / OrderStatusBadge](https://github.com/gachakra/php-enumex/blob/f00f7ac3412789ba8ce179fb449be4a3cb43b4c0/examples/NativeExtension/Composition/OrderStatusBadge.php) for the runnable example, including additional statuses and locale checks.
+See [Composition / OrderStatusBadge](https://github.com/gachakra/php-enumex/blob/21843ce4cc3856c09260422236763ce2a54c3fc8/examples/NativeExtension/Composition/OrderStatusBadge.php) for the runnable example, including additional statuses and locale checks.
 
 This combines behaviors around one native case. [Native Enum Composites](#native-enum-composites), in contrast, represent multiple native cases as a single structured value.
 
@@ -766,9 +770,9 @@ The same selection operations are available as static methods on the native coll
 A travel route needs both the order and the repeated occurrence of a country:
 
 ```php
-use Notonza\PhpEnumEx\CompositeDuplicates;
-use Notonza\PhpEnumEx\CompositeOrder;
-use Notonza\PhpEnumEx\EnumComposite;
+use Notonza\PhpEnumEx\Extension\Composite\CompositeDuplicates;
+use Notonza\PhpEnumEx\Extension\Composite\CompositeOrder;
+use Notonza\PhpEnumEx\Extension\Composite\EnumComposite;
 
 enum Country {
     case Japan;
@@ -826,7 +830,7 @@ When merging requirements, a repeated verification is needed only once, and the 
 | Sensitive | Sequence | Ordered unique sequence | Ordered unique sequence (validated) |
 | Insensitive | Multiset | Set | Set (validated) |
 
-For more policy examples, see [Composite / ConstructionPolicies](https://github.com/gachakra/php-enumex/blob/f00f7ac3412789ba8ce179fb449be4a3cb43b4c0/examples/NativeExtension/Composite/ConstructionPolicies.php): merge or validate an ordered workflow, compare package contents including quantities, and validate an unordered set of notification channels. Together with the examples above, these cover all six construction-policy combinations.
+For more policy examples, see [Composite / ConstructionPolicies](https://github.com/gachakra/php-enumex/blob/21843ce4cc3856c09260422236763ce2a54c3fc8/examples/NativeExtension/Composite/ConstructionPolicies.php): merge or validate an ordered workflow, compare package contents including quantities, and validate an unordered set of notification channels. Together with the examples above, these cover all six construction-policy combinations.
 
 ### Structural equality
 
@@ -895,7 +899,7 @@ final readonly class OrderStatusPolicy extends EnumComposite {
 
 Use the typed properties when the roles matter. The composite's structural comparison and membership operations remain available, and both status and role participate in equality. The standard of() and as()->of() factories always create a standard EnumComposite, not a subclass.
 
-See [EnumComposite](https://github.com/gachakra/php-enumex/blob/f00f7ac3412789ba8ce179fb449be4a3cb43b4c0/examples/NativeExtension/Composite/EnumComposite.php) for runnable examples, including typed subclasses, dynamic requirements and duplicate rejection.
+See [EnumComposite](https://github.com/gachakra/php-enumex/blob/21843ce4cc3856c09260422236763ce2a54c3fc8/examples/NativeExtension/Composite/EnumComposite.php) for runnable examples, including typed subclasses, dynamic requirements and duplicate rejection.
 
 ## Native Enum Traits
 
@@ -989,7 +993,7 @@ array_keys(FilePermission::denied($mask));  // ['EXECUTE']
 
 The mask is an integer, not an enum case. The collections contain the declared cases only, and unknown bits do not produce additional cases. This is a simplified bit-flag example, not a complete authorization policy.
 
-See [Collections / FilePermission](https://github.com/gachakra/php-enumex/blob/f00f7ac3412789ba8ce179fb449be4a3cb43b4c0/examples/NativeTraits/Collections/FilePermission.php) and the [class-based inheritance variant](README-ClassBased.md#extend-bit-flags-through-inheritance).
+See [Collections / FilePermission](https://github.com/gachakra/php-enumex/blob/21843ce4cc3856c09260422236763ce2a54c3fc8/examples/NativeTraits/Collections/FilePermission.php) and the [class-based inheritance variant](README-ClassBased.md#extend-bit-flags-through-inheritance).
 
 ### Combine library traits with your own traits
 
@@ -1010,7 +1014,7 @@ ShipmentStatus::joinValues();                    // ',0,1,2'
 ShipmentStatus::joinValues(';', skipEmpty: true); // '0;1;2'
 ```
 
-`JoinsEnumValues` is an example of an application-defined trait, not a library API. It builds on `values()` and optionally excludes empty strings while preserving valid values such as `'0'`. See [UseTrait / JoinsEnumValues](https://github.com/gachakra/php-enumex/blob/f00f7ac3412789ba8ce179fb449be4a3cb43b4c0/examples/NativeTraits/UseTrait/JoinsEnumValues.php).
+`JoinsEnumValues` is an example of an application-defined trait, not a library API. It builds on `values()` and optionally excludes empty strings while preserving valid values such as `'0'`. See [UseTrait / JoinsEnumValues](https://github.com/gachakra/php-enumex/blob/21843ce4cc3856c09260422236763ce2a54c3fc8/examples/NativeTraits/UseTrait/JoinsEnumValues.php).
 
 ## Running the native enum examples
 
