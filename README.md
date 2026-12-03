@@ -261,6 +261,8 @@ composer install
 vendor/bin/phpunit
 ```
 
+The public APIs are organized by approach:
+
 | Namespace | Purpose |
 | --- | --- |
 | `Notonza\PhpEnumEx\Extension\Case` | `EnumCase` |
