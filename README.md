@@ -103,7 +103,7 @@ array_keys($denied);  // ['EXECUTE']
 
 ## Core native enum abstractions
 
-EnumEx currently provides three complementary abstractions for working with native enums without changing their definitions. All three abstractions can be extended through inheritance to define domain-specific behavior.
+EnumEx currently provides three complementary abstractions for working with native enums without changing their definitions. All three abstractions support inheritance in addition to composition. This combination enables powerful and expressive domain modeling.
 
 **Case** — [`EnumCase`](#native-enum-extensions)
 
