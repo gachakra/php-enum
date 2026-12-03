@@ -1,6 +1,6 @@
 # Architecture decision records
 
-These records capture the motivation and decisions behind PHP EnumEx, including the proposed v2 architecture. They describe design intent, not a claim that the implementation or release already exists.
+These records capture the motivation and decisions behind PHP EnumEx, including the v2 architecture and the v3 changes. They distinguish accepted decisions from proposals and preserve the historical design discussion. An accepted decision does not by itself publish a release.
 
 | ADR | Decision | Status |
 | --- | --- | --- |
@@ -12,9 +12,9 @@ These records capture the motivation and decisions behind PHP EnumEx, including 
 | [0006](0006-unify-pure-and-backed-apis.md) | Unify pure and backed enum APIs | Accepted |
 | [0007](0007-selection-api.md) | Separate general and explicit array selection | Accepted |
 | [0008](0008-lazy-collection-view.md) | Consider a lazy collection view | Proposed |
-| [0009](0009-documentation-and-extension-composition.md) | Explain common enum behavior and composition through useful examples | Proposed |
-| [0010](0010-composite-enum-cases.md) | Explore a composite of native enum cases | Proposed |
-| [0011](0011-mapping-and-qualified-formatting.md) | Explicit mapping and qualified formatting APIs | Proposed |
+| [0009](0009-documentation-and-extension-composition.md) | Explain common enum behavior and composition through useful examples | Accepted |
+| [0010](0010-composite-enum-cases.md) | Explore a composite of native enum cases | Accepted |
+| [0011](0011-mapping-and-qualified-formatting.md) | Explicit mapping and qualified formatting APIs | Accepted |
 | [0012](0012-organize-native-enum-extensions.md) | Organize native enum extensions by concept | Accepted |
 
 Accepted means the architectural direction has been agreed. Open implementation details are identified separately and must not be treated as finalized API contracts. Amend or supersede these records when decisions change.

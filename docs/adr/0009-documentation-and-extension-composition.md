@@ -1,6 +1,6 @@
 # ADR 0009: Explain common enum behavior and composition through useful examples
 
-- Status: Proposed (documentation implemented in PR #17; pending review; no library API change in this ADR)
+- Status: Accepted (reviewed documentation and examples for v3; no library API change in this ADR)
 - Date: 2026-12-03
 - Related: ADR 0001, 0004, 0006, 0007, 0010
 
@@ -94,3 +94,7 @@ This record proposes documentation and sample changes only. It does not implemen
 The owner requested separate top-level chapters for composing extensions and native enum composites, in that order, and a linked table of contents. Useful patterns is now a top-level use-case-oriented chapter, retaining the four existing patterns and adding reuse of behavior through delegation and decisions based on combinations of enum cases. These two patterns show the application need and link to the dedicated implementation chapters. A decision table describes the cancellation rule; EnumComposite represents a single combination rather than a table.
 
 Working with enums regardless of their type is a separate common-feature section. CurrencyFormatter remains in the presentation pattern with the original example and grouping behavior. The composite chapter explains routes, merged requirements, comparison policies, membership and typed domain subclasses. The runnable Composition/OrderStatusBadge.php example reuses the existing presentation definitions and asserts localized labels, badge colors and native case identity. No new EnumCase API is required. Historical documentation is unchanged. Keep this ADR Proposed until the documentation and sample have been reviewed.
+
+## v3 release preparation (2026-12-03)
+
+The documentation and executable composition example were reviewed and merged in PR #17; subsequent PRs #18, #20 and #21 aligned the examples with the reviewed API, coding style and namespaces. The implemented documentation approach is accepted for v3. Future concepts discussed in this record are not thereby accepted as public APIs. Earlier pending-review language records the state at that stage of the discussion.

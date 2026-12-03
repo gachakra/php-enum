@@ -197,11 +197,13 @@ The Composer package is `notonza/php-enumex` (formerly `gachakra/php-enum`). Its
 
 The library requires PHP `^8.4`. Development and testing require PHP 8.4.1 or later within that range because of the PHPUnit version in `composer.lock`.
 
-This README describes the development API for the next major release. The native extension namespaces and the mapping and qualified-formatting APIs below differ from those in the released v2 package. For the stable v2 API, use the README at the installed release tag:
+This README documents the v3 API. The native extension namespaces and mapping and qualified-formatting APIs include breaking changes from v2. To install the v3 release:
 
 ```bash
-composer require notonza/php-enumex:^2.0
+composer require notonza/php-enumex:^3.0
 ```
+
+For applications remaining on v2, use the [v2.0.0 README](https://github.com/gachakra/php-enumex/blob/v2.0.0/README.md) and the corresponding Composer constraint (`^2.0`).
 
 For local development from a Git checkout:
 
@@ -222,7 +224,7 @@ The public APIs are organized by approach:
 
 The `Internal` namespace is not a public API.
 
-**Migration from v2:** update imports of native extension classes formerly in the root namespace to their corresponding `Extension\Case`, `Extension\Collection`, or `Extension\Composite` namespace above. Update fully qualified type references, PHPDoc, and configuration containing class names as well. The class names, PSR-4 root, EnumTraits and ClassBased namespaces remain unchanged. No legacy namespace aliases are provided. If an application persists PHP objects or class names containing the old namespaces, handle that migration explicitly.
+**Migration from v2:** move imports of `Notonza\PhpEnumEx\EnumCase` to `Notonza\PhpEnumEx\Extension\Case\EnumCase` and `Notonza\PhpEnumEx\EnumCollection` to `Notonza\PhpEnumEx\Extension\Collection\EnumCollection`. The composite types are new in v3. Update fully qualified type references, PHPDoc, and configuration containing class names as well. The class names, PSR-4 root, EnumTraits and ClassBased namespaces remain unchanged. No legacy namespace aliases are provided. If an application persists PHP objects or class names containing the old namespaces, handle that migration explicitly.
 
 ## Choosing an approach
 
@@ -686,7 +688,7 @@ foreach ($japanese as $name => $presentation) {
 - `fromName()` / `fromValue()` throw `ValueError` for missing cases; their try variants return null for misses. Non-string names or non-int/string values throw `TypeError` even in weak mode. `has()` and `hasValue()` return false for invalid inputs. Pure logical values are case names.
 - `names()`, `values()`, `count()`, `isEmpty()`, `isNotEmpty()`, `has()`, `hasValue()`, `qualifiedNames()` and `listQualifiedInfo()` do not create wrappers. `isEmpty()` checks whether the enum declares zero cases; `isNotEmpty()` is its complement. `valueToElement()` follows PHP array-key conversion rules and rejects duplicate resulting keys before invoking the factory.
 - Custom readonly collection subclasses must pass an explicit typed factory to the protected parent constructor; the standard public factories create the base collection, not arbitrary subclasses.
-- Compatibility note for upgrades from v2.0.0: the new final collection methods can conflict with methods already declared by custom subclasses. Rename conflicting methods before upgrading. See the mapping and qualified-formatting migration notes below.
+- Compatibility note for upgrades from v2.0.0: the new final collection methods can conflict with methods already declared by custom subclasses. Rename conflicting methods before upgrading. See the mapping and qualified-formatting migration notes below, including new `isEmpty()` and `isNotEmpty()` methods.
 
 ### Mapping Operations
 
@@ -733,7 +735,7 @@ $statuses->listQualifiedInfo(' = '); // list of qualified information strings
 
 The default delimiter is `' => '` for backed cases. Both collection operations return a list in declaration order without creating wrappers. The native traits provide the corresponding single-case and static collection operations.
 
-**Migration from v2:** for native EnumCase and EnumMethods, replace `canonicalName()` with `qualifiedName()` and `debugOutput()` with `qualifiedInfo()`. Replace `listDebugOutput()` with `listQualifiedInfo()` on EnumCollection and EnumCollections. Replace EnumCollection's `elements()` with `nameToElement()`, and the EnumCollections trait's `elements()` / `valueToElement()` with `nameToCase()` / `valueToCase()`. EnumCollection's `valueToElement()` is unchanged. The historical [Class-based Enum API](README-ClassBased.md#mapping-and-qualified-information-aliases) retains its original names.
+**Migration from v2:** for native EnumCase and EnumMethods, replace `canonicalName()` with `qualifiedName()` and `debugOutput()` with `qualifiedInfo()`. Replace `listDebugOutput()` with `listQualifiedInfo()` on EnumCollection and EnumCollections. Replace EnumCollection's `elements()` with `nameToElement()`, and the EnumCollections trait's `elements()` / `valueToElement()` with `nameToCase()` / `valueToCase()`. EnumCollection's `valueToElement()` is unchanged. Check application-defined methods for collisions with new or renamed methods provided by the native traits and with final methods inherited from extension classes. The historical [Class-based Enum API](README-ClassBased.md#mapping-and-qualified-information-aliases) retains its original names, but new methods may conflict with subclass methods or case-insensitive constant shortcuts.
 
 ### Selection Operations
 

@@ -1,6 +1,6 @@
 # ADR 0010: Explore a composite of native enum cases
 
-- Status: Proposed (draft implementation; pending review)
+- Status: Accepted (reviewed initial API for v3; future proposals remain open)
 - Date: 2026-12-03
 - Related: ADR 0001, 0004, 0006, 0007, 0008, 0009
 
@@ -322,3 +322,7 @@ The owner selected isEmpty() and isNotEmpty() for EnumComposite and EnumCollecti
 - A subclass that explicitly implements PHP's legacy Serializable interface can restore a legacy C record through its own unserialize() method without invoking the inherited final __unserialize() hook. The owner chose to leave that legacy path outside the supported contract rather than add final public serialize()/unserialize() methods solely to prohibit it. The README and PHPDoc distinguish ordinary object-format rejection from unsupported legacy subclass behavior. No guarantee is made that arbitrary subclass-defined restoration mechanisms are blocked. The existing regression tests continue to cover the supported rejection boundary.
 
 The ADR remains Proposed pending final review and acceptance.
+
+## v3 release preparation (2026-12-03)
+
+The reviewed initial implementation and review follow-ups in PR #17 are accepted for v3, including the two independent construction policies, lossless defaults, structural comparisons, empty-state predicates and native serialization boundary. PR #20 reorganized declarations without changing the method contracts; PR #21 moved the composite types to Extension/Composite (ADR 0012). Earlier proposed alternatives and pending-review statements are historical. Specialized composite contracts, convenience factories, immutable updates, serialization support, type-based retrieval, wrapper input, tables and lazy views remain deferred or open; this acceptance does not commit to them.
