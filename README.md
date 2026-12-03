@@ -109,6 +109,8 @@ array_keys($denied);  // ['EXECUTE']
 
 EnumEx currently provides three complementary abstractions for working with native enums without changing their definitions. All three abstractions support inheritance in addition to composition. This combination enables powerful and expressive domain modeling.
 
+<br>
+
 **Case** — [`EnumCase`](#native-enum-extensions)
 
 Extend a single native enum case with context-specific behavior or additional state while preserving its identity.
@@ -151,6 +153,7 @@ flowchart LR
 $case = EnumCase::of(OrderStatus::Paid);
 $case->is(OrderStatus::Paid); // true
 ```
+
 <br>
 
 **Collection** — [`EnumCollection`](#native-enum-collections)
@@ -188,6 +191,7 @@ flowchart LR
 $collection = EnumCollection::of(OrderStatus::class);
 array_keys($collection->except([OrderStatus::Cancelled])); // ['Paid', 'Pending']
 ```
+
 <br>
 
 **Composite** — [`EnumComposite`](#native-enum-composites)
