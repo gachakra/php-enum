@@ -86,6 +86,30 @@ class EnumLookupTest extends TestCase {
         ));
     }
 
+    public function testNewMappingAliasShadowsConstantShortcutButPreservesExplicitLookup(): void {
+        $element = AliasCollisionEnumFixture::of('NAMETOVALUE');
+
+        $this->assertSame('NAMETOVALUE', $element->name());
+        $this->assertSame(1, $element->value());
+        $this->assertSame($element, AliasCollisionEnumFixture::fromValue(1));
+        $this->assertSame([
+            'NAMETOVALUE'   => 1,
+            'QUALIFIEDNAME' => 2,
+        ], AliasCollisionEnumFixture::NAMETOVALUE());
+    }
+
+    public function testNewInstanceAliasShadowsConstantShortcutButPreservesExplicitLookup(): void {
+        $element = AliasCollisionEnumFixture::of('QUALIFIEDNAME');
+
+        $this->assertSame('QUALIFIEDNAME', $element->name());
+        $this->assertSame(2, $element->value());
+        $this->assertSame($element, AliasCollisionEnumFixture::fromValue(2));
+        $this->assertSame(AliasCollisionEnumFixture::class . '::QUALIFIEDNAME', $element->qualifiedName());
+
+        $this->expectException(\Error::class);
+        AliasCollisionEnumFixture::QUALIFIEDNAME();
+    }
+
     public function testOfRejectsUnknownNames(): void {
         $this->expectException(EnumDomainException::class);
 
@@ -128,4 +152,10 @@ final class FloatLookupEnumFixture extends Enum {
     private const float ZERO     = 0.0;
     private const float FRACTION = 1.25;
     private const NONE = null;
+}
+
+final class AliasCollisionEnumFixture extends Enum {
+
+    private const int NAMETOVALUE   = 1;
+    private const int QUALIFIEDNAME = 2;
 }

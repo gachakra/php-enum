@@ -208,7 +208,6 @@ abstract class Enum {
      * Example:
      * Currency::JPY()->qualifiedInfo(); // 'App\\Currency::JPY => 392'
      */
-    #[Pure]
     public final function qualifiedInfo(string $delimiter = ' => '): string {
         return $this->debugOutput($delimiter);
     }

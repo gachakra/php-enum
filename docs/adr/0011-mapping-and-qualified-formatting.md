@@ -40,4 +40,10 @@ Do not change the historical logical value domain (bool, float, int, string, nul
 
 Native renames are breaking API changes. New final methods may collide with downstream subclass methods, including class-based subclasses even though historical names remain. Do not treat this as a backward-compatible v2 release. Update public migration instructions, PHPDoc, executable examples and type/runtime fixtures. Review all changed signatures, array-key behavior, empty cases, lazy wrapper generation, and class-based aliases on PHP 8.4 and 8.5 before release.
 
+### Independent review follow-up
+
+The maintainer approved retaining the new aliases after the review of PR #18. PHP resolves declared method names case-insensitively before __callStatic(), so the new names can shadow previously valid constant shortcuts. Static aliases return their normal map or list; a non-static alias called statically raises an error. Explicit of() lookups still return the original cached element. The migration guide lists all newly reserved names, and regression tests cover both dispatch outcomes and explicit lookup. This is an accepted breaking change for the next major release, distinct from subclass declaration conflicts.
+
+Keep the native valueToName() projection intact. The PHPStan 2.3.7 diagnostic for the empty trait consumer is a false positive because the map callback is never executed. Use the existing report checker with an exact consumer, method range, identifier and message match; keep the empty fixture and fail unrelated diagnostics. Revisit the allowance on analyser upgrades. Omit the unresolved Pure attribute from the new qualifiedInfo() forwarding alias while leaving the original debugOutput() annotation and implementation intact.
+
 Mapping is separate from scalar lookups, EnumComposite, and future immutable/lazy collection designs.
