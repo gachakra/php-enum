@@ -1,16 +1,47 @@
+x-php-image: &php-image
+  image: php-enumex:local
+  build:
+    context: ./docker/php
+    args:
+      TIMEZONE: Asia/Tokyo
+
 services:
   php:
+    <<: *php-image
     container_name: php-enumex_php
-    build:
-      context: ./docker/php
-      args:
-        TIMEZONE: Asia/Tokyo
     volumes:
       - .:/var/www/php-enumex
     working_dir: /var/www/php-enumex
-    command: ["bash", "-c", "composer install --optimize-autoloader && echo 'Composer installation complete' && exec tail -f /dev/null"]
+    depends_on:
+      composer:
+        condition: service_completed_successfully
+    command:
+      - /bin/bash
+      - -c
+      - |
+        exec tail -f /dev/null
     networks:
       - php-enumex
+
+  composer:
+    <<: *php-image
+    container_name: php-enumex_composer
+    environment:
+      COMPOSER_CACHE_DIR: /root/.cache/composer
+    volumes:
+      - .:/var/www/php-enumex
+      - composer-cache:/root/.cache/composer
+    working_dir: /var/www/php-enumex
+    command:
+      - /bin/bash
+      - -c
+      - |
+        exec composer install --optimize-autoloader --no-interaction
+    networks:
+      - php-enumex
+
+volumes:
+  composer-cache:
 
 networks:
   php-enumex:
