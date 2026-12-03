@@ -50,9 +50,11 @@ $units = EnumCollection::of(ByteUnit::class);
 $decimal = $units->wrapCasesAs(ByteUnitDecimal::from(...));
 $hex     = $units->wrapCasesAs(ByteUnitHex::from(...));
 
-$decimal->fromName('MEBIBYTE')->format(); // '1,048,576'
-$hex->fromName('MEBIBYTE')->format();     // '0x100000'
-$units->fromName('MEBIBYTE')->value();   // 1048576
+$name = ByteUnit::MEBIBYTE->name;
+
+$decimal->fromName($name)->format(); // '1,048,576'
+$hex->fromName($name)->format();     // '0x100000'
+$units->fromName($name)->value();    // 1048576
 ```
 
 ```php
