@@ -119,8 +119,7 @@ readonly class EnumComposite implements Countable, IteratorAggregate {
      * @return list<UnitEnum>
      * @throws LogicException If a subclass did not call the parent constructor.
      */
-    final public function unwrap(): array { // @phpstan-ignore throws.unusedType (Subclasses may omit the parent constructor.)
-        // @phpstan-ignore isset.initializedProperty (Subclasses may omit the parent constructor.)
+    final public function unwrap(): array {
         if (!isset($this->cases)) {
             throw new LogicException(static::class . ' must call parent::__construct() with native enum cases');
         }
@@ -317,7 +316,9 @@ readonly class EnumComposite implements Countable, IteratorAggregate {
     }
 
     /**
-     * Native PHP serialization is not supported yet, including for subclasses.
+     * Native PHP object serialization is not supported yet.
+     * The inherited magic hooks reject serialization and object-format restoration.
+     * Subclasses implementing the legacy Serializable interface are outside this contract.
      *
      * Example:
      * serialize($route); // throws LogicException
@@ -332,7 +333,8 @@ readonly class EnumComposite implements Countable, IteratorAggregate {
     }
 
     /**
-     * Rejects native PHP restoration, which would bypass the construction contract.
+     * Rejects native PHP object-format restoration, which would bypass the construction contract.
+     * Legacy Serializable restoration is outside the supported contract.
      *
      * @param array<array-key, mixed> $data
      * @throws LogicException Always.

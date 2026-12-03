@@ -305,7 +305,7 @@ Tests and executable examples accompany the draft. Keep this ADR Proposed until 
 
 Independent review found that PHP's default native object restoration bypasses the constructor and can populate the private array with sparse keys, non-enum elements or references. The readonly property and its PHPDoc list contract do not independently guarantee these invariants on restoration.
 
-The owner chose to defer native serialization support. Both __serialize() and __unserialize() are final and throw LogicException, including on subclasses. This closes the unsupported restoration path without introducing a persistence contract or silently altering the stored cases. Regression tests cover standard and derived objects, valid-looking legacy state, sparse and invalid lists, and referenced entries.
+The owner chose to defer native serialization support. Both __serialize() and __unserialize() are final and throw LogicException, including on subclasses. This closes the ordinary object-format restoration path without introducing a persistence contract or silently altering the stored cases. Regression tests cover standard and derived objects, valid-looking pre-hook object state, sparse and invalid lists, and referenced entries.
 
 Future persistence design should be driven by actual use cases. Explicit domain snapshots and JSON encoding are alternatives to native PHP serialization; the snapshot schema, validation and restoration contracts, subclass state, and versioning remain open. Do not redesign EnumCollection factories or the inheritance model merely to accommodate serialization. Existing EnumCase, EnumCollection and Class-based Enum behavior is outside this change. The builder remains a construction helper rather than a persisted value.
 
@@ -314,3 +314,11 @@ The ADR remains Proposed pending acceptance of the reviewed implementation.
 ## Empty-state predicates (follow-up)
 
 The owner selected isEmpty() and isNotEmpty() for EnumComposite and EnumCollection. These are complementary predicates on the retained cases and declared native cases, respectively; the collection predicates do not invoke the wrapper factory. Membership is separate from emptiness: hasAny() with no targets is false and hasAll() with no targets is true, even when the composite itself is empty. Static counterparts on the native trait and class-based enum are outside this change. Future immutable operations that add cases may warrant retaining the duplicate policy; the update and equality contracts remain open.
+
+## Independent re-review follow-up
+
+- PHPStan 2.3.7 recognizes the possibility of uninitialized properties when custom serialization hooks are present, even when those hooks always throw. The two now-unused local ignores in unwrap() are removed. The isset() guard, LogicException contract, missing-parent runtime coverage and Composite CI analysis scope remain unchanged.
+- The owner approved retaining the final EnumCollection emptiness predicates despite the potential collision with methods declared in downstream subclasses of v2.0.0. This is a real backward-compatibility risk, not a defect in the predicates themselves. Document the migration requirement and account for the incompatibility when selecting the release version; the version is not decided here. No static counterparts are added in this change.
+- A subclass that explicitly implements PHP's legacy Serializable interface can restore a legacy C record through its own unserialize() method without invoking the inherited final __unserialize() hook. The owner chose to leave that legacy path outside the supported contract rather than add final public serialize()/unserialize() methods solely to prohibit it. The README and PHPDoc distinguish ordinary object-format rejection from unsupported legacy subclass behavior. No guarantee is made that arbitrary subclass-defined restoration mechanisms are blocked. The existing regression tests continue to cover the supported rejection boundary.
+
+The ADR remains Proposed pending final review and acceptance.

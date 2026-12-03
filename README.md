@@ -680,6 +680,7 @@ foreach ($japanese as $name => $presentation) {
 - `fromName()` / `fromValue()` throw `ValueError` for missing cases; their try variants return null for misses. Non-string names or non-int/string values throw `TypeError` even in weak mode. `has()` and `hasValue()` return false for invalid inputs. Pure logical values are case names.
 - `names()`, `values()`, `count()`, `isEmpty()`, `isNotEmpty()`, `has()`, `hasValue()` and `listDebugOutput()` do not create wrappers. `isEmpty()` checks whether the enum declares zero cases; `isNotEmpty()` is its complement. `valueToElement()` follows PHP array-key conversion rules and rejects duplicate resulting keys before invoking the factory.
 - Custom readonly collection subclasses must pass an explicit typed factory to the protected parent constructor; the standard public factories create the base collection, not arbitrary subclasses.
+- Compatibility note for upgrades from v2.0.0: the new final `isEmpty()` and `isNotEmpty()` methods can conflict with methods already declared by a custom collection subclass. Rename conflicting subclass methods before upgrading.
 
 ### Selection Operations
 
@@ -806,7 +807,7 @@ $a->equals($b); // true
 
 Use `has()`, `hasAll()`, and `hasAny()` to check membership. Repeated targets in hasAll() require repeated occurrences. Empty and singleton composites are supported. `isEmpty()` and `isNotEmpty()` check whether the composite itself contains any cases. `hasAll()` with no targets is true and `hasAny()` with no targets is false, regardless of whether the composite is empty. `at()` throws OutOfBoundsException for a missing zero-based index. Named variadic keys are not retained.
 
-Native PHP serialization and deserialization are not supported yet. Both `serialize()` and `unserialize()` throw `LogicException` for EnumComposite and its subclasses. Persist the required domain data explicitly and reconstruct the composite through its normal construction API instead.
+Native PHP serialization and deserialization are not supported yet. The final `__serialize()` and `__unserialize()` hooks throw `LogicException` for serialization and ordinary object-format restoration of EnumComposite and its subclasses. Subclasses implementing the legacy `Serializable` interface are outside the supported serialization contract: PHP can dispatch legacy `C` records directly to their `unserialize()` method, bypassing the inherited hook. Do not use this interface to persist composites. Persist the required domain data explicitly and reconstruct the composite through its normal construction API instead.
 
 ### Domain-specific composites
 
