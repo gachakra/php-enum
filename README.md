@@ -1041,19 +1041,41 @@ From a Git checkout (not the installed Composer package):
 
 ```bash
 docker compose up -d --build --remove-orphans
-docker compose logs -f php
+docker compose ps -a
 ```
 
 Docker is a CLI-only development environment; no HTTP service or host port is published. The `--remove-orphans` option also removes the obsolete Nginx service if you used an older checkout.
 
-Wait until the PHP service logs show `Composer installation complete`. On the first run, dependencies may still be installing after the container starts. Press Ctrl+C to stop following the logs (the PHP container remains running), then enter the PHP container and run the example:
+Both services use the same PHP 8.4 CLI image and mount the project directory. Only the `composer` service builds the shared local image; the `php` service uses that image without pulling it. To build the image explicitly, run `docker compose build composer`.
+
+The one-shot `composer` service installs the locked development dependencies into the host project's `vendor/` directory, then exits. On a fresh startup with `docker compose up`, the `php` service waits for Composer to exit successfully and then remains available for development. The host IDE and both services see the same installed dependencies. The named `composer-cache` volume retains downloaded package data independently of the installed dependencies.
+
+An exited Composer service with exit code 0 is expected. If installation fails during a fresh startup, the dependent PHP service does not start; inspect `docker compose logs composer`. This startup condition is not a continuous dependency health check: an already-running PHP container can remain available after a failed installation, and `docker compose restart` does not guarantee successful dependency synchronization. Use the explicit Composer command below to synchronize dependencies while PHP is running, and check its exit status before running tests.
+
+Enter the PHP container to run examples or tests:
 
 ```bash
 docker compose exec php bash
 
 php -d zend.assertions=1 examples/NativeExtension/Presentation/OrderStatus.php
+vendor/bin/phpunit
 ```
 
+After switching branches, changing the lock file, or recovering from a failed installation, synchronize dependencies explicitly (also when PHP is already running):
+
+```bash
+docker compose run --rm composer
+```
+
+To deliberately update dependency versions and the lock file:
+
+```bash
+docker compose run --rm composer composer update
+```
+
+The service command can also be overridden with other Composer commands. Avoid running tests or another Composer installation while the shared `vendor/` directory is being modified. The current development image runs as root; on native Linux, files created in the bind mount may be owned by root.
+
+Use `docker compose down` to stop and remove the development containers. The host `vendor/` directory and the named download cache persist. Removing volumes with `docker compose down -v` also removes the download cache.
 
 ## Class-based Enums
 
