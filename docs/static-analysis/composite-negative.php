@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace EnumExStaticAnalysisCompositeNegative;
 
-use Notonza\PhpEnumEx\EnumComposite;
+use Notonza\PhpEnumEx\Extension\Composite\EnumComposite;
 
 enum Status {
     case Paid;

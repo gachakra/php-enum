@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Notonza\PhpEnumEx;
+namespace Notonza\PhpEnumEx\Extension\Composite;
 
 use Closure;
 use UnitEnum;

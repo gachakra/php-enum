@@ -6,7 +6,7 @@ namespace Examples\NativeExtension\Strategies;
 
 require_once __DIR__ . '/AirmailPostage.php';
 
-use Notonza\PhpEnumEx\EnumCollection;
+use Notonza\PhpEnumEx\Extension\Collection\EnumCollection;
 
 enum AirmailRegion {
     case Asia;

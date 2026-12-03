@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\NativeExtension;
 
-use Notonza\PhpEnumEx\EnumCase;
+use Notonza\PhpEnumEx\Extension\Case\EnumCase;
 use LogicException;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;

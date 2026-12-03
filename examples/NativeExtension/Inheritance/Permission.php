@@ -7,7 +7,7 @@ namespace Examples\NativeExtension\Inheritance;
 require_once __DIR__ . '/../../../vendor/autoload.php';
 
 use BackedEnum;
-use Notonza\PhpEnumEx\EnumCase;
+use Notonza\PhpEnumEx\Extension\Case\EnumCase;
 
 enum ArticlePermission: int {
     case Read   = 1;

@@ -5,8 +5,8 @@ declare(strict_types=1);
 namespace EnumExStaticAnalysis;
 
 use Closure;
-use Notonza\PhpEnumEx\EnumCase;
-use Notonza\PhpEnumEx\EnumCollection;
+use Notonza\PhpEnumEx\Extension\Case\EnumCase;
+use Notonza\PhpEnumEx\Extension\Collection\EnumCollection;
 use function PHPStan\Testing\assertType;
 
 enum Status {
@@ -43,11 +43,11 @@ function checkFactory(Closure $factory): void {
 }
 
 $default = EnumCollection::of(Status::class);
-assertType('Notonza\PhpEnumEx\EnumCase<EnumExStaticAnalysis\Status>', $default->fromName('Paid'));
+assertType('Notonza\PhpEnumEx\Extension\Case\EnumCase<EnumExStaticAnalysis\Status>', $default->fromName('Paid'));
 assertType('EnumExStaticAnalysis\Status', $default->fromName('Paid')->unwrap());
 
 $explicit = $default->wrapCasesAs(EnumCase::of(...));
-assertType('Notonza\PhpEnumEx\EnumCase<EnumExStaticAnalysis\Status>', $explicit->fromName('Paid'));
+assertType('Notonza\PhpEnumEx\Extension\Case\EnumCase<EnumExStaticAnalysis\Status>', $explicit->fromName('Paid'));
 assertType('EnumExStaticAnalysis\Status', $explicit->fromName('Paid')->unwrap());
 
 $custom = EnumCollection::of(Status::class)->wrapCasesAs(static fn (Status $case) => new LocalizedStatus($case, 'ja'));

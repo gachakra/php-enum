@@ -8,7 +8,7 @@ require_once __DIR__ . '/../Presentation/OrderStatus.php';
 
 use Examples\NativeExtension\Presentation\OrderStatus;
 use Examples\NativeExtension\Presentation\OrderStatusPresentation;
-use Notonza\PhpEnumEx\EnumCase;
+use Notonza\PhpEnumEx\Extension\Case\EnumCase;
 
 /** @extends EnumCase<OrderStatus> */
 final readonly class OrderStatusBadge extends EnumCase {

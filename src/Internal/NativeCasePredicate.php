@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Notonza\PhpEnumEx\Internal;
 
-use Notonza\PhpEnumEx\EnumCase;
+use Notonza\PhpEnumEx\Extension\Case\EnumCase;
 use Closure;
 use Generator;
 use UnitEnum;

@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Notonza\PhpEnumEx;
+namespace Notonza\PhpEnumEx\Extension\Collection;
 
 use Closure;
 use Countable;
@@ -10,6 +10,7 @@ use Generator;
 use InvalidArgumentException;
 use IteratorAggregate;
 use LogicException;
+use Notonza\PhpEnumEx\Extension\Case\EnumCase;
 use Notonza\PhpEnumEx\Internal\CaseFormatter;
 use Notonza\PhpEnumEx\Internal\NativeCasePredicate;
 use Notonza\PhpEnumEx\Internal\NativeCaseValue;

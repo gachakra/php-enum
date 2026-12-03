@@ -6,8 +6,8 @@ namespace Tests\NativeCollection;
 
 use InvalidArgumentException;
 use LogicException;
-use Notonza\PhpEnumEx\EnumCase;
-use Notonza\PhpEnumEx\EnumCollection;
+use Notonza\PhpEnumEx\Extension\Case\EnumCase;
+use Notonza\PhpEnumEx\Extension\Collection\EnumCollection;
 use Notonza\PhpEnumEx\EnumTraits\EnumCollections;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;

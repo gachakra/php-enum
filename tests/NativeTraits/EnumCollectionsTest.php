@@ -254,8 +254,8 @@ final class EnumCollectionsTest extends TestCase {
         $this->assertNull(PureStatus::tryFromValue('paid'));
         $this->assertTrue(PureStatus::hasValue('Paid'));
         $this->assertSame('Paid', PureStatus::Paid->value());
-        $this->assertSame(['Paid' => PureStatus::Paid], PureStatus::filter([\Notonza\PhpEnumEx\EnumCase::of(PureStatus::Paid)]));
-        $this->assertSame(['Paid' => PureStatus::Paid], PureStatus::only([\Notonza\PhpEnumEx\EnumCase::of(PureStatus::Paid)]));
+        $this->assertSame(['Paid' => PureStatus::Paid], PureStatus::filter([\Notonza\PhpEnumEx\Extension\Case\EnumCase::of(PureStatus::Paid)]));
+        $this->assertSame(['Paid' => PureStatus::Paid], PureStatus::only([\Notonza\PhpEnumEx\Extension\Case\EnumCase::of(PureStatus::Paid)]));
     }
 
     public function testSelectionAndExclusionShareStrictMatching(): void {
