@@ -9,6 +9,10 @@ Organize methods by responsibility rather than alphabetically or solely by visib
 1. Constructor
 2. Static Factories
 3. Normal Methods
+    1. Object Access
+    2. Value Access
+    3. Derived Information
+    4. Transformations / Operations
 4. Predicates
 5. Magic Methods
 
@@ -16,7 +20,16 @@ Place the constructor first among methods. With constructor property promotion, 
 
 Place static factories that create instances after the constructor (for example, `of()`, `from()`, `parse()`, or `create()`). If no constructor is declared, place them at the beginning of the method group. Classify a method by its actual responsibility, not merely by its name or static modifier.
 
-Normal methods include accessors, transformations, and operations. Arrange related accessors according to the structure of the represented concept, rather than alphabetically.
+Within Normal Methods, prefer the following conceptual progression:
+
+- **Object Access:** access the represented object or its constituent objects, such as `unwrap()` and `at()`.
+- **Value Access:** access values and basic characteristics, such as `name()`, `value()`, and `count()`.
+- **Derived Information:** obtain derived descriptions or representations, such as `qualifiedName()` and `qualifiedInfo()`.
+- **Transformations / Operations:** perform operations on the represented concept, such as `filter()`, `only()`, and `iterate()`.
+
+Object access generally precedes scalar value access, but the return type alone does not determine placement. For example, returning a Generator or Closure does not make an operation an object accessor. Derived information precedes predicates: obtaining information and evaluating the truth of a proposition are distinct responsibilities.
+
+Treat this progression as a default, not a mechanical sort order. Preserve cohesive API families, such as mapping operations grouped by their source concept, and arrange related accessors according to the structure of the represented concept rather than alphabetically.
 
 Group predicates such as `isEmpty()`, `isNotEmpty()`, `has()`, `hasAll()`, and `equals()` after normal methods. Classify them by their responsibility for logical decisions, not simply by a bool return type.
 
@@ -26,23 +39,35 @@ Place other magic methods, such as `__toString()`, `__debugInfo()`, `__serialize
 final readonly class CaseLabel implements Stringable {
 
     private function __construct(
-        private string $value,
+        private UnitEnum $case,
     ) {}
 
-    public static function of(string $value): self {
-        return new self($value);
+    public static function of(UnitEnum $case): self {
+        return new self($case);
     }
 
-    public function value(): string {
-        return $this->value;
+    public function unwrap(): UnitEnum {
+        return $this->case;
     }
 
-    public function isEmpty(): bool {
-        return $this->value === '';
+    public function name(): string {
+        return $this->case->name;
+    }
+
+    public function qualifiedName(): string {
+        return $this->case::class . '::' . $this->case->name;
+    }
+
+    public function withCase(UnitEnum $case): self {
+        return new self($case);
+    }
+
+    public function is(UnitEnum $other): bool {
+        return $this->case === $other;
     }
 
     public function __toString(): string {
-        return $this->value;
+        return $this->name();
     }
 }
 ```
