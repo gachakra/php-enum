@@ -17,6 +17,16 @@ EnumEx currently provides three complementary abstractions for working with nati
 Extend a single native enum case with context-specific behavior or additional state while preserving its identity.
 
 ```mermaid
+---
+config:
+  flowchart:
+    rankSpacing: 110
+    nodeSpacing: 20
+    padding: 7
+    diagramPadding: 5
+  themeVariables:
+    fontSize: 12px
+---
 flowchart LR
     subgraph CaseBox[" "]
         direction LR
@@ -28,12 +38,14 @@ flowchart LR
         EC["EnumCase"] -->|wraps| Paid("OrderStatus::Paid")
     end
 
-    CaseBox ~~~~~~~ Relationship
+    CaseBox ~~~~~~~~~~~ Relationship
 
     style CaseBox fill:transparent,stroke:#64748b,stroke-width:2px,rx:12,ry:12
     style Relationship fill:transparent,stroke:transparent
     classDef native fill:#0d948820,stroke:#0d9488,stroke-width:1.5px
     class A,Paid native
+    classDef compact font-size:12px
+    class A,Paid,EC compact
 ```
 
 *Wraps one native case.*
