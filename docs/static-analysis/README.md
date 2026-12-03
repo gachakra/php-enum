@@ -53,3 +53,7 @@ phpstan analyse --level=max --autoload-file=vendor/autoload.php docs/static-anal
 The positive check requires zero diagnostics, including the standard factory return types, list and iterator contracts, and typed subclass properties. The negative fixture must report exactly four argument-type diagnostics on the deliberately invalid calls. The CI step checks their identifiers and line numbers; do not suppress unrelated findings.
 
 The Composite `unwrap()` initialization guard remains necessary for subclasses that omit the parent constructor. PHPStan 2.3.7 no longer reports `throws.unusedType` or `isset.initializedProperty` for this guard after custom serialization hooks were introduced: its initialization analysis treats classes with custom serialization as potentially uninitialized outside construction. The formerly required local ignores were therefore removed after independent re-review. Keep the runtime guard and the explicit exception contract; do not suppress unmatched ignores or narrow the CI analysis scope to hide diagnostics.
+
+## Mapping and qualified formatting contracts
+
+The collection positive fixture also checks the distinct native case and configured wrapper types in nameToCase(), valueToCase(), nameToElement() and valueToElement(), plus the scalar maps and qualified information lists. The selection consumer fixture checks the matching native trait APIs. These checks are part of the existing CI commands; do not broaden the diagnostic baseline merely to accept new failures.

@@ -353,6 +353,25 @@ The method throws `EnumDomainException` if two distinct enum values produce the 
 
 `NAN` is not a supported enum constant value because it never equals itself, even in a strict comparison. An enum declaring it throws `UnsupportedEnumValueTypeException` during constant validation. Other float values, including `INF` and `-INF`, remain valid for ordinary enum operations.
 
+### Mapping and qualified information aliases
+
+The historical Class-based Enum methods and their internal implementations remain unchanged. The newer naming conventions are available through aliases and simple projections of the existing operations.
+
+| New name | Existing operation |
+| --- | --- |
+| `qualifiedName()` | `canonicalName()` |
+| `qualifiedInfo($delimiter)` | `debugOutput($delimiter)` |
+| `listQualifiedInfo($delimiter)` | `listDebugOutput($delimiter)` |
+| `qualifiedNames()` | List of existing `canonicalName()` results |
+| `nameToValue()` | `constants()` |
+| `nameToElement()` / `nameToCase()` | `elements()` |
+| `valueToCase()` | `valueToElement()` |
+| `valueToName()` | Existing `valueToElement()` map projected to element names |
+
+The case-named aliases return the existing cached class-based enum elements, not native UnitEnum instances. Name-to-value maps preserve original scalar/null values and retain constant validation. Value-keyed maps retain the existing key conversions and collision checks described above, including for floats and null. Qualified formatting preserves the historical format and configurable delimiter.
+
+The original names are not deprecated or removed. New final methods may conflict with methods already declared in custom subclasses; rename conflicting subclass methods when upgrading to the next major release.
+
 ### Constants that share a method name
 
 PHP resolves method names case-insensitively. If `ExampleEnum` defines a `FILTER` constant, `ExampleEnum::FILTER()` resolves to the existing `filter()` method. Retrieve the enum element by its constant name with `ExampleEnum::of('FILTER')`. The same applies to other collection method names, such as `REJECT`, `ONLY`, `EXCEPT` and `ITERATEFILTER`.

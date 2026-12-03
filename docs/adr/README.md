@@ -14,5 +14,6 @@ These records capture the motivation and decisions behind PHP EnumEx, including 
 | [0008](0008-lazy-collection-view.md) | Consider a lazy collection view | Proposed |
 | [0009](0009-documentation-and-extension-composition.md) | Explain common enum behavior and composition through useful examples | Proposed |
 | [0010](0010-composite-enum-cases.md) | Explore a composite of native enum cases | Proposed |
+| [0011](0011-mapping-and-qualified-formatting.md) | Explicit mapping and qualified formatting APIs | Proposed |
 
-Accepted means the architectural direction was agreed on 2026-12-02. Open implementation details are identified separately and must not be treated as finalized API contracts. Amend or supersede these records when decisions change.
+Accepted means the architectural direction has been agreed. Open implementation details are identified separately and must not be treated as finalized API contracts. Amend or supersede these records when decisions change.
