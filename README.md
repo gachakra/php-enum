@@ -51,6 +51,7 @@ $decimal = $units->wrapCasesAs(ByteUnitDecimal::from(...));
 $hex     = $units->wrapCasesAs(ByteUnitHex::from(...));
 
 $name = ByteUnit::MEBIBYTE->name;
+// Same case, different behavior
 $decimal->fromName($name)->format(); // '1,048,576'
 $hex->fromName($name)->format();     // '0x100000'
 $units->fromName($name)->value();    // 1048576
@@ -92,6 +93,7 @@ $checks = EnumCollection::of(FilePermission::class)
             => new PermissionCheck($case, $mask),
     );
 
+// Context-specific selection
 $granted = $checks->filter(fn (PermissionCheck $case): bool => $case->isGranted());
 $denied  = $checks->reject(fn (PermissionCheck $case): bool => $case->isGranted());
 
