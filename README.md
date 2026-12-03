@@ -25,6 +25,8 @@ flowchart LR
     style A fill:#0d948820,stroke:#0d9488,stroke-width:1.5px
 ```
 
+*Wraps one native case.*
+
 **Collection** — [`EnumCollection`](#native-enum-collections)
 
 Work with all declared cases of one native enum, optionally applying a shared wrapper factory for context-specific behavior.
@@ -39,6 +41,8 @@ flowchart LR
     classDef native fill:#0d948820,stroke:#0d9488,stroke-width:1.5px
     class A,B,C native
 ```
+
+*Represents all declared cases of one enum.*
 
 **Composite** — [`EnumComposite`](#native-enum-composites)
 
@@ -56,6 +60,8 @@ flowchart LR
     class A1,A2 native
     class X other
 ```
+
+*Retains a sequence of native cases.*
 
 In these diagrams, A, B and C are cases of the same enum; X belongs to another enum. The repeated A represents two occurrences of the same native case, not two different cases.
 
