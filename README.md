@@ -262,7 +262,7 @@ composer install
 vendor/bin/phpunit
 ```
 
-**Upgrading from v2?** See the [v3 migration guide](docs/api/migration-v3.md) for namespace changes, renamed methods and compatibility considerations.
+**Upgrading from v2?** See the [v3 migration guide](https://github.com/gachakra/php-enumex/blob/5c5a1c99e403fd59c5fd692e798ac005dfaa7de2/docs/api/migration-v3.md) for namespace changes, renamed methods and compatibility considerations.
 
 ## Choosing an approach
 
@@ -286,7 +286,7 @@ EnumCase::of(Direction::North)->value(); // 'North' (UnitEnum only)
 EnumCase::of(Currency::JPY)->value();    // 'JPY' (BackedEnum)
 ```
 
-See [common native enum contracts](docs/api/common.md).
+See [common native enum contracts](https://github.com/gachakra/php-enumex/blob/5c5a1c99e403fd59c5fd692e798ac005dfaa7de2/docs/api/common.md).
 
 ## Useful patterns
 
@@ -826,7 +826,7 @@ For a simple method that naturally belongs to an enum you control, prefer an ord
 
 Extensions preserve the original native case. `unwrap()` returns that case, and `is()` / `isNot()` compare native case identity rather than wrapper state.
 
-See the [EnumCase reference](docs/api/enum-case.md#extension-contract) for construction, typing and identity contracts.
+See the [EnumCase reference](https://github.com/gachakra/php-enumex/blob/5c5a1c99e403fd59c5fd692e798ac005dfaa7de2/docs/api/enum-case.md#extension-contract) for construction, typing and identity contracts.
 
 ## Composing Enum Extensions
 
@@ -878,7 +878,7 @@ $badge->is($presentation);    // true
 $badge->is(OrderStatus::Paid); // true
 ```
 
-The badge explicitly retains and delegates to the presentation object while preserving native case identity. See [composition contracts](docs/api/enum-case.md#composing-enum-extensions).
+The badge explicitly retains and delegates to the presentation object while preserving native case identity. See [composition contracts](https://github.com/gachakra/php-enumex/blob/5c5a1c99e403fd59c5fd692e798ac005dfaa7de2/docs/api/enum-case.md#composing-enum-extensions).
 
 See [Composition / OrderStatusBadge](https://github.com/gachakra/php-enumex/blob/21843ce4cc3856c09260422236763ce2a54c3fc8/examples/NativeExtension/Composition/OrderStatusBadge.php) for the runnable example, including additional statuses and locale checks.
 
@@ -903,7 +903,7 @@ foreach ($japanese as $name => $presentation) {
 }
 ```
 
-See the [EnumCollection reference](docs/api/enum-collection.md) for factory, lookup, iteration, typing and exception contracts.
+See the [EnumCollection reference](https://github.com/gachakra/php-enumex/blob/5c5a1c99e403fd59c5fd692e798ac005dfaa7de2/docs/api/enum-collection.md) for factory, lookup, iteration, typing and exception contracts.
 
 ### Mapping Operations
 
@@ -922,7 +922,7 @@ $japanese->nameToElement()['Paid']; // OrderStatusPresentation wrapper
 $japanese->valueToElement()['Paid']->unwrap(); // OrderStatus::Paid
 ```
 
-See [mapping operations](docs/api/enum-collection.md#mapping-operations) for all six maps, key conversion and collision rules.
+See [mapping operations](https://github.com/gachakra/php-enumex/blob/5c5a1c99e403fd59c5fd692e798ac005dfaa7de2/docs/api/enum-collection.md#mapping-operations) for all six maps, key conversion and collision rules.
 
 ### Qualified names and information
 
@@ -935,7 +935,7 @@ $statuses->qualifiedNames(); // list of qualified names
 $statuses->listQualifiedInfo(' = '); // list of qualified information strings
 ```
 
-See [qualified names and information](docs/api/common.md#qualified-names-and-information) for formatting details.
+See [qualified names and information](https://github.com/gachakra/php-enumex/blob/5c5a1c99e403fd59c5fd692e798ac005dfaa7de2/docs/api/common.md#qualified-names-and-information) for formatting details.
 
 
 
@@ -961,7 +961,7 @@ foreach ($statuses->iterateOnly([OrderStatus::Paid]) as $name => $case) {
 }
 ```
 
-The same selection operations are available on native enum traits and [Class-based Enum](README-ClassBased.md). See [selection operations](docs/api/enum-collection.md#selection-operations) for matching and evaluation rules.
+The same selection operations are available on native enum traits and [Class-based Enum](README-ClassBased.md). See [selection operations](https://github.com/gachakra/php-enumex/blob/5c5a1c99e403fd59c5fd692e798ac005dfaa7de2/docs/api/enum-collection.md#selection-operations) for matching and evaluation rules.
 
 ## Native Enum Composites
 
@@ -1025,7 +1025,7 @@ count($requirements); // 3
 $requirements->has(Requirement::AddressVerification); // true
 ```
 
-When merging requirements, a repeated verification is needed only once, and the order does not affect comparison. Both order policies preserve input order in storage and iteration. See [order and duplicate policies](docs/api/enum-composite.md#order-and-duplicate-policies) for the complete contract.
+When merging requirements, a repeated verification is needed only once, and the order does not affect comparison. Both order policies preserve input order in storage and iteration. See [order and duplicate policies](https://github.com/gachakra/php-enumex/blob/5c5a1c99e403fd59c5fd692e798ac005dfaa7de2/docs/api/enum-composite.md#order-and-duplicate-policies) for the complete contract.
 
 | Order | Preserve | Remove | Reject |
 | --- | --- | --- | --- |
@@ -1036,7 +1036,7 @@ For more policy examples, see [Composite / ConstructionPolicies](https://github.
 
 ### Structural equality
 
-Compare the retained sequence with `equalsExactly()`, multiplicities with `equalsIgnoringOrder()`, or use the configured order policy with `equals()`. See [structural equality](docs/api/enum-composite.md#structural-equality) for the full comparison contract.
+Compare the retained sequence with `equalsExactly()`, multiplicities with `equalsIgnoringOrder()`, or use the configured order policy with `equals()`. See [structural equality](https://github.com/gachakra/php-enumex/blob/5c5a1c99e403fd59c5fd692e798ac005dfaa7de2/docs/api/enum-composite.md#structural-equality) for the full comparison contract.
 
 For example, the same countries in a different order have the same multiplicities but are not the same sequence:
 
@@ -1062,7 +1062,7 @@ $a->equals($b); // true
 
 Use `has()`, `hasAll()`, and `hasAny()` to check membership; `at()` accesses cases by zero-based index. Native PHP serialization is not supported.
 
-See [membership, access and serialization contracts](docs/api/enum-composite.md#membership-and-access).
+See [membership, access and serialization contracts](https://github.com/gachakra/php-enumex/blob/5c5a1c99e403fd59c5fd692e798ac005dfaa7de2/docs/api/enum-composite.md#membership-and-access).
 
 ### Domain-specific composites
 
@@ -1099,7 +1099,7 @@ final readonly class OrderStatusPolicy extends EnumComposite {
 }
 ```
 
-Use the typed properties when the roles matter. Both cases participate in structural comparison. See [domain-specific composites](docs/api/enum-composite.md#domain-specific-composites) for subclass and factory contracts.
+Use the typed properties when the roles matter. Both cases participate in structural comparison. See [domain-specific composites](https://github.com/gachakra/php-enumex/blob/5c5a1c99e403fd59c5fd692e798ac005dfaa7de2/docs/api/enum-composite.md#domain-specific-composites) for subclass and factory contracts.
 
 See [EnumComposite](https://github.com/gachakra/php-enumex/blob/21843ce4cc3856c09260422236763ce2a54c3fc8/examples/NativeExtension/Composite/EnumComposite.php) for runnable examples, including typed subclasses, dynamic requirements and duplicate rejection.
 
@@ -1129,7 +1129,7 @@ Status::Paid->qualifiedInfo(); // Status::Paid => 'paid'
 
 `EnumCollections` provides static operations over native cases; `EnumMethods` provides single-case operations. Both work with pure and backed enums.
 
-See the [native enum traits reference](docs/api/enum-traits.md) for the method list and detailed contracts.
+See the [native enum traits reference](https://github.com/gachakra/php-enumex/blob/5c5a1c99e403fd59c5fd692e798ac005dfaa7de2/docs/api/enum-traits.md) for the method list and detailed contracts.
 
 For example, a pure enum can use exactly the same value operations:
 
@@ -1219,7 +1219,7 @@ ShipmentStatus::joinValues(';', skipEmpty: true); // '0;1;2'
 
 ## Detailed documentation
 
-See the [documentation index](docs/README.md) for the complete API reference, [public namespaces](docs/api/README.md), migration guide and development documentation.
+See the [documentation index](https://github.com/gachakra/php-enumex/blob/5c5a1c99e403fd59c5fd692e798ac005dfaa7de2/docs/README.md) for the complete API reference, [public namespaces](https://github.com/gachakra/php-enumex/blob/5c5a1c99e403fd59c5fd692e798ac005dfaa7de2/docs/api/README.md), migration guide and development documentation.
 
 ## Running the native enum examples
 
@@ -1229,7 +1229,7 @@ From a Git checkout with dependencies installed, run each script independently w
 php -d zend.assertions=1 examples/NativeExtension/Presentation/OrderStatus.php
 ```
 
-See the [complete example list](docs/development/examples.md). Examples are not included in Composer dist archives.
+See the [complete example list](https://github.com/gachakra/php-enumex/blob/5c5a1c99e403fd59c5fd692e798ac005dfaa7de2/docs/development/examples.md). Examples are not included in Composer dist archives.
 
 ## Running examples in Docker
 
@@ -1247,7 +1247,7 @@ vendor/bin/phpunit
 
 Exit the shell and run `docker compose down` when finished.
 
-See [Docker development](docs/development/docker.md) for configuration, dependency synchronization and troubleshooting.
+See [Docker development](https://github.com/gachakra/php-enumex/blob/5c5a1c99e403fd59c5fd692e798ac005dfaa7de2/docs/development/docker.md) for configuration, dependency synchronization and troubleshooting.
 
 ## Class-based Enums
 
