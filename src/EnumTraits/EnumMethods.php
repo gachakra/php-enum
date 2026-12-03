@@ -29,28 +29,6 @@ trait EnumMethods {
     }
 
     /**
-     * Checks whether the other native enum case is the exact same case instance.
-     *
-     * Example:
-     * Currency::JPY->is(Currency::JPY); // true
-     * Currency::JPY->is(Currency::USD); // false
-     */
-    public function is(UnitEnum $other): bool {
-        return $this === $other;
-    }
-
-    /**
-     * Checks whether the other native enum case is a different case instance.
-     *
-     * Example:
-     * Currency::JPY->isNot(Currency::USD); // true
-     * Currency::JPY->isNot(Currency::JPY); // false
-     */
-    public function isNot(UnitEnum $other): bool {
-        return $this !== $other;
-    }
-
-    /**
      * Returns the enum's fully qualified class name followed by :: and the case name.
      *
      * Example:
@@ -72,5 +50,27 @@ trait EnumMethods {
      */
     public function qualifiedInfo(string $delimiter = ' => '): string {
         return CaseFormatter::qualifiedInfo($this, $delimiter);
+    }
+
+    /**
+     * Checks whether the other native enum case is the exact same case instance.
+     *
+     * Example:
+     * Currency::JPY->is(Currency::JPY); // true
+     * Currency::JPY->is(Currency::USD); // false
+     */
+    public function is(UnitEnum $other): bool {
+        return $this === $other;
+    }
+
+    /**
+     * Checks whether the other native enum case is a different case instance.
+     *
+     * Example:
+     * Currency::JPY->isNot(Currency::USD); // true
+     * Currency::JPY->isNot(Currency::JPY); // false
+     */
+    public function isNot(UnitEnum $other): bool {
+        return $this !== $other;
     }
 }

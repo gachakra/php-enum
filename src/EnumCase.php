@@ -21,6 +21,17 @@ use UnitEnum;
 readonly class EnumCase implements Stringable {
 
     /**
+     * Stores the original native case; subclasses must call this constructor before accessing case data.
+     *
+     * Example:
+     * // Inside a custom case wrapper's constructor:
+     * parent::__construct(Currency::JPY);
+     *
+     * @param TCase $case
+     */
+    protected function __construct(private UnitEnum $case) {}
+
+    /**
      * Creates a new standard EnumCase wrapper around the supplied native case, not an instance of a calling subclass.
      * The native case is retained unchanged; repeated calls do not cache wrappers.
      *
@@ -34,40 +45,6 @@ readonly class EnumCase implements Stringable {
     final public static function of(UnitEnum $case): self {
         return new self($case);
     }
-
-    /**
-     * Returns the stable logical value: the case name for pure enums or its int/string backing value for backed enums.
-     *
-     * Example:
-     * EnumCase::of(Currency::JPY)->value(); // 392
-     * EnumCase::of(Direction::North)->value(); // 'North'
-     */
-    final public function value(): int|string {
-        return NativeCaseValue::of($this->unwrap());
-    }
-
-    /**
-     * Converts the logical value to a string by default.
-     * Subclasses may override this for presentation without changing value() or case identity.
-     *
-     * Example:
-     * (string) EnumCase::of(Currency::JPY); // '392'
-     * (string) EnumCase::of(Direction::North); // 'North'
-     */
-    public function __toString(): string {
-        return (string) $this->value();
-    }
-
-    /**
-     * Stores the original native case; subclasses must call this constructor before accessing case data.
-     *
-     * Example:
-     * // Inside a custom case wrapper's constructor:
-     * parent::__construct(Currency::JPY);
-     *
-     * @param TCase $case
-     */
-    protected function __construct(private UnitEnum $case) {}
 
     /**
      * Returns the exact original native enum case.
@@ -98,6 +75,40 @@ readonly class EnumCase implements Stringable {
     }
 
     /**
+     * Returns the stable logical value: the case name for pure enums or its int/string backing value for backed enums.
+     *
+     * Example:
+     * EnumCase::of(Currency::JPY)->value(); // 392
+     * EnumCase::of(Direction::North)->value(); // 'North'
+     */
+    final public function value(): int|string {
+        return NativeCaseValue::of($this->unwrap());
+    }
+
+    /**
+     * Returns the original native enum's fully qualified class name followed by :: and the case name.
+     *
+     * Example:
+     * EnumCase::of(Currency::JPY)->qualifiedName(); // 'App\Currency::JPY'
+     */
+    final public function qualifiedName(): string {
+        return CaseFormatter::qualifiedName($this->unwrap());
+    }
+
+    /**
+     * Returns the qualified name and, for backed enums, the exported backing value.
+     *
+     * Example:
+     * EnumCase::of(Currency::JPY)->qualifiedInfo(); // 'App\Currency::JPY => 392'
+     * EnumCase::of(Direction::North)->qualifiedInfo(); // 'App\Direction::North'
+     *
+     * @param string $delimiter Separator between the qualified name and backing value.
+     */
+    final public function qualifiedInfo(string $delimiter = ' => '): string {
+        return CaseFormatter::qualifiedInfo($this->unwrap(), $delimiter);
+    }
+
+    /**
      * Checks whether the supplied native case or wrapper represents the exact same native case.
      * Wrapper class and additional state are ignored.
      *
@@ -125,25 +136,14 @@ readonly class EnumCase implements Stringable {
     }
 
     /**
-     * Returns the original native enum's fully qualified class name followed by :: and the case name.
+     * Converts the logical value to a string by default.
+     * Subclasses may override this for presentation without changing value() or case identity.
      *
      * Example:
-     * EnumCase::of(Currency::JPY)->qualifiedName(); // 'App\Currency::JPY'
+     * (string) EnumCase::of(Currency::JPY); // '392'
+     * (string) EnumCase::of(Direction::North); // 'North'
      */
-    final public function qualifiedName(): string {
-        return CaseFormatter::qualifiedName($this->unwrap());
-    }
-
-    /**
-     * Returns the qualified name and, for backed enums, the exported backing value.
-     *
-     * Example:
-     * EnumCase::of(Currency::JPY)->qualifiedInfo(); // 'App\Currency::JPY => 392'
-     * EnumCase::of(Direction::North)->qualifiedInfo(); // 'App\Direction::North'
-     *
-     * @param string $delimiter Separator between the qualified name and backing value.
-     */
-    final public function qualifiedInfo(string $delimiter = ' => '): string {
-        return CaseFormatter::qualifiedInfo($this->unwrap(), $delimiter);
+    public function __toString(): string {
+        return (string) $this->value();
     }
 }

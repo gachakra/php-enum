@@ -128,6 +128,22 @@ readonly class EnumComposite implements Countable, IteratorAggregate {
     }
 
     /**
+     * Returns the retained native case at the given zero-based index.
+     *
+     * Example:
+     * $route->at(0); // Country::Japan
+     * $route->at(1); // Country::France
+     * $route->at(3); // throws OutOfBoundsException
+     *
+     * @throws OutOfBoundsException If the zero-based index does not exist.
+     */
+    final public function at(int $index): UnitEnum {
+        $cases = $this->unwrap();
+
+        return $cases[$index] ?? throw new OutOfBoundsException('No native enum case at index ' . $index);
+    }
+
+    /**
      * Returns the comparison policy; it does not change the iteration order.
      *
      * Example:
@@ -154,28 +170,6 @@ readonly class EnumComposite implements Countable, IteratorAggregate {
     }
 
     /**
-     * Returns true when the composite contains no cases.
-     *
-     * Example:
-     * $route->isEmpty(); // false
-     * EnumComposite::of()->isEmpty(); // true
-     */
-    final public function isEmpty(): bool {
-        return $this->unwrap() === [];
-    }
-
-    /**
-     * Returns true when the composite contains at least one case.
-     *
-     * Example:
-     * $route->isNotEmpty(); // true
-     * EnumComposite::of()->isNotEmpty(); // false
-     */
-    final public function isNotEmpty(): bool {
-        return !$this->isEmpty();
-    }
-
-    /**
      * Iterates over the retained native cases with zero-based integer keys, in input order.
      * Changes to the returned iterator do not change the composite.
      *
@@ -191,22 +185,6 @@ readonly class EnumComposite implements Countable, IteratorAggregate {
      */
     final public function getIterator(): ArrayIterator {
         return new ArrayIterator($this->unwrap());
-    }
-
-    /**
-     * Returns the retained native case at the given zero-based index.
-     *
-     * Example:
-     * $route->at(0); // Country::Japan
-     * $route->at(1); // Country::France
-     * $route->at(3); // throws OutOfBoundsException
-     *
-     * @throws OutOfBoundsException If the zero-based index does not exist.
-     */
-    final public function at(int $index): UnitEnum {
-        $cases = $this->unwrap();
-
-        return $cases[$index] ?? throw new OutOfBoundsException('No native enum case at index ' . $index);
     }
 
     /**
@@ -263,6 +241,28 @@ readonly class EnumComposite implements Countable, IteratorAggregate {
     }
 
     /**
+     * Returns true when the composite contains no cases.
+     *
+     * Example:
+     * $route->isEmpty(); // false
+     * EnumComposite::of()->isEmpty(); // true
+     */
+    final public function isEmpty(): bool {
+        return $this->unwrap() === [];
+    }
+
+    /**
+     * Returns true when the composite contains at least one case.
+     *
+     * Example:
+     * $route->isNotEmpty(); // true
+     * EnumComposite::of()->isNotEmpty(); // false
+     */
+    final public function isNotEmpty(): bool {
+        return !$this->isEmpty();
+    }
+
+    /**
      * Compares the retained sequence, including order and multiplicity, independently of policy.
      *
      * Example:
@@ -316,6 +316,23 @@ readonly class EnumComposite implements Countable, IteratorAggregate {
     }
 
     /**
+     * Enum cases are singleton objects. Their object IDs are unique while the input cases are alive.
+     *
+     * @param array<array-key, UnitEnum> $cases
+     * @return array<int, positive-int>
+     */
+    private static function frequencies(array $cases): array {
+        $counts = [];
+
+        foreach ($cases as $case) {
+            $id = spl_object_id($case);
+            $counts[$id] = ($counts[$id] ?? 0) + 1;
+        }
+
+        return $counts;
+    }
+
+    /**
      * Native PHP object serialization is not supported yet.
      * The inherited magic hooks reject serialization and object-format restoration.
      * Subclasses implementing the legacy Serializable interface are outside this contract.
@@ -336,6 +353,9 @@ readonly class EnumComposite implements Countable, IteratorAggregate {
      * Rejects native PHP object-format restoration, which would bypass the construction contract.
      * Legacy Serializable restoration is outside the supported contract.
      *
+     * Example:
+     * $route->__unserialize([]); // throws LogicException
+     *
      * @param array<array-key, mixed> $data
      * @throws LogicException Always.
      */
@@ -343,22 +363,5 @@ readonly class EnumComposite implements Countable, IteratorAggregate {
         throw new LogicException(
             'Deserialization of EnumComposite is not supported YET',
         );
-    }
-
-    /**
-     * Enum cases are singleton objects. Their object IDs are unique while the input cases are alive.
-     *
-     * @param array<array-key, UnitEnum> $cases
-     * @return array<int, positive-int>
-     */
-    private static function frequencies(array $cases): array {
-        $counts = [];
-
-        foreach ($cases as $case) {
-            $id = spl_object_id($case);
-            $counts[$id] = ($counts[$id] ?? 0) + 1;
-        }
-
-        return $counts;
     }
 }

@@ -95,7 +95,7 @@ assert(count($requirements) === 3);
 assert($requirements->hasAll(Requirement::IdentityVerification, Requirement::AddressVerification));
 
 $policy = new OrderStatusPolicy(OrderStatus::Paid, UserRole::Admin);
-$guest = new OrderStatusPolicy(OrderStatus::Paid, UserRole::Guest);
+$guest  = new OrderStatusPolicy(OrderStatus::Paid, UserRole::Guest);
 
 assert($policy->canCancel());
 assert(!$guest->canCancel());

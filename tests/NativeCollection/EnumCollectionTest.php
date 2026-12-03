@@ -27,14 +27,14 @@ enum NumericStatus: int {
     use EnumCollections;
 
     case Zero = 0;
-    case One = 1;
+    case One  = 1;
 }
 
 enum StringStatus: string {
     use EnumCollections;
 
-    case Zero = '0';
-    case Empty = '';
+    case Zero        = '0';
+    case Empty       = '';
     case LeadingZero = '00';
 }
 
@@ -46,7 +46,7 @@ enum OtherStatus {
 enum DuplicateValue: string {
     use EnumCollections;
 
-    case First = '0';
+    case First  = '0';
     case Second = '0';
 }
 

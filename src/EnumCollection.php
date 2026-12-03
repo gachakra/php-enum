@@ -151,94 +151,6 @@ readonly class EnumCollection implements Countable, IteratorAggregate {
     }
 
     /**
-     * Creates wrappers for all declared cases, keyed by case name in declaration order.
-     *
-     * Example:
-     * $currencies->nameToElement();
-     * // ['JPY' => EnumCase::of(Currency::JPY), 'USD' => EnumCase::of(Currency::USD),
-     * //  'EUR' => EnumCase::of(Currency::EUR)]
-     *
-     * @return array<string, TElement>
-     */
-    final public function nameToElement(): array {
-        return iterator_to_array($this->iterate());
-    }
-
-    /**
-     * Returns native cases keyed by their exact names, in declaration order.
-     * Does not invoke the wrapper factory.
-     *
-     * Example:
-     * $currencies->nameToCase(); // ['JPY' => Currency::JPY, 'USD' => Currency::USD, 'EUR' => Currency::EUR]
-     *
-     * @return array<string, TCase>
-     */
-    final public function nameToCase(): array {
-        return NativeCaseLookup::mapByName($this->cases());
-    }
-
-    /**
-     * Returns the declared case names in declaration order.
-     * Does not invoke the wrapper factory.
-     *
-     * Example:
-     * $currencies->names(); // ['JPY', 'USD', 'EUR']
-     *
-     * @return list<string>
-     */
-    final public function names(): array {
-        return array_map(static fn (UnitEnum $case): string => $case->name, $this->cases());
-    }
-
-    /**
-     * Returns the number of declared cases, including zero for an empty enum.
-     * Does not invoke the wrapper factory.
-     *
-     * Example:
-     * $currencies->count(); // 3
-     * count($currencies); // 3
-     */
-    final public function count(): int {
-        return count($this->cases());
-    }
-
-    /**
-     * Returns true when the native enum declares no cases.
-     * Does not invoke the wrapper factory.
-     *
-     * Example:
-     * $currencies->isEmpty(); // false
-     * EnumCollection::of(EmptyEnum::class)->isEmpty(); // true
-     */
-    final public function isEmpty(): bool {
-        return $this->cases() === [];
-    }
-
-    /**
-     * Returns true when the native enum declares at least one case.
-     * Does not invoke the wrapper factory.
-     *
-     * Example:
-     * $currencies->isNotEmpty(); // true
-     * EnumCollection::of(EmptyEnum::class)->isNotEmpty(); // false
-     */
-    final public function isNotEmpty(): bool {
-        return !$this->isEmpty();
-    }
-
-    /**
-     * Checks whether the exact case name exists. Non-string inputs return false without coercion.
-     * Does not invoke the wrapper factory.
-     *
-     * Example:
-     * $currencies->has('JPY'); // true
-     * $currencies->has(392); // false
-     */
-    final public function has(mixed $name): bool {
-        return NativeCaseLookup::hasName($this->cases(), $name);
-    }
-
-    /**
      * Returns a factory-created wrapper for the case with the exact, case-sensitive name.
      * Factory exceptions propagate unchanged.
      *
@@ -270,32 +182,6 @@ readonly class EnumCollection implements Countable, IteratorAggregate {
         $case = NativeCaseLookup::byName($this->cases(), $name);
 
         return $case === null ? null : $this->wrap($case);
-    }
-
-    /**
-     * Returns logical values in declaration order: case names for pure enums, backing values for backed enums.
-     * Does not invoke the wrapper factory.
-     *
-     * Example:
-     * $currencies->values(); // [392, 840, 978]
-     * EnumCollection::of(Direction::class)->values(); // ['North', 'South']
-     *
-     * @return list<int|string>
-     */
-    final public function values(): array {
-        return array_map(NativeCaseValue::of(...), $this->cases());
-    }
-
-    /**
-     * Checks whether an exact logical value exists. Non-int/string inputs return false; no coercion is performed.
-     * Does not invoke the wrapper factory.
-     *
-     * Example:
-     * $currencies->hasValue(392); // true
-     * $currencies->hasValue('392'); // false
-     */
-    final public function hasValue(mixed $value): bool {
-        return NativeCaseLookup::hasValue($this->cases(), $value);
     }
 
     /**
@@ -334,6 +220,121 @@ readonly class EnumCollection implements Countable, IteratorAggregate {
     }
 
     /**
+     * Randomly selects a declared native case and creates a wrapper for it.
+     *
+     * Example:
+     * $currencies->random(); // e.g. EnumCase wrapping Currency::USD
+     *
+     * @return TElement
+     * @throws ValueError If the enum has no cases.
+     */
+    final public function random(): EnumCase {
+        $cases = $this->cases();
+
+        return $this->wrap($cases[array_rand($cases)]);
+    }
+
+    /**
+     * Returns the declared case names in declaration order.
+     * Does not invoke the wrapper factory.
+     *
+     * Example:
+     * $currencies->names(); // ['JPY', 'USD', 'EUR']
+     *
+     * @return list<string>
+     */
+    final public function names(): array {
+        return array_map(static fn (UnitEnum $case): string => $case->name, $this->cases());
+    }
+
+    /**
+     * Returns logical values in declaration order: case names for pure enums, backing values for backed enums.
+     * Does not invoke the wrapper factory.
+     *
+     * Example:
+     * $currencies->values(); // [392, 840, 978]
+     * EnumCollection::of(Direction::class)->values(); // ['North', 'South']
+     *
+     * @return list<int|string>
+     */
+    final public function values(): array {
+        return array_map(NativeCaseValue::of(...), $this->cases());
+    }
+
+    /**
+     * Returns the number of declared cases, including zero for an empty enum.
+     * Does not invoke the wrapper factory.
+     *
+     * Example:
+     * $currencies->count(); // 3
+     * count($currencies); // 3
+     */
+    final public function count(): int {
+        return count($this->cases());
+    }
+
+    /**
+     * Returns the fully qualified enum class and case names in declaration order.
+     * Does not invoke the wrapper factory.
+     *
+     * Example:
+     * $currencies->qualifiedNames();
+     * // ['App\\Currency::JPY', 'App\\Currency::USD', 'App\\Currency::EUR']
+     *
+     * @return list<string>
+     */
+    final public function qualifiedNames(): array {
+        return array_map(CaseFormatter::qualifiedName(...), $this->cases());
+    }
+
+    /**
+     * Returns qualified information strings for all cases in declaration order.
+     * Pure cases use their qualified names; backed cases append their exported backing values using the supplied delimiter.
+     * Does not invoke the wrapper factory.
+     *
+     * Example:
+     * $currencies->listQualifiedInfo();
+     * // ['App\Currency::JPY => 392', 'App\Currency::USD => 840',
+     * //  'App\Currency::EUR => 978']
+     *
+     * @return list<string>
+     * @param string $delimiter Separator between a backed case name and its value.
+     */
+    final public function listQualifiedInfo(string $delimiter = ' => '): array {
+        return array_map(
+            static fn (UnitEnum $case): string => CaseFormatter::qualifiedInfo($case, $delimiter),
+            $this->cases(),
+        );
+    }
+
+    /**
+     * Returns native cases keyed by their exact names, in declaration order.
+     * Does not invoke the wrapper factory.
+     *
+     * Example:
+     * $currencies->nameToCase(); // ['JPY' => Currency::JPY, 'USD' => Currency::USD, 'EUR' => Currency::EUR]
+     *
+     * @return array<string, TCase>
+     */
+    final public function nameToCase(): array {
+        return NativeCaseLookup::mapByName($this->cases());
+    }
+
+    /**
+     * Creates wrappers for all declared cases, keyed by case name in declaration order.
+     *
+     * Example:
+     * $currencies->nameToElement();
+     * // ['JPY' => EnumCase::of(Currency::JPY), 'USD' => EnumCase::of(Currency::USD),
+     * //  'EUR' => EnumCase::of(Currency::EUR)]
+     *
+     * @return array<string, TElement>
+     */
+    final public function nameToElement(): array {
+        return iterator_to_array($this->iterate());
+    }
+
+    /**
      * Returns logical values keyed by case name, in declaration order.
      * Pure cases use their names; backed cases use their original backing values.
      * Does not invoke the wrapper factory.
@@ -345,24 +346,6 @@ readonly class EnumCollection implements Countable, IteratorAggregate {
      */
     final public function nameToValue(): array {
         return array_map(NativeCaseValue::of(...), NativeCaseLookup::mapByName($this->cases()));
-    }
-
-    /**
-     * Returns case names keyed by logical value, in declaration order.
-     * Uses PHP array-key conversion and rejects duplicate keys.
-     * Does not invoke the wrapper factory.
-     *
-     * Example:
-     * $currencies->valueToName(); // [392 => 'JPY', 840 => 'USD', 978 => 'EUR']
-     *
-     * @return array<int|string, string>
-     * @throws \LogicException If two cases produce the same array key.
-     */
-    final public function valueToName(): array {
-        return array_map(
-            static fn (UnitEnum $case): string => $case->name,
-            NativeCaseValue::map($this->cases()),
-        );
     }
 
     /**
@@ -400,6 +383,24 @@ readonly class EnumCollection implements Countable, IteratorAggregate {
         }
 
         return $elements;
+    }
+
+    /**
+     * Returns case names keyed by logical value, in declaration order.
+     * Uses PHP array-key conversion and rejects duplicate keys.
+     * Does not invoke the wrapper factory.
+     *
+     * Example:
+     * $currencies->valueToName(); // [392 => 'JPY', 840 => 'USD', 978 => 'EUR']
+     *
+     * @return array<int|string, string>
+     * @throws \LogicException If two cases produce the same array key.
+     */
+    final public function valueToName(): array {
+        return array_map(
+            static fn (UnitEnum $case): string => $case->name,
+            NativeCaseValue::map($this->cases()),
+        );
     }
 
     /**
@@ -575,51 +576,50 @@ readonly class EnumCollection implements Countable, IteratorAggregate {
     }
 
     /**
-     * Randomly selects a declared native case and creates a wrapper for it.
-     *
-     * Example:
-     * $currencies->random(); // e.g. EnumCase wrapping Currency::USD
-     *
-     * @return TElement
-     * @throws ValueError If the enum has no cases.
-     */
-    final public function random(): EnumCase {
-        $cases = $this->cases();
-
-        return $this->wrap($cases[array_rand($cases)]);
-    }
-
-    /**
-     * Returns the fully qualified enum class and case names in declaration order.
+     * Returns true when the native enum declares no cases.
      * Does not invoke the wrapper factory.
      *
      * Example:
-     * $currencies->qualifiedNames();
-     * // ['App\\Currency::JPY', 'App\\Currency::USD', 'App\\Currency::EUR']
-     *
-     * @return list<string>
+     * $currencies->isEmpty(); // false
+     * EnumCollection::of(EmptyEnum::class)->isEmpty(); // true
      */
-    final public function qualifiedNames(): array {
-        return array_map(CaseFormatter::qualifiedName(...), $this->cases());
+    final public function isEmpty(): bool {
+        return $this->cases() === [];
     }
 
     /**
-     * Returns qualified information strings for all cases in declaration order.
-     * Pure cases use their qualified names; backed cases append their exported backing values using the supplied delimiter.
+     * Returns true when the native enum declares at least one case.
      * Does not invoke the wrapper factory.
      *
      * Example:
-     * $currencies->listQualifiedInfo();
-     * // ['App\Currency::JPY => 392', 'App\Currency::USD => 840',
-     * //  'App\Currency::EUR => 978']
-     *
-     * @return list<string>
-     * @param string $delimiter Separator between a backed case name and its value.
+     * $currencies->isNotEmpty(); // true
+     * EnumCollection::of(EmptyEnum::class)->isNotEmpty(); // false
      */
-    final public function listQualifiedInfo(string $delimiter = ' => '): array {
-        return array_map(
-            static fn (UnitEnum $case): string => CaseFormatter::qualifiedInfo($case, $delimiter),
-            $this->cases(),
-        );
+    final public function isNotEmpty(): bool {
+        return !$this->isEmpty();
+    }
+
+    /**
+     * Checks whether the exact case name exists. Non-string inputs return false without coercion.
+     * Does not invoke the wrapper factory.
+     *
+     * Example:
+     * $currencies->has('JPY'); // true
+     * $currencies->has(392); // false
+     */
+    final public function has(mixed $name): bool {
+        return NativeCaseLookup::hasName($this->cases(), $name);
+    }
+
+    /**
+     * Checks whether an exact logical value exists. Non-int/string inputs return false; no coercion is performed.
+     * Does not invoke the wrapper factory.
+     *
+     * Example:
+     * $currencies->hasValue(392); // true
+     * $currencies->hasValue('392'); // false
+     */
+    final public function hasValue(mixed $value): bool {
+        return NativeCaseLookup::hasValue($this->cases(), $value);
     }
 }

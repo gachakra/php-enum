@@ -104,7 +104,7 @@ final readonly class ByteUnitHex extends EnumCase {
 $units = EnumCollection::of(ByteUnit::class);
 
 $decimal = $units->wrapCasesAs(ByteUnitDecimal::from(...));
-$hex = $units->wrapCasesAs(ByteUnitHex::from(...));
+$hex     = $units->wrapCasesAs(ByteUnitHex::from(...));
 
 $decimal->fromName('MEBIBYTE')->format(); // '1,048,576'
 $hex->fromName('MEBIBYTE')->format();     // '0x100000'
@@ -505,7 +505,7 @@ use Notonza\PhpEnumEx\EnumCollection;
 
 $weights = EnumCollection::of(AirmailWeight::class);
 
-$asia = $weights->wrapCasesAs(AsiaAirmailRate::from(...));
+$asia   = $weights->wrapCasesAs(AsiaAirmailRate::from(...));
 $europe = $weights->wrapCasesAs(EuropeAirmailRate::from(...));
 
 calculatePostage($asia->fromValue(25)); // 90
@@ -956,10 +956,6 @@ enum FilePermission: int {
     case WRITE   = 1 << 1;
     case EXECUTE = 1 << 2;
 
-    public function isGrantedBy(int $mask): bool {
-        return ($mask & $this->value) === $this->value;
-    }
-
     /** @return array<string, self> */
     public static function granted(int $mask): array {
         return self::filter(
@@ -974,6 +970,10 @@ enum FilePermission: int {
             fn (self $permission): bool
                 => $permission->isGrantedBy($mask),
         );
+    }
+
+    public function isGrantedBy(int $mask): bool {
+        return ($mask & $this->value) === $this->value;
     }
 }
 

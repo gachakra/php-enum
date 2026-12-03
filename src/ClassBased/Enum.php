@@ -193,26 +193,6 @@ abstract class Enum {
     }
 
     /**
-     * Alias of canonicalName().
-     *
-     * Example:
-     * Currency::JPY()->qualifiedName(); // 'App\\Currency::JPY'
-     */
-    public final function qualifiedName(): string {
-        return $this->canonicalName();
-    }
-
-    /**
-     * Alias of debugOutput().
-     *
-     * Example:
-     * Currency::JPY()->qualifiedInfo(); // 'App\\Currency::JPY => 392'
-     */
-    public final function qualifiedInfo(string $delimiter = ' => '): string {
-        return $this->debugOutput($delimiter);
-    }
-
-    /**
      * Compares enum objects using PHP object equality (==), including their class and properties.
      * Separate instances can be equal; this does not require identical object references (===).
      *
@@ -314,26 +294,6 @@ abstract class Enum {
     }
 
     /**
-     * Alias of elements(): constant names mapped to cached class-based enum elements.
-     *
-     * @return array<string, static>
-     * @throws RootEnumMethodCallException If called directly on the abstract root Enum.
-     */
-    public final static function nameToElement(): array {
-        return static::elements();
-    }
-
-    /**
-     * Compatibility alias of elements(); returns class-based enum elements, not native cases.
-     *
-     * @return array<string, static>
-     * @throws RootEnumMethodCallException If called directly on the abstract root Enum.
-     */
-    public final static function nameToCase(): array {
-        return static::elements();
-    }
-
-    /**
      * Returns all reflected constant names and original values, including inherited constants.
      * Validates supported scalar/null types, rejects NAN and duplicate values, and requires a single non-null value type.
      *
@@ -362,16 +322,6 @@ abstract class Enum {
 
         self::checkConstantValuesValidity($constants);
         return self::$constants[$enum] = $constants;
-    }
-
-    /**
-     * Alias of constants(): constant names mapped to original scalar/null values.
-     *
-     * @return array<string, bool|float|int|string|null>
-     * @throws RootEnumMethodCallException If called directly on the abstract root Enum.
-     */
-    public final static function nameToValue(): array {
-        return static::constants();
     }
 
     /**
@@ -490,28 +440,6 @@ abstract class Enum {
         }
 
         return sprintf('%.17h', $value);
-    }
-
-    /**
-     * Compatibility alias of valueToElement(); returns class-based enum elements, not native cases.
-     *
-     * @return array<array-key, static>
-     * @throws EnumDomainException If distinct values produce the same PHP array key.
-     * @throws RootEnumMethodCallException If called directly on the abstract root Enum.
-     */
-    public final static function valueToCase(): array {
-        return static::valueToElement();
-    }
-
-    /**
-     * Projects the existing value-to-element map to constant names, preserving its keys and checks.
-     *
-     * @return array<array-key, string>
-     * @throws EnumDomainException If distinct values produce the same PHP array key.
-     * @throws RootEnumMethodCallException If called directly on the abstract root Enum.
-     */
-    public final static function valueToName(): array {
-        return array_map(static fn(self $element): string => $element->name(), static::valueToElement());
     }
 
     /**
@@ -741,29 +669,6 @@ abstract class Enum {
     }
 
     /**
-     * Returns the canonical names of all elements, in reflected constant order.
-     *
-     * @return list<string>
-     * @throws RootEnumMethodCallException If called directly on the abstract root Enum.
-     */
-    public final static function qualifiedNames(): array {
-        return array_values(array_map(
-            static fn(self $element): string => $element->canonicalName(),
-            static::elements(),
-        ));
-    }
-
-    /**
-     * Alias of listDebugOutput().
-     *
-     * @return list<string>
-     * @throws RootEnumMethodCallException If called directly on the abstract root Enum.
-     */
-    public final static function listQualifiedInfo(string $delimiter = ' => '): array {
-        return static::listDebugOutput($delimiter);
-    }
-
-    /**
      * Returns a randomly selected cached element.
      *
      * Example:
@@ -909,5 +814,109 @@ abstract class Enum {
             $value = 'NAN';
         }
         throw new EnumDomainException("Unknown Enum value in $enum: [$value]");
+    }
+
+    /**
+     * Alias of canonicalName().
+     *
+     * @see self::canonicalName()
+     */
+    public final function qualifiedName(): string {
+        return $this->canonicalName();
+    }
+
+    /**
+     * Alias of debugOutput().
+     *
+     * @see self::debugOutput()
+     */
+    public final function qualifiedInfo(string $delimiter = ' => '): string {
+        return $this->debugOutput($delimiter);
+    }
+
+    /**
+     * Returns the canonical names of all elements, in reflected constant order.
+     *
+     * Example:
+     * Currency::qualifiedNames(); // ['App\\Currency::JPY', 'App\\Currency::USD', 'App\\Currency::EUR']
+     *
+     * @return list<string>
+     * @throws RootEnumMethodCallException If called directly on the abstract root Enum.
+     */
+    public final static function qualifiedNames(): array {
+        return array_values(array_map(
+            static fn(self $element): string => $element->canonicalName(),
+            static::elements(),
+        ));
+    }
+
+    /**
+     * Alias of listDebugOutput().
+     *
+     * @see self::listDebugOutput()
+     * @return list<string>
+     * @throws RootEnumMethodCallException If called directly on the abstract root Enum.
+     */
+    public final static function listQualifiedInfo(string $delimiter = ' => '): array {
+        return static::listDebugOutput($delimiter);
+    }
+
+    /**
+     * Alias of constants(): constant names mapped to original scalar/null values.
+     *
+     * @see self::constants()
+     * @return array<string, bool|float|int|string|null>
+     * @throws RootEnumMethodCallException If called directly on the abstract root Enum.
+     */
+    public final static function nameToValue(): array {
+        return static::constants();
+    }
+
+    /**
+     * Compatibility alias of elements(); returns class-based enum elements, not native cases.
+     *
+     * @see self::elements()
+     * @return array<string, static>
+     * @throws RootEnumMethodCallException If called directly on the abstract root Enum.
+     */
+    public final static function nameToCase(): array {
+        return static::elements();
+    }
+
+    /**
+     * Alias of elements(): constant names mapped to cached class-based enum elements.
+     *
+     * @see self::elements()
+     * @return array<string, static>
+     * @throws RootEnumMethodCallException If called directly on the abstract root Enum.
+     */
+    public final static function nameToElement(): array {
+        return static::elements();
+    }
+
+    /**
+     * Projects the existing value-to-element map to constant names, preserving its keys and checks.
+     *
+     * Example:
+     * Currency::valueToName(); // [392 => 'JPY', 840 => 'USD', 978 => 'EUR']
+     *
+     * @return array<array-key, string>
+     * @throws EnumDomainException If distinct values produce the same PHP array key.
+     * @throws RootEnumMethodCallException If called directly on the abstract root Enum.
+     */
+    public final static function valueToName(): array {
+        return array_map(static fn(self $element): string => $element->name(), static::valueToElement());
+    }
+
+    /**
+     * Compatibility alias of valueToElement(); returns class-based enum elements, not native cases.
+     *
+     * @see self::valueToElement()
+     * @return array<array-key, static>
+     * @throws EnumDomainException If distinct values produce the same PHP array key.
+     * @throws RootEnumMethodCallException If called directly on the abstract root Enum.
+     */
+    public final static function valueToCase(): array {
+        return static::valueToElement();
     }
 }

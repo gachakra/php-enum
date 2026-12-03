@@ -10,7 +10,6 @@ use Notonza\PhpEnumEx\EnumCase;
 use Notonza\PhpEnumEx\EnumCollection;
 
 enum ByteUnit: int {
-
     case BYTE     = 1;
     case KIBIBYTE = 1 << 10;
     case MEBIBYTE = 1 << 20;
@@ -55,7 +54,7 @@ final readonly class ByteUnitHex extends EnumCase {
 
 $units = EnumCollection::of(ByteUnit::class);
 $decimal = $units->wrapCasesAs(ByteUnitDecimal::from(...));
-$hex = $units->wrapCasesAs(ByteUnitHex::from(...));
+$hex     = $units->wrapCasesAs(ByteUnitHex::from(...));
 
 assert($decimal->fromName('MEBIBYTE')->format() === '1,048,576');
 $unit = $decimal->fromName('MEBIBYTE');
