@@ -6,15 +6,15 @@ EnumEx uses a consistent PHP style that makes declarations and conceptual groups
 
 Organize methods by responsibility rather than alphabetically or solely by visibility. The default order is:
 
-1. Static Factories
-2. Constructor
+1. Constructor
+2. Static Factories
 3. Normal Methods
 4. Predicates
 5. Magic Methods
 
-Place static factories that create instances near the beginning of the class (for example, `of()`, `from()`, `parse()`, or `create()`). Classify a method by its actual responsibility, not merely by its name or static modifier.
+Place the constructor first among methods. With constructor property promotion, it describes the object's stored state and initialization contract as well as its initialization logic. Reading this structure first helps explain the factories that follow. Although `__construct()` is a PHP magic method, treat it separately from other magic methods. This rule does not require placing the constructor before constants, properties, or trait declarations.
 
-Place the constructor after the factories. Although `__construct()` is a PHP magic method, treat it separately as part of instance construction.
+Place static factories that create instances after the constructor (for example, `of()`, `from()`, `parse()`, or `create()`). If no constructor is declared, place them at the beginning of the method group. Classify a method by its actual responsibility, not merely by its name or static modifier.
 
 Normal methods include accessors, transformations, and operations. Arrange related accessors according to the structure of the represented concept, rather than alphabetically.
 
@@ -25,13 +25,13 @@ Place other magic methods, such as `__toString()`, `__debugInfo()`, `__serialize
 ```php
 final readonly class CaseLabel implements Stringable {
 
-    public static function of(string $value): self {
-        return new self($value);
-    }
-
     private function __construct(
         private string $value,
     ) {}
+
+    public static function of(string $value): self {
+        return new self($value);
+    }
 
     public function value(): string {
         return $this->value;
