@@ -8,6 +8,94 @@ EnumEx (pronounced "enum-E-X", or simply "enum-ex") stands for **Enum Extension*
 
 Native enum extensions, collections, composites, reusable enum traits, and [class-based enums](README-ClassBased.md) for PHP >= 8.4.
 
+```php
+use Notonza\PhpEnumEx\Extension\Case\EnumCase;
+use Notonza\PhpEnumEx\Extension\Collection\EnumCollection;
+
+enum ByteUnit: int {
+    case BYTE     = 1;
+    case KIBIBYTE = 1 << 10;
+    case MEBIBYTE = 1 << 20;
+    case GIBIBYTE = 1 << 30;
+}
+
+/** @extends EnumCase<ByteUnit> */
+final readonly class ByteUnitDecimal extends EnumCase {
+
+    public static function from(ByteUnit $unit): self {
+        return new self($unit);
+    }
+
+    public function format(): string {
+        return number_format($this->unwrap()->value);
+    }
+}
+
+/** @extends EnumCase<ByteUnit> */
+final readonly class ByteUnitHex extends EnumCase {
+
+    public static function from(ByteUnit $unit): self {
+        return new self($unit);
+    }
+
+    public function format(): string {
+        return '0x' . strtoupper(dechex($this->unwrap()->value));
+    }
+}
+
+$units = EnumCollection::of(ByteUnit::class);
+
+$decimal = $units->wrapCasesAs(ByteUnitDecimal::from(...));
+$hex     = $units->wrapCasesAs(ByteUnitHex::from(...));
+
+$decimal->fromName('MEBIBYTE')->format(); // '1,048,576'
+$hex->fromName('MEBIBYTE')->format();     // '0x100000'
+$units->fromName('MEBIBYTE')->value();   // 1048576
+```
+
+```php
+use Notonza\PhpEnumEx\Extension\Case\EnumCase;
+use Notonza\PhpEnumEx\Extension\Collection\EnumCollection;
+
+enum FilePermission: int {
+    case READ    = 1 << 0;
+    case WRITE   = 1 << 1;
+    case EXECUTE = 1 << 2;
+}
+
+/** @extends EnumCase<FilePermission> */
+final readonly class PermissionCheck extends EnumCase {
+
+    public function __construct(
+        FilePermission $permission,
+        private int    $mask,
+    ) {
+        parent::__construct($permission);
+    }
+
+    public function isGranted(): bool {
+        $flag = $this->unwrap()->value;
+
+        return ($this->mask & $flag) === $flag;
+    }
+}
+
+$mask = FilePermission::READ->value
+      | FilePermission::WRITE->value;
+
+$checks = EnumCollection::of(FilePermission::class)
+    ->wrapCasesAs(
+        fn (FilePermission $case)
+            => new PermissionCheck($case, $mask),
+    );
+
+$granted = $checks->filter(fn (PermissionCheck $case): bool => $case->isGranted());
+$denied  = $checks->reject(fn (PermissionCheck $case): bool => $case->isGranted());
+
+array_keys($granted); // ['READ', 'WRITE']
+array_keys($denied);  // ['EXECUTE']
+```
+
 ## Core native enum abstractions
 
 EnumEx currently provides three complementary abstractions for working with native enums without changing their definitions.
@@ -118,19 +206,19 @@ The left diagrams show abstract structure; the right diagrams give concrete exam
 
 ## Table of contents
 
-- [Quick examples](#quick-examples)
-  - [Byte units: same enum, different formatting](#byte-units-same-enum-different-formatting)
-  - [File permissions: same enum, different context](#file-permissions-same-enum-different-context)
 - [Requirements and installation](#requirements-and-installation)
 - [Choosing an approach](#choosing-an-approach)
 - [Working with enums regardless of their type](#working-with-enums-regardless-of-their-type)
 - [Useful patterns](#useful-patterns)
   - [1. Presentation and context-specific behavior](#1-presentation-and-context-specific-behavior)
+    - [Byte units: same enum, different formatting](#byte-units-same-enum-different-formatting)
+    - [Formatting monetary amounts](#formatting-monetary-amounts)
   - [2. Extend an enum from a third-party library](#2-extend-an-enum-from-a-third-party-library)
   - [3. Share and specialize behavior through inheritance](#3-share-and-specialize-behavior-through-inheritance)
   - [4. Strategy: vary behavior without changing the enum](#4-strategy-vary-behavior-without-changing-the-enum)
   - [5. Reuse and combine existing behaviors](#5-reuse-and-combine-existing-behaviors)
   - [6. Decisions based on combinations of enum cases](#6-decisions-based-on-combinations-of-enum-cases)
+  - [7. File permissions: same enum, different context](#7-file-permissions-same-enum-different-context)
 - [Native Enum Extensions](#native-enum-extensions)
   - [Extension contract](#extension-contract)
 - [Composing Enum Extensions](#composing-enum-extensions)
@@ -152,153 +240,6 @@ The left diagrams show abstract structure; the right diagrams give concrete exam
 - [Class-based Enums](#class-based-enums)
 - [Background](#background)
 
-## Quick examples
-
-### Byte units: same enum, different formatting
-
-Keep the original native enum unchanged. Bit shifts define exact powers of two; independent wrappers provide decimal and hexadecimal behavior. The decimal wrapper also exposes the byte count, decimal digit count, and conversion to kilobytes.
-
-```php
-use Notonza\PhpEnumEx\Extension\Case\EnumCase;
-use Notonza\PhpEnumEx\Extension\Collection\EnumCollection;
-
-enum ByteUnit: int {
-    case BYTE     = 1;
-    case KIBIBYTE = 1 << 10;
-    case MEBIBYTE = 1 << 20;
-    case GIBIBYTE = 1 << 30;
-}
-
-/** @extends EnumCase<ByteUnit> */
-final readonly class ByteUnitDecimal extends EnumCase {
-
-    public static function from(ByteUnit $unit): self {
-        return new self($unit);
-    }
-
-    public function bytes(): int {
-        return $this->unwrap()->value;
-    }
-
-    public function format(): string {
-        return number_format($this->bytes());
-    }
-
-    public function digits(): int {
-        return strlen((string) $this->bytes());
-    }
-
-    public function toKilobytes(): float {
-        return $this->bytes() / 1000;
-    }
-}
-
-/** @extends EnumCase<ByteUnit> */
-final readonly class ByteUnitHex extends EnumCase {
-
-    public static function from(ByteUnit $unit): self {
-        return new self($unit);
-    }
-
-    public function format(): string {
-        return '0x' . strtoupper(dechex($this->unwrap()->value));
-    }
-}
-```
-
-`EnumCollection::of()` selects the native enum. `wrapCasesAs()` selects how its cases are wrapped, returning a new collection without changing the original.
-
-```php
-$units = EnumCollection::of(ByteUnit::class);
-
-$decimal = $units->wrapCasesAs(ByteUnitDecimal::from(...));
-$hex     = $units->wrapCasesAs(ByteUnitHex::from(...));
-
-$decimal->fromName('MEBIBYTE')->format(); // '1,048,576'
-$hex->fromName('MEBIBYTE')->format();     // '0x100000'
-$units->fromName('MEBIBYTE')->value();   // 1048576
-
-$unit = $decimal->fromName('MEBIBYTE');
-$unit->bytes();       // 1048576
-$unit->digits();      // 7
-$unit->toKilobytes(); // 1048.576
-
-$decimal->fromName('MEBIBYTE')->is($hex->fromName('MEBIBYTE')); // true
-```
-
-See [ByteUnit](https://github.com/gachakra/php-enumex/blob/21843ce4cc3856c09260422236763ce2a54c3fc8/examples/NativeExtension/Backed/ByteUnit.php). The decimal grouping and hexadecimal formatting are illustrative. `toKilobytes()` uses decimal kilobytes (1 kB = 1000 bytes), not kibibytes (1 KiB = 1024 bytes).
-
-### File permissions: same enum, different context
-
-A bit flag occupies one bit. Combine flags into an integer mask and give each wrapper the mask for its context, without changing the original enum.
-
-```php
-use Notonza\PhpEnumEx\Extension\Case\EnumCase;
-use Notonza\PhpEnumEx\Extension\Collection\EnumCollection;
-
-enum FilePermission: int {
-    case READ    = 1 << 0;
-    case WRITE   = 1 << 1;
-    case EXECUTE = 1 << 2;
-}
-
-/** @extends EnumCase<FilePermission> */
-final readonly class PermissionCheck extends EnumCase {
-
-    public function __construct(
-        FilePermission $permission,
-        private int    $mask,
-    ) {
-        parent::__construct($permission);
-    }
-
-    public function isGranted(): bool {
-        $flag = $this->unwrap()->value;
-
-        return ($this->mask & $flag) === $flag;
-    }
-}
-```
-
-Use `filter()` and `reject()` to select granted and denied permissions:
-
-```php
-$mask = FilePermission::READ->value
-      | FilePermission::WRITE->value;
-
-$permissions = EnumCollection::of(FilePermission::class);
-$checks = $permissions->wrapCasesAs(
-    fn (FilePermission $case)
-        => new PermissionCheck($case, $mask),
-);
-
-$granted = $checks->filter(
-    fn (PermissionCheck $case): bool
-        => $case->isGranted(),
-);
-
-$denied = $checks->reject(
-    fn (PermissionCheck $case): bool
-        => $case->isGranted(),
-);
-
-array_keys($granted); // ['READ', 'WRITE']
-array_keys($denied);  // ['EXECUTE']
-
-$guest = $permissions->wrapCasesAs(
-    fn (FilePermission $case)
-        => new PermissionCheck($case, FilePermission::READ->value),
-);
-
-$checks->fromName('WRITE')->isGranted(); // true
-$guest->fromName('WRITE')->isGranted();  // false
-$checks->fromName('WRITE')->is($guest->fromName('WRITE')); // true
-```
-
-The original native case remains the same, even when different masks produce different results. The mask is an integer, not an enum case; unknown bits do not create cases. This is an illustrative bit-flag example, not a complete authorization policy.
-
-See [FilePermission](https://github.com/gachakra/php-enumex/blob/21843ce4cc3856c09260422236763ce2a54c3fc8/examples/NativeExtension/Collections/FilePermission.php), the [trait variant](#working-with-bit-flags) and the [class-based inheritance variant](README-ClassBased.md#extend-bit-flags-through-inheritance).
-
 ## Requirements and installation
 
 The Composer package is `notonza/php-enumex` (formerly `gachakra/php-enum`). Its PSR-4 root namespace is `Notonza\PhpEnumEx`.
@@ -319,8 +260,6 @@ For local development from a Git checkout:
 composer install
 vendor/bin/phpunit
 ```
-
-The public APIs are organized by approach:
 
 | Namespace | Purpose |
 | --- | --- |
@@ -443,6 +382,80 @@ $statuses->fromValue('Paid')->value(); // 'Paid'
 ```
 
 See [Presentation / OrderStatus](https://github.com/gachakra/php-enumex/blob/21843ce4cc3856c09260422236763ce2a54c3fc8/examples/NativeExtension/Presentation/OrderStatus.php).
+
+#### Byte units: same enum, different formatting
+
+Keep the original native enum unchanged. Bit shifts define exact powers of two; independent wrappers provide decimal and hexadecimal behavior. The decimal wrapper also exposes the byte count, decimal digit count, and conversion to kilobytes.
+
+```php
+use Notonza\PhpEnumEx\Extension\Case\EnumCase;
+use Notonza\PhpEnumEx\Extension\Collection\EnumCollection;
+
+enum ByteUnit: int {
+    case BYTE     = 1;
+    case KIBIBYTE = 1 << 10;
+    case MEBIBYTE = 1 << 20;
+    case GIBIBYTE = 1 << 30;
+}
+
+/** @extends EnumCase<ByteUnit> */
+final readonly class ByteUnitDecimal extends EnumCase {
+
+    public static function from(ByteUnit $unit): self {
+        return new self($unit);
+    }
+
+    public function bytes(): int {
+        return $this->unwrap()->value;
+    }
+
+    public function format(): string {
+        return number_format($this->bytes());
+    }
+
+    public function digits(): int {
+        return strlen((string) $this->bytes());
+    }
+
+    public function toKilobytes(): float {
+        return $this->bytes() / 1000;
+    }
+}
+
+/** @extends EnumCase<ByteUnit> */
+final readonly class ByteUnitHex extends EnumCase {
+
+    public static function from(ByteUnit $unit): self {
+        return new self($unit);
+    }
+
+    public function format(): string {
+        return '0x' . strtoupper(dechex($this->unwrap()->value));
+    }
+}
+```
+
+`EnumCollection::of()` selects the native enum. `wrapCasesAs()` selects how its cases are wrapped, returning a new collection without changing the original.
+
+```php
+$units = EnumCollection::of(ByteUnit::class);
+
+$decimal = $units->wrapCasesAs(ByteUnitDecimal::from(...));
+$hex     = $units->wrapCasesAs(ByteUnitHex::from(...));
+
+$decimal->fromName('MEBIBYTE')->format(); // '1,048,576'
+$hex->fromName('MEBIBYTE')->format();     // '0x100000'
+$units->fromName('MEBIBYTE')->value();   // 1048576
+
+$unit = $decimal->fromName('MEBIBYTE');
+$unit->bytes();       // 1048576
+$unit->digits();      // 7
+$unit->toKilobytes(); // 1048.576
+
+$decimal->fromName('MEBIBYTE')->is($hex->fromName('MEBIBYTE')); // true
+```
+
+See [ByteUnit](https://github.com/gachakra/php-enumex/blob/21843ce4cc3856c09260422236763ce2a54c3fc8/examples/NativeExtension/Backed/ByteUnit.php). The decimal grouping and hexadecimal formatting are illustrative. `toKilobytes()` uses decimal kilobytes (1 kB = 1000 bytes), not kibibytes (1 KiB = 1024 bytes).
 
 #### Formatting monetary amounts
 
@@ -742,6 +755,77 @@ $admin->equals($guest); // false
 ```
 
 A native enum method or a policy service is sufficient when only the predicate is needed. A composite is useful when the combination itself must also be carried, compared, or inspected as one value. EnumComposite represents one combination, not the decision table itself. See [Domain-specific composites](#domain-specific-composites) for the implementation.
+
+### 7. File permissions: same enum, different context
+
+A bit flag occupies one bit. Combine flags into an integer mask and give each wrapper the mask for its context, without changing the original enum.
+
+```php
+use Notonza\PhpEnumEx\Extension\Case\EnumCase;
+use Notonza\PhpEnumEx\Extension\Collection\EnumCollection;
+
+enum FilePermission: int {
+    case READ    = 1 << 0;
+    case WRITE   = 1 << 1;
+    case EXECUTE = 1 << 2;
+}
+
+/** @extends EnumCase<FilePermission> */
+final readonly class PermissionCheck extends EnumCase {
+
+    public function __construct(
+        FilePermission $permission,
+        private int    $mask,
+    ) {
+        parent::__construct($permission);
+    }
+
+    public function isGranted(): bool {
+        $flag = $this->unwrap()->value;
+
+        return ($this->mask & $flag) === $flag;
+    }
+}
+```
+
+Use `filter()` and `reject()` to select granted and denied permissions:
+
+```php
+$mask = FilePermission::READ->value
+      | FilePermission::WRITE->value;
+
+$permissions = EnumCollection::of(FilePermission::class);
+$checks = $permissions->wrapCasesAs(
+    fn (FilePermission $case)
+        => new PermissionCheck($case, $mask),
+);
+
+$granted = $checks->filter(
+    fn (PermissionCheck $case): bool
+        => $case->isGranted(),
+);
+
+$denied = $checks->reject(
+    fn (PermissionCheck $case): bool
+        => $case->isGranted(),
+);
+
+array_keys($granted); // ['READ', 'WRITE']
+array_keys($denied);  // ['EXECUTE']
+
+$guest = $permissions->wrapCasesAs(
+    fn (FilePermission $case)
+        => new PermissionCheck($case, FilePermission::READ->value),
+);
+
+$checks->fromName('WRITE')->isGranted(); // true
+$guest->fromName('WRITE')->isGranted();  // false
+$checks->fromName('WRITE')->is($guest->fromName('WRITE')); // true
+```
+
+The original native case remains the same, even when different masks produce different results. The mask is an integer, not an enum case; unknown bits do not create cases. This is an illustrative bit-flag example, not a complete authorization policy.
+
+See [FilePermission](https://github.com/gachakra/php-enumex/blob/21843ce4cc3856c09260422236763ce2a54c3fc8/examples/NativeExtension/Collections/FilePermission.php), the [trait variant](#working-with-bit-flags) and the [class-based inheritance variant](README-ClassBased.md#extend-bit-flags-through-inheritance).
 
 ## Native Enum Extensions
 
