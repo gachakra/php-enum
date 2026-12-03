@@ -209,6 +209,7 @@ The left diagrams show abstract structure; the right diagrams give concrete exam
 ## Table of contents
 
 - [Requirements and installation](#requirements-and-installation)
+  - [Local development from a Git checkout](#local-development-from-a-git-checkout)
 - [Choosing an approach](#choosing-an-approach)
 - [Working with enums regardless of their type](#working-with-enums-regardless-of-their-type)
 - [Useful patterns](#useful-patterns)
@@ -239,7 +240,7 @@ The left diagrams show abstract structure; the right diagrams give concrete exam
   - [Combine library traits with your own traits](#combine-library-traits-with-your-own-traits)
 - [Detailed documentation](#detailed-documentation)
 - [Running the native enum examples](#running-the-native-enum-examples)
-- [Running examples in Docker](#running-examples-in-docker)
+  - [Running examples in Docker](#running-examples-in-docker)
 - [Class-based Enums](#class-based-enums)
 - [Background](#background)
 
@@ -257,7 +258,7 @@ composer require notonza/php-enumex:^3.0
 
 **Upgrading from v2?** [v2.0.0 README](https://github.com/gachakra/php-enumex/blob/v2.0.0/README.md) · [Migration from v2 to v3](https://github.com/gachakra/php-enumex/blob/5c5a1c99e403fd59c5fd692e798ac005dfaa7de2/docs/api/migration-v3.md)
 
-For local development from a Git checkout:
+### Local development from a Git checkout
 
 **Using local PHP**
 
@@ -1234,7 +1235,7 @@ See the [documentation index](https://github.com/gachakra/php-enumex/blob/5c5a1c
 
 ## Running the native enum examples
 
-From a Git checkout with dependencies installed, run each script independently with assertions enabled:
+After [setting up your development environment](#local-development-from-a-git-checkout), run each script independently with assertions enabled:
 
 ```bash
 php -d zend.assertions=1 examples/NativeExtension/Presentation/OrderStatus.php
@@ -1242,21 +1243,11 @@ php -d zend.assertions=1 examples/NativeExtension/Presentation/OrderStatus.php
 
 See the [complete example list](https://github.com/gachakra/php-enumex/blob/5c5a1c99e403fd59c5fd692e798ac005dfaa7de2/docs/development/examples.md). Examples are not included in Composer dist archives.
 
-## Running examples in Docker
+### Running examples in Docker
 
-From a Git checkout, use Docker Compose 2.39.3 or later so that the local build provenance setting is correctly forwarded to Bake.
+Use Docker Compose 2.39.3 or later so that the local build provenance setting is correctly forwarded to Bake.
 
-```bash
-docker compose up -d --build --remove-orphans
-docker compose exec php bash
-```
-
-```bash
-php -d zend.assertions=1 examples/NativeExtension/Presentation/OrderStatus.php
-vendor/bin/phpunit
-```
-
-Exit the shell and run `docker compose down` when finished.
+Follow the [Docker setup above](#local-development-from-a-git-checkout), then run the same example commands or `vendor/bin/phpunit` inside the PHP container. Exit the shell and run `docker compose down` when finished.
 
 See [Docker development](https://github.com/gachakra/php-enumex/blob/5c5a1c99e403fd59c5fd692e798ac005dfaa7de2/docs/development/docker.md) for configuration, dependency synchronization and troubleshooting.
 
