@@ -1,13 +1,7 @@
-x-php-image: &php-image
-  image: php-enumex:local
-  build:
-    context: ./docker/php
-    args:
-      TIMEZONE: Asia/Tokyo
-
 services:
   php:
-    <<: *php-image
+    image: php-enumex:local
+    pull_policy: never
     container_name: php-enumex_php
     volumes:
       - .:/var/www/php-enumex
@@ -24,7 +18,11 @@ services:
       - php-enumex
 
   composer:
-    <<: *php-image
+    image: php-enumex:local
+    build:
+      context: ./docker/php
+      args:
+        TIMEZONE: Asia/Tokyo
     container_name: php-enumex_composer
     environment:
       COMPOSER_CACHE_DIR: /root/.cache/composer
