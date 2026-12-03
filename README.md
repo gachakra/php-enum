@@ -103,7 +103,7 @@ array_keys($denied);  // ['EXECUTE']
 
 ## Core native enum abstractions
 
-EnumEx currently provides three complementary abstractions for working with native enums without changing their definitions.
+EnumEx currently provides three complementary abstractions for working with native enums without changing their definitions. All three abstractions can be extended through inheritance to define domain-specific behavior.
 
 **Case** — [`EnumCase`](#native-enum-extensions)
 
@@ -143,6 +143,11 @@ flowchart LR
 
 *Wraps one native case.*
 
+```php
+$case = EnumCase::of(OrderStatus::Paid);
+$case->is(OrderStatus::Paid); // true
+```
+
 **Collection** — [`EnumCollection`](#native-enum-collections)
 
 Work with all declared cases of one native enum, optionally applying a shared wrapper factory for context-specific behavior.
@@ -173,6 +178,11 @@ flowchart LR
 ```
 
 *Represents all declared cases of one enum.*
+
+```php
+$collection = EnumCollection::of(OrderStatus::class);
+array_keys($collection->except([OrderStatus::Cancelled])); // ['Paid', 'Pending']
+```
 
 **Composite** — [`EnumComposite`](#native-enum-composites)
 
@@ -207,7 +217,19 @@ flowchart LR
 
 *Retains a sequence of native cases.*
 
-The left diagrams show abstract structure; the right diagrams give concrete examples. For illustration, A, B and C represent the Paid, Pending and Cancelled cases of a three-case OrderStatus enum; X represents UserRole::Admin. This illustrative enum is independent of the examples below. The repeated A represents two occurrences of the same native case, not two different cases.
+```php
+$composite = EnumComposite::as(
+    CompositeOrder::Insensitive,
+    CompositeDuplicates::Preserve,
+)->of(
+    OrderStatus::Paid,
+    UserRole::Admin,
+    OrderStatus::Paid,
+);
+$composite->hasAll(OrderStatus::Paid, OrderStatus::Paid); // true
+```
+
+The left diagrams show abstract structure; the right diagrams give concrete examples. The diagrams and short snippets assume an OrderStatus enum declaring Paid, Pending and Cancelled in that order, and a UserRole enum with Admin. A, B and C represent those three OrderStatus cases; X represents UserRole::Admin. These illustrative definitions are independent of the examples below. The repeated A represents two occurrences of the same native case, not two different cases.
 
 ## Table of contents
 
