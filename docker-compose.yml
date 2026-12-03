@@ -2,7 +2,7 @@ name: php-enumex
 
 services:
   php:
-    image: ${COMPOSE_PROJECT_NAME}:local
+    image: php-enumex:local-${COMPOSE_PROJECT_NAME}
     pull_policy: never
     volumes:
       - .:/var/www/php-enumex
@@ -17,7 +17,7 @@ services:
         exec tail -f /dev/null
 
   composer:
-    image: ${COMPOSE_PROJECT_NAME}:local
+    image: php-enumex:local-${COMPOSE_PROJECT_NAME}
     build:
       context: ./docker/php
       args:
