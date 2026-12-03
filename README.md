@@ -51,7 +51,6 @@ $decimal = $units->wrapCasesAs(ByteUnitDecimal::from(...));
 $hex     = $units->wrapCasesAs(ByteUnitHex::from(...));
 
 $name = ByteUnit::MEBIBYTE->name;
-
 $decimal->fromName($name)->format(); // '1,048,576'
 $hex->fromName($name)->format();     // '0x100000'
 $units->fromName($name)->value();    // 1048576
