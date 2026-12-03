@@ -51,6 +51,6 @@ assert(FilePermission::denied($mask) === [
 ]);
 
 assert(FilePermission::granted(0) === []);
-assert(FilePermission::denied(0) === FilePermission::elements());
-assert(FilePermission::granted($mask | FilePermission::EXECUTE->value) === FilePermission::elements());
+assert(FilePermission::denied(0) === FilePermission::nameToCase());
+assert(FilePermission::granted($mask | FilePermission::EXECUTE->value) === FilePermission::nameToCase());
 assert(FilePermission::denied($mask | FilePermission::EXECUTE->value) === []);

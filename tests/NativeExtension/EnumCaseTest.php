@@ -62,18 +62,18 @@ final class EnumCaseTest extends TestCase {
         $this->assertTrue($ja->is(PureStatus::Paid));
         $this->assertTrue($ja->isNot(PureStatus::Pending));
         $this->assertFalse($ja->is(BackedStatus::Paid));
-        $this->assertSame(PureStatus::class . '::Paid', $ja->canonicalName());
-        $this->assertSame(PureStatus::class . '::Paid', $ja->debugOutput(' / '));
+        $this->assertSame(PureStatus::class . '::Paid', $ja->qualifiedName());
+        $this->assertSame(PureStatus::class . '::Paid', $ja->qualifiedInfo(' / '));
     }
 
-    public function testBackedCaseAndDebugOutput(): void {
+    public function testBackedCaseAndQualifiedInfo(): void {
         $status = StatusFormatter::from(BackedStatus::Paid);
 
         $this->assertSame(BackedStatus::Paid, $status->unwrap());
         $this->assertSame('paid', $status->value());
         $this->assertSame('paid', (string) $status);
-        $this->assertSame(BackedStatus::class . "::Paid => 'paid'", $status->debugOutput());
-        $this->assertSame(BackedStatus::class . "::Paid / 'paid'", $status->debugOutput(' / '));
+        $this->assertSame(BackedStatus::class . "::Paid => 'paid'", $status->qualifiedInfo());
+        $this->assertSame(BackedStatus::class . "::Paid / 'paid'", $status->qualifiedInfo(' / '));
         $this->assertTrue($status->isNot(OtherStatus::Paid));
     }
 
@@ -109,8 +109,8 @@ final class EnumCaseTest extends TestCase {
         yield ['__toString', []];
         yield ['is', [PureStatus::Paid]];
         yield ['isNot', [PureStatus::Paid]];
-        yield ['canonicalName', []];
-        yield ['debugOutput', []];
+        yield ['qualifiedName', []];
+        yield ['qualifiedInfo', []];
     }
 
     public function testComparisonRejectsUninitializedOtherExtension(): void {
@@ -143,7 +143,7 @@ final class EnumCaseTest extends TestCase {
 
         $this->assertSame(0, $status->value());
         $this->assertSame('0', (string) $status);
-        $this->assertSame(NumericStatus::class . '::Zero => 0', $status->debugOutput());
+        $this->assertSame(NumericStatus::class . '::Zero => 0', $status->qualifiedInfo());
     }
 }
 

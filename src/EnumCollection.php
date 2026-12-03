@@ -154,14 +154,27 @@ readonly class EnumCollection implements Countable, IteratorAggregate {
      * Creates wrappers for all declared cases, keyed by case name in declaration order.
      *
      * Example:
-     * $currencies->elements();
+     * $currencies->nameToElement();
      * // ['JPY' => EnumCase::of(Currency::JPY), 'USD' => EnumCase::of(Currency::USD),
      * //  'EUR' => EnumCase::of(Currency::EUR)]
      *
      * @return array<string, TElement>
      */
-    final public function elements(): array {
+    final public function nameToElement(): array {
         return iterator_to_array($this->iterate());
+    }
+
+    /**
+     * Returns native cases keyed by their exact names, in declaration order.
+     * Does not invoke the wrapper factory.
+     *
+     * Example:
+     * $currencies->nameToCase(); // ['JPY' => Currency::JPY, 'USD' => Currency::USD, 'EUR' => Currency::EUR]
+     *
+     * @return array<string, TCase>
+     */
+    final public function nameToCase(): array {
+        return NativeCaseLookup::mapByName($this->cases());
     }
 
     /**
@@ -318,6 +331,53 @@ readonly class EnumCollection implements Countable, IteratorAggregate {
         $case = NativeCaseLookup::byValue($this->cases(), $value);
 
         return $case === null ? null : $this->wrap($case);
+    }
+
+    /**
+     * Returns logical values keyed by case name, in declaration order.
+     * Pure cases use their names; backed cases use their original backing values.
+     * Does not invoke the wrapper factory.
+     *
+     * Example:
+     * $currencies->nameToValue(); // ['JPY' => 392, 'USD' => 840, 'EUR' => 978]
+     *
+     * @return array<string, int|string>
+     */
+    final public function nameToValue(): array {
+        return array_map(NativeCaseValue::of(...), NativeCaseLookup::mapByName($this->cases()));
+    }
+
+    /**
+     * Returns case names keyed by logical value, in declaration order.
+     * Uses PHP array-key conversion and rejects duplicate keys.
+     * Does not invoke the wrapper factory.
+     *
+     * Example:
+     * $currencies->valueToName(); // [392 => 'JPY', 840 => 'USD', 978 => 'EUR']
+     *
+     * @return array<int|string, string>
+     * @throws \LogicException If two cases produce the same array key.
+     */
+    final public function valueToName(): array {
+        return array_map(
+            static fn (UnitEnum $case): string => $case->name,
+            NativeCaseValue::map($this->cases()),
+        );
+    }
+
+    /**
+     * Returns native cases keyed by logical value, in declaration order.
+     * PHP converts integer-like string keys to integers; duplicate keys are rejected.
+     * Does not invoke the wrapper factory.
+     *
+     * Example:
+     * $currencies->valueToCase(); // [392 => Currency::JPY, 840 => Currency::USD, 978 => Currency::EUR]
+     *
+     * @return array<int|string, TCase>
+     * @throws LogicException If two cases produce the same array key.
+     */
+    final public function valueToCase(): array {
+        return NativeCaseValue::map($this->cases());
     }
 
     /**
@@ -530,21 +590,35 @@ readonly class EnumCollection implements Countable, IteratorAggregate {
     }
 
     /**
-     * Returns debug strings for all cases in declaration order.
-     * Pure cases use their canonical names; backed cases append their exported backing values using the supplied delimiter.
+     * Returns the fully qualified enum class and case names in declaration order.
      * Does not invoke the wrapper factory.
      *
      * Example:
-     * $currencies->listDebugOutput();
+     * $currencies->qualifiedNames();
+     * // ['App\\Currency::JPY', 'App\\Currency::USD', 'App\\Currency::EUR']
+     *
+     * @return list<string>
+     */
+    final public function qualifiedNames(): array {
+        return array_map(CaseFormatter::qualifiedName(...), $this->cases());
+    }
+
+    /**
+     * Returns qualified information strings for all cases in declaration order.
+     * Pure cases use their qualified names; backed cases append their exported backing values using the supplied delimiter.
+     * Does not invoke the wrapper factory.
+     *
+     * Example:
+     * $currencies->listQualifiedInfo();
      * // ['App\Currency::JPY => 392', 'App\Currency::USD => 840',
      * //  'App\Currency::EUR => 978']
      *
      * @return list<string>
      * @param string $delimiter Separator between a backed case name and its value.
      */
-    final public function listDebugOutput(string $delimiter = ' => '): array {
+    final public function listQualifiedInfo(string $delimiter = ' => '): array {
         return array_map(
-            static fn (UnitEnum $case): string => CaseFormatter::debugOutput($case, $delimiter),
+            static fn (UnitEnum $case): string => CaseFormatter::qualifiedInfo($case, $delimiter),
             $this->cases(),
         );
     }

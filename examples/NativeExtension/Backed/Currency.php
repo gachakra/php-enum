@@ -51,4 +51,4 @@ assert(CurrencyFormatter::from(Currency::USD)->format(1234.5, grouping: false) =
 assert(CurrencyFormatter::from(Currency::EUR)->format(1234.5, grouping: false) === '€1234.50');
 assert(CurrencyFormatter::from(Currency::EUR)->format(1234.5) === '€1,234.50');
 assert(CurrencyFormatter::from(Currency::USD)->format(0) === '$0.00');
-assert($currency->debugOutput() === Currency::class . "::JPY => 'JPY'");
+assert($currency->qualifiedInfo() === Currency::class . "::JPY => 'JPY'");

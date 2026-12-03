@@ -27,6 +27,8 @@ Native enum extensions, collections, composites, reusable enum traits, and [clas
   - [Extension contract](#extension-contract)
 - [Composing Enum Extensions](#composing-enum-extensions)
 - [Native Enum Collections](#native-enum-collections)
+  - [Mapping Operations](#mapping-operations)
+  - [Qualified names and information](#qualified-names-and-information)
   - [Selection Operations](#selection-operations)
 - [Native Enum Composites](#native-enum-composites)
   - [Representing sequences of enum cases](#representing-sequences-of-enum-cases)
@@ -116,7 +118,7 @@ $unit->toKilobytes(); // 1048.576
 $decimal->fromName('MEBIBYTE')->is($hex->fromName('MEBIBYTE')); // true
 ```
 
-See [ByteUnit](https://github.com/gachakra/php-enumex/blob/553c95e735aa88df371a59084cadb263815aba50/examples/NativeExtension/Backed/ByteUnit.php). The decimal grouping and hexadecimal formatting are illustrative. `toKilobytes()` uses decimal kilobytes (1 kB = 1000 bytes), not kibibytes (1 KiB = 1024 bytes).
+See [ByteUnit](https://github.com/gachakra/php-enumex/blob/f00f7ac3412789ba8ce179fb449be4a3cb43b4c0/examples/NativeExtension/Backed/ByteUnit.php). The decimal grouping and hexadecimal formatting are illustrative. `toKilobytes()` uses decimal kilobytes (1 kB = 1000 bytes), not kibibytes (1 KiB = 1024 bytes).
 
 ### File permissions: same enum, different context
 
@@ -187,7 +189,7 @@ $checks->fromName('WRITE')->is($guest->fromName('WRITE')); // true
 
 The original native case remains the same, even when different masks produce different results. The mask is an integer, not an enum case; unknown bits do not create cases. This is an illustrative bit-flag example, not a complete authorization policy.
 
-See [FilePermission](https://github.com/gachakra/php-enumex/blob/59875a96a82a02e1c64d4f8132646af2bffd63bf/examples/NativeExtension/Collections/FilePermission.php), the [trait variant](#working-with-bit-flags) and the [class-based inheritance variant](README-ClassBased.md#extend-bit-flags-through-inheritance).
+See [FilePermission](https://github.com/gachakra/php-enumex/blob/f00f7ac3412789ba8ce179fb449be4a3cb43b4c0/examples/NativeExtension/Collections/FilePermission.php), the [trait variant](#working-with-bit-flags) and the [class-based inheritance variant](README-ClassBased.md#extend-bit-flags-through-inheritance).
 
 ## Requirements and installation
 
@@ -195,7 +197,7 @@ The Composer package is `notonza/php-enumex` (formerly `gachakra/php-enum`). Its
 
 The library requires PHP `^8.4`. Development and testing require PHP 8.4.1 or later within that range because of the PHPUnit version in `composer.lock`.
 
-This README describes the v2 API. Install the released v2 package with Composer. For features introduced after the installed release, use a checkout of the corresponding source revision:
+This README describes the development API for the next major release. The native mapping and qualified-formatting names below replace v2 names and are not available in the released v2 package. For the stable v2 API, use the README at the installed release tag:
 
 ```bash
 composer require notonza/php-enumex:^2.0
@@ -318,7 +320,7 @@ $japanese->fromName('Paid')->is(
 $statuses->fromValue('Paid')->value(); // 'Paid'
 ```
 
-See [Presentation / OrderStatus](https://github.com/gachakra/php-enumex/blob/553c95e735aa88df371a59084cadb263815aba50/examples/NativeExtension/Presentation/OrderStatus.php).
+See [Presentation / OrderStatus](https://github.com/gachakra/php-enumex/blob/f00f7ac3412789ba8ce179fb449be4a3cb43b4c0/examples/NativeExtension/Presentation/OrderStatus.php).
 
 #### Formatting monetary amounts
 
@@ -372,7 +374,7 @@ CurrencyFormatter::from(Currency::EUR)->format(1234.5); // '€1,234.50'
 
 The formatter applies the currency's usual number of decimal places with a fixed display convention. Digit grouping is enabled by default and can be disabled with `grouping: false`. It is not locale-aware and does not perform currency conversion.
 
-See [Backed / Currency](https://github.com/gachakra/php-enumex/blob/553c95e735aa88df371a59084cadb263815aba50/examples/NativeExtension/Backed/Currency.php).
+See [Backed / Currency](https://github.com/gachakra/php-enumex/blob/f00f7ac3412789ba8ce179fb449be4a3cb43b4c0/examples/NativeExtension/Backed/Currency.php).
 
 The [byte unit example](#byte-units-same-enum-different-formatting) above uses the same extension mechanism with integer backing values.
 
@@ -404,7 +406,7 @@ $policy->requiresNotification(); // true
 $policy->unwrap() === PaymentStatus::Failed; // true
 ```
 
-The example simulates a vendor SDK; replace the imported enum with the actual vendor type in an application. See [External / PaymentStatus](https://github.com/gachakra/php-enumex/blob/553c95e735aa88df371a59084cadb263815aba50/examples/NativeExtension/External/PaymentStatus.php).
+The example simulates a vendor SDK; replace the imported enum with the actual vendor type in an application. See [External / PaymentStatus](https://github.com/gachakra/php-enumex/blob/f00f7ac3412789ba8ce179fb449be4a3cb43b4c0/examples/NativeExtension/External/PaymentStatus.php).
 
 ### 3. Share and specialize behavior through inheritance
 
@@ -434,7 +436,7 @@ ArticleAccess::from(ArticlePermission::Write)->canPublish(); // false
 UserAccess::from(UserPermission::Admin)->canDeleteUser(); // true
 ```
 
-See [Inheritance / Permission](https://github.com/gachakra/php-enumex/blob/553c95e735aa88df371a59084cadb263815aba50/examples/NativeExtension/Inheritance/Permission.php).
+See [Inheritance / Permission](https://github.com/gachakra/php-enumex/blob/f00f7ac3412789ba8ce179fb449be4a3cb43b4c0/examples/NativeExtension/Inheritance/Permission.php).
 
 ### 4. Strategy: vary behavior without changing the enum
 
@@ -518,9 +520,9 @@ array_keys($europe->filter($affordable)); // []
 
 The concrete strategies above are selected explicitly for illustration. In an application, configuration or runtime context can determine the strategy through a factory, a resolver, or a dependency injection container. The collection does not need to know how that choice was made.
 
-For example, an application-defined resolver can return a factory, a strategy class, or a native enum case. The following are independent usage examples based on the linked implementation. The resolver implementations are omitted here; each approach has its own executable example linked below. They share the enum, strategies and business function from [AirmailPostage.php](https://github.com/gachakra/php-enumex/blob/553c95e735aa88df371a59084cadb263815aba50/examples/NativeExtension/Strategies/AirmailPostage.php).
+For example, an application-defined resolver can return a factory, a strategy class, or a native enum case. The following are independent usage examples based on the linked implementation. The resolver implementations are omitted here; each approach has its own executable example linked below. They share the enum, strategies and business function from [AirmailPostage.php](https://github.com/gachakra/php-enumex/blob/f00f7ac3412789ba8ce179fb449be4a3cb43b4c0/examples/NativeExtension/Strategies/AirmailPostage.php).
 
-Resolve a factory (a typed Closure) and pass it directly to the collection ([AirmailPostageByFactory.php](https://github.com/gachakra/php-enumex/blob/553c95e735aa88df371a59084cadb263815aba50/examples/NativeExtension/Strategies/AirmailPostageByFactory.php)):
+Resolve a factory (a typed Closure) and pass it directly to the collection ([AirmailPostageByFactory.php](https://github.com/gachakra/php-enumex/blob/f00f7ac3412789ba8ce179fb449be4a3cb43b4c0/examples/NativeExtension/Strategies/AirmailPostageByFactory.php)):
 
 ```php
 $destination = 'asia'; // Selected by application configuration or runtime context.
@@ -533,7 +535,7 @@ $rates = EnumCollection::of(AirmailWeight::class)
 calculatePostage($rates->fromValue(25)); // 90 (for $destination = 'asia')
 ```
 
-Alternatively, resolve a strategy type (a class-string) and turn its factory method into a Closure ([AirmailPostageByType.php](https://github.com/gachakra/php-enumex/blob/553c95e735aa88df371a59084cadb263815aba50/examples/NativeExtension/Strategies/AirmailPostageByType.php)):
+Alternatively, resolve a strategy type (a class-string) and turn its factory method into a Closure ([AirmailPostageByType.php](https://github.com/gachakra/php-enumex/blob/f00f7ac3412789ba8ce179fb449be4a3cb43b4c0/examples/NativeExtension/Strategies/AirmailPostageByType.php)):
 
 ```php
 $rateType = AirmailRate::resolve($destination); // returns class-string
@@ -544,7 +546,7 @@ $rates = EnumCollection::of(AirmailWeight::class)
 calculatePostage($rates->fromValue(25)); // 90 (for $destination = 'asia')
 ```
 
-Or resolve a native enum case that provides a strategy factory method ([AirmailPostageByEnum.php](https://github.com/gachakra/php-enumex/blob/553c95e735aa88df371a59084cadb263815aba50/examples/NativeExtension/Strategies/AirmailPostageByEnum.php)):
+Or resolve a native enum case that provides a strategy factory method ([AirmailPostageByEnum.php](https://github.com/gachakra/php-enumex/blob/f00f7ac3412789ba8ce179fb449be4a3cb43b4c0/examples/NativeExtension/Strategies/AirmailPostageByEnum.php)):
 
 ```php
 $region = AirmailRegion::resolve($destination); // returns enum
@@ -557,7 +559,7 @@ calculatePostage($rates->fromValue(25)); // 90 (for $destination = 'asia')
 
 All three approaches separate strategy selection from business logic. A factory can also capture additional configuration or dependencies when constructing wrappers. The enum-based approach lets one native enum determine the behavior of another. `AirmailRateFactory`, `AirmailRate` and `AirmailRegion` are application-defined examples, not EnumEx APIs.
 
-The original enum remains unchanged. New strategies can be added without modifying its definition or existing strategies. The rates are illustrative, not current postal rates. The complete example also includes an Africa strategy. See [Strategies / AirmailPostage](https://github.com/gachakra/php-enumex/blob/553c95e735aa88df371a59084cadb263815aba50/examples/NativeExtension/Strategies/AirmailPostage.php).
+The original enum remains unchanged. New strategies can be added without modifying its definition or existing strategies. The rates are illustrative, not current postal rates. The complete example also includes an Africa strategy. See [Strategies / AirmailPostage](https://github.com/gachakra/php-enumex/blob/f00f7ac3412789ba8ce179fb449be4a3cb43b4c0/examples/NativeExtension/Strategies/AirmailPostage.php).
 
 ### 5. Reuse and combine existing behaviors
 
@@ -606,7 +608,7 @@ For a simple method that naturally belongs to an enum you control, prefer an ord
 - Concrete extensions should accept the specific enum type in a constructor or factory, and declare the generic type with `@extends EnumCase<YourEnum>`.
 - A subclass overriding the constructor must call `parent::__construct()` with the wrapped case. Readonly subclasses may add their own initialized readonly state. If the parent constructor is omitted, case access throws `LogicException`. Readonly does not enforce deep immutability of additional objects.
 - `unwrap()` returns the original case. `is()` and `isNot()` compare native case identity, even across different extension classes; additional wrapper state is ignored. Wrapper object identity is not guaranteed.
-- `canonicalName()` uses the native enum class and case name. `debugOutput()` adds the exported backing value for backed cases; pure cases show only the canonical name.
+- `qualifiedName()` uses the native enum class and case name. `qualifiedInfo()` adds the exported backing value for backed cases; pure cases show only the qualified name.
 - `EnumCase::of($case)` creates a standard wrapper for any native case. `value()` always returns an int or string; `__toString()` may be overridden for presentation without changing logical values or identity.
 - Choose domain names for native enums and role-specific names for wrappers, e.g. `OrderStatus` and `OrderStatusPresentation`, or `AirmailWeight` and `AirmailRateStrategy`.
 
@@ -651,7 +653,7 @@ The badge retains the presentation object, delegates its localized label and sup
 
 Rewrapping a case through unwrap() alone does not retain the previous wrapper. Use explicit composition when the existing extension's state or behavior must remain available.
 
-See [Composition / OrderStatusBadge](https://github.com/gachakra/php-enumex/blob/13d4e2ba3353f69f704fa422b7aebcb40df31161/examples/NativeExtension/Composition/OrderStatusBadge.php) for the runnable example, including additional statuses and locale checks.
+See [Composition / OrderStatusBadge](https://github.com/gachakra/php-enumex/blob/f00f7ac3412789ba8ce179fb449be4a3cb43b4c0/examples/NativeExtension/Composition/OrderStatusBadge.php) for the runnable example, including additional statuses and locale checks.
 
 This combines behaviors around one native case. [Native Enum Composites](#native-enum-composites), in contrast, represent multiple native cases as a single structured value.
 
@@ -676,11 +678,58 @@ foreach ($japanese as $name => $presentation) {
 
 - `of()` selects the enum type; `wrapCasesAs()` returns a new standard collection with a replacement factory that receives the original native case. The default factory is `EnumCase::of(...)`. No wrapper is generated until needed, and wrappers are not cached.
 - A factory must return an `EnumCase` wrapping the exact input case; non-wrapper results throw `TypeError`, different cases throw `LogicException`. Factory exceptions propagate, including in try lookups.
-- `elements()`, selection operations and iterators preserve declaration order and case-name keys. `foreach` and `count()` are supported. `random()` throws `ValueError` for an empty enum.
+- `nameToElement()`, selection operations and iterators preserve declaration order and case-name keys. `foreach` and `count()` are supported. `random()` throws `ValueError` for an empty enum.
 - `fromName()` / `fromValue()` throw `ValueError` for missing cases; their try variants return null for misses. Non-string names or non-int/string values throw `TypeError` even in weak mode. `has()` and `hasValue()` return false for invalid inputs. Pure logical values are case names.
-- `names()`, `values()`, `count()`, `isEmpty()`, `isNotEmpty()`, `has()`, `hasValue()` and `listDebugOutput()` do not create wrappers. `isEmpty()` checks whether the enum declares zero cases; `isNotEmpty()` is its complement. `valueToElement()` follows PHP array-key conversion rules and rejects duplicate resulting keys before invoking the factory.
+- `names()`, `values()`, `count()`, `isEmpty()`, `isNotEmpty()`, `has()`, `hasValue()`, `qualifiedNames()` and `listQualifiedInfo()` do not create wrappers. `isEmpty()` checks whether the enum declares zero cases; `isNotEmpty()` is its complement. `valueToElement()` follows PHP array-key conversion rules and rejects duplicate resulting keys before invoking the factory.
 - Custom readonly collection subclasses must pass an explicit typed factory to the protected parent constructor; the standard public factories create the base collection, not arbitrary subclasses.
-- Compatibility note for upgrades from v2.0.0: the new final `isEmpty()` and `isNotEmpty()` methods can conflict with methods already declared by a custom collection subclass. Rename conflicting subclass methods before upgrading.
+- Compatibility note for upgrades from v2.0.0: the new final collection methods can conflict with methods already declared by custom subclasses. Rename conflicting methods before upgrading. See the mapping and qualified-formatting migration notes below.
+
+### Mapping Operations
+
+A map makes the source and target explicit. In an EnumCollection, a **case** is the original native enum instance; an **element** is the EnumCase wrapper created by the configured factory.
+
+Continuing the presentation example, the pure OrderStatus enum has Pending and Paid cases:
+
+```php
+$statuses->nameToValue(); // ['Pending' => 'Pending', 'Paid' => 'Paid']
+$statuses->valueToName(); // ['Pending' => 'Pending', 'Paid' => 'Paid']
+
+$statuses->nameToCase()['Paid']; // OrderStatus::Paid
+$statuses->valueToCase()['Paid']; // OrderStatus::Paid
+
+$japanese->nameToElement()['Paid']; // OrderStatusPresentation wrapper
+$japanese->valueToElement()['Paid']->unwrap(); // OrderStatus::Paid
+```
+
+For an int-backed Currency enum with JPY = 392, USD = 840 and EUR = 978, the same methods produce the following mappings:
+
+| Operation | Result |
+| --- | --- |
+| `nameToValue()` | `['JPY' => 392, 'USD' => 840, 'EUR' => 978]` |
+| `valueToName()` | `[392 => 'JPY', 840 => 'USD', 978 => 'EUR']` |
+| `nameToCase()` | `['JPY' => Currency::JPY, ...]` |
+| `valueToCase()` | `[392 => Currency::JPY, ...]` |
+| `nameToElement()` | `['JPY' => EnumCase::of(Currency::JPY), ...]` |
+| `valueToElement()` | `[392 => EnumCase::of(Currency::JPY), ...]` |
+
+All maps preserve declaration order. Only element maps invoke the wrapper factory; case and scalar maps work directly with the native cases. Name-to-value maps retain original logical values, including numeric strings. Value-keyed maps use PHP array-key conversion (for example, the string '0' becomes the integer key 0) and throw LogicException on duplicate keys. Value-to-element maps validate all keys before invoking the factory. Empty enums return empty maps.
+
+The native EnumCollections trait provides the four case and scalar maps as static operations. It has no wrapper factory, so it does not provide element maps. Native `cases()` remains a list, and `fromName()` / `fromValue()` remain individual strict lookups rather than map access.
+
+### Qualified names and information
+
+`qualifiedName()` identifies the case by its native enum class and case name; `qualifiedInfo()` also includes the exported backing value for backed cases. These are technical, human-readable strings for diagnostics, logs and developer tools, not stable business identifiers. Pure cases use only their qualified name. Neither method prints or changes state.
+
+```php
+EnumCase::of(OrderStatus::Paid)->qualifiedName(); // e.g. 'App\\OrderStatus::Paid'
+EnumCase::of(OrderStatus::Paid)->qualifiedInfo(); // e.g. 'App\\OrderStatus::Paid'
+$statuses->qualifiedNames(); // list of qualified names
+$statuses->listQualifiedInfo(' = '); // list of qualified information strings
+```
+
+The default delimiter is `' => '` for backed cases. Both collection operations return a list in declaration order without creating wrappers. The native traits provide the corresponding single-case and static collection operations.
+
+**Migration from v2:** for native EnumCase and EnumMethods, replace `canonicalName()` with `qualifiedName()` and `debugOutput()` with `qualifiedInfo()`. Replace `listDebugOutput()` with `listQualifiedInfo()` on EnumCollection and EnumCollections. Replace EnumCollection's `elements()` with `nameToElement()`, and the EnumCollections trait's `elements()` / `valueToElement()` with `nameToCase()` / `valueToCase()`. EnumCollection's `valueToElement()` is unchanged. The historical [Class-based Enum API](README-ClassBased.md#mapping-and-qualified-information-aliases) retains its original names.
 
 ### Selection Operations
 
@@ -777,7 +826,7 @@ When merging requirements, a repeated verification is needed only once, and the 
 | Sensitive | Sequence | Ordered unique sequence | Ordered unique sequence (validated) |
 | Insensitive | Multiset | Set | Set (validated) |
 
-For more policy examples, see [Composite / ConstructionPolicies](https://github.com/gachakra/php-enumex/blob/e6cf23b108ef571c17604a77a4e2cc14e55122a8/examples/NativeExtension/Composite/ConstructionPolicies.php): merge or validate an ordered workflow, compare package contents including quantities, and validate an unordered set of notification channels. Together with the examples above, these cover all six construction-policy combinations.
+For more policy examples, see [Composite / ConstructionPolicies](https://github.com/gachakra/php-enumex/blob/f00f7ac3412789ba8ce179fb449be4a3cb43b4c0/examples/NativeExtension/Composite/ConstructionPolicies.php): merge or validate an ordered workflow, compare package contents including quantities, and validate an unordered set of notification channels. Together with the examples above, these cover all six construction-policy combinations.
 
 ### Structural equality
 
@@ -846,7 +895,7 @@ final readonly class OrderStatusPolicy extends EnumComposite {
 
 Use the typed properties when the roles matter. The composite's structural comparison and membership operations remain available, and both status and role participate in equality. The standard of() and as()->of() factories always create a standard EnumComposite, not a subclass.
 
-See [EnumComposite](https://github.com/gachakra/php-enumex/blob/13d4e2ba3353f69f704fa422b7aebcb40df31161/examples/NativeExtension/Composite/EnumComposite.php) for runnable examples, including typed subclasses, dynamic requirements and duplicate rejection.
+See [EnumComposite](https://github.com/gachakra/php-enumex/blob/f00f7ac3412789ba8ce179fb449be4a3cb43b4c0/examples/NativeExtension/Composite/EnumComposite.php) for runnable examples, including typed subclasses, dynamic requirements and duplicate rejection.
 
 ## Native Enum Traits
 
@@ -869,11 +918,11 @@ Status::values(); // ['pending', 'paid']
 Status::only(['paid']); // ['Paid' => Status::Paid]
 Status::except([Status::Paid]); // ['Pending' => Status::Pending]
 Status::fromValue('paid') === Status::Paid; // true
-Status::Paid->debugOutput(); // Status::Paid => 'paid'
+Status::Paid->qualifiedInfo(); // Status::Paid => 'paid'
 ```
 
-- `EnumCollections` works with pure and backed enums. Both support `elements()`, `names()`, `count()`, `has()`, `of()` (alias of `fromName()`), `fromName()`, `tryFromName()`, `values()`, `hasValue()`, `fromValue()`, `tryFromValue()`, `valueToElement()`, `filter()`, `reject()`, `only()`, `except()`, `iterate()`, `iterateFilter()`, `iterateReject()`, `iterateOnly()`, `iterateExcept()`, `random()` and `listDebugOutput()`.
-- `EnumMethods` adds `value()`, `is()`, `isNot()`, `canonicalName()` and `debugOutput()`. Both traits are stateless.
+- `EnumCollections` works with pure and backed enums. Both support `nameToCase()`, `nameToValue()`, `valueToCase()`, `valueToName()`, `names()`, `count()`, `has()`, `of()` (alias of `fromName()`), `fromName()`, `tryFromName()`, `values()`, `hasValue()`, `fromValue()`, `tryFromValue()`, `qualifiedNames()`, `filter()`, `reject()`, `only()`, `except()`, `iterate()`, `iterateFilter()`, `iterateReject()`, `iterateOnly()`, `iterateExcept()`, `random()` and `listQualifiedInfo()`.
+- `EnumMethods` adds `value()`, `is()`, `isNot()`, `qualifiedName()` and `qualifiedInfo()`. Both traits are stateless.
 - Collection operations follow the same strict lookup, matching, key and order rules as the instance collection, but yield native cases rather than wrappers. Closure predicates receive native cases. Built-in operations use the declared native cases directly, not other application-overridable trait methods.
 - Pure enum logical values are case names; backed enum logical values are backing values. Native `cases()`, `from()` and `tryFrom()` are unchanged. Traits are opt-in; resolve method-name conflicts in the consuming enum.
 
@@ -940,7 +989,7 @@ array_keys(FilePermission::denied($mask));  // ['EXECUTE']
 
 The mask is an integer, not an enum case. The collections contain the declared cases only, and unknown bits do not produce additional cases. This is a simplified bit-flag example, not a complete authorization policy.
 
-See [Collections / FilePermission](https://github.com/gachakra/php-enumex/blob/59875a96a82a02e1c64d4f8132646af2bffd63bf/examples/NativeTraits/Collections/FilePermission.php) and the [class-based inheritance variant](README-ClassBased.md#extend-bit-flags-through-inheritance).
+See [Collections / FilePermission](https://github.com/gachakra/php-enumex/blob/f00f7ac3412789ba8ce179fb449be4a3cb43b4c0/examples/NativeTraits/Collections/FilePermission.php) and the [class-based inheritance variant](README-ClassBased.md#extend-bit-flags-through-inheritance).
 
 ### Combine library traits with your own traits
 
@@ -961,7 +1010,7 @@ ShipmentStatus::joinValues();                    // ',0,1,2'
 ShipmentStatus::joinValues(';', skipEmpty: true); // '0;1;2'
 ```
 
-`JoinsEnumValues` is an example of an application-defined trait, not a library API. It builds on `values()` and optionally excludes empty strings while preserving valid values such as `'0'`. See [UseTrait / JoinsEnumValues](https://github.com/gachakra/php-enumex/blob/553c95e735aa88df371a59084cadb263815aba50/examples/NativeTraits/UseTrait/JoinsEnumValues.php).
+`JoinsEnumValues` is an example of an application-defined trait, not a library API. It builds on `values()` and optionally excludes empty strings while preserving valid values such as `'0'`. See [UseTrait / JoinsEnumValues](https://github.com/gachakra/php-enumex/blob/f00f7ac3412789ba8ce179fb449be4a3cb43b4c0/examples/NativeTraits/UseTrait/JoinsEnumValues.php).
 
 ## Running the native enum examples
 

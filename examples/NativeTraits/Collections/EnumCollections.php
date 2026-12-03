@@ -35,9 +35,19 @@ assert(DayOfWeek::except([DayOfWeek::Tuesday]) === [
     'Monday' => DayOfWeek::Monday,
     'Wednesday' => DayOfWeek::Wednesday,
 ]);
-assert(DayOfWeek::Monday->debugOutput() === DayOfWeek::class . '::Monday');
+assert(DayOfWeek::Monday->qualifiedInfo() === DayOfWeek::class . '::Monday');
 
 assert(OrderStatus::values() === ['pending', 'paid', 'shipped']);
+assert(OrderStatus::nameToValue() === ['Pending' => 'pending', 'Paid' => 'paid', 'Shipped' => 'shipped']);
+assert(OrderStatus::valueToName() === ['pending' => 'Pending', 'paid' => 'Paid', 'shipped' => 'Shipped']);
+assert(OrderStatus::nameToCase()['Paid'] === OrderStatus::Paid);
+assert(OrderStatus::valueToCase()['paid'] === OrderStatus::Paid);
+assert(OrderStatus::qualifiedNames() === [
+    OrderStatus::class . '::Pending',
+    OrderStatus::class . '::Paid',
+    OrderStatus::class . '::Shipped',
+]);
+assert(OrderStatus::listQualifiedInfo(' = ')[1] === OrderStatus::class . "::Paid = 'paid'");
 assert(OrderStatus::fromValue('paid') === OrderStatus::Paid);
 assert(OrderStatus::hasValue('pending'));
 assert(OrderStatus::filter(['paid', OrderStatus::Pending]) === [
@@ -53,7 +63,7 @@ assert(iterator_to_array(OrderStatus::iterateExcept([
     'Pending' => OrderStatus::Pending,
     'Paid' => OrderStatus::Paid,
 ]);
-assert(OrderStatus::Paid->debugOutput() === OrderStatus::class . "::Paid => 'paid'");
+assert(OrderStatus::Paid->qualifiedInfo() === OrderStatus::class . "::Paid => 'paid'");
 
 assert(OrderStatus::only(['paid']) === ['Paid' => OrderStatus::Paid]);
 assert(OrderStatus::reject(static fn (OrderStatus $case): bool => $case->is(OrderStatus::Paid)) === [

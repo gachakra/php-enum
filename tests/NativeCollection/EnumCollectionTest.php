@@ -92,10 +92,17 @@ final class EnumCollectionTest extends TestCase {
         $this->assertSame($enum::count(), count($collection));
         $this->assertSame($enum::cases() === [], $collection->isEmpty());
         $this->assertSame($enum::cases() !== [], $collection->isNotEmpty());
-        $this->assertSame($enum::elements(), $this->unwrap($collection->elements()));
-        $this->assertSame($enum::elements(), $this->unwrap(iterator_to_array($collection)));
-        $this->assertSame($enum::valueToElement(), $this->unwrap($collection->valueToElement()));
-        $this->assertSame($enum::listDebugOutput(), $collection->listDebugOutput());
+        $this->assertSame($enum::nameToCase(), $collection->nameToCase());
+        $this->assertSame($enum::nameToCase(), $this->unwrap($collection->nameToElement()));
+        $this->assertSame($enum::valueToCase(), $collection->valueToCase());
+        $this->assertSame(array_combine($enum::names(), $enum::values()), $collection->nameToValue());
+        $this->assertSame($enum::nameToValue(), $collection->nameToValue());
+        $this->assertSame($enum::valueToName(), $collection->valueToName());
+        $this->assertSame(array_map(static fn (UnitEnum $case): string => $case::class . '::' . $case->name, $enum::cases()), $collection->qualifiedNames());
+        $this->assertSame($enum::qualifiedNames(), $collection->qualifiedNames());
+        $this->assertSame($enum::nameToCase(), $this->unwrap(iterator_to_array($collection)));
+        $this->assertSame($enum::valueToCase(), $this->unwrap($collection->valueToElement()));
+        $this->assertSame($enum::listQualifiedInfo(), $collection->listQualifiedInfo());
 
         foreach ($enum::cases() as $case) {
             $value = EnumCase::of($case)->value();
@@ -119,8 +126,8 @@ final class EnumCollectionTest extends TestCase {
         $this->assertFalse($collection->hasValue('unknown'));
         $this->assertSame([], $collection->filter([]));
         $this->assertSame([], $collection->only([]));
-        $this->assertSame($enum::elements(), $this->unwrap($collection->reject([])));
-        $this->assertSame($enum::elements(), $this->unwrap($collection->except([])));
+        $this->assertSame($enum::nameToCase(), $this->unwrap($collection->reject([])));
+        $this->assertSame($enum::nameToCase(), $this->unwrap($collection->except([])));
     }
 
     public static function enumTypes(): iterable {
@@ -193,7 +200,12 @@ final class EnumCollectionTest extends TestCase {
         $collection->values();
         $collection->has('Paid');
         $collection->hasValue('Paid');
-        $collection->listDebugOutput();
+        $collection->nameToCase();
+        $collection->valueToCase();
+        $collection->nameToValue();
+        $collection->valueToName();
+        $collection->qualifiedNames();
+        $collection->listQualifiedInfo();
         $this->assertNull($collection->tryFromValue('unknown'));
         $this->assertSame([], $generated);
 
@@ -339,7 +351,56 @@ final class EnumCollectionTest extends TestCase {
         }
 
         $this->expectException(LogicException::class);
-        DuplicateValue::valueToElement();
+        DuplicateValue::valueToCase();
+    }
+
+    public function testMappingMetadataAndWrapperFactories(): void {
+        $calls = 0;
+        $collection = EnumCollection::of(StringStatus::class)->wrapCasesAs(
+            static function (StringStatus $case) use (&$calls): EnumCase {
+                ++$calls;
+                return EnumCase::of($case);
+            },
+        );
+
+        $this->assertSame(['Zero' => '0', 'Empty' => '', 'LeadingZero' => '00'], $collection->nameToValue());
+        $this->assertSame([0 => 'Zero', '' => 'Empty', '00' => 'LeadingZero'], $collection->valueToName());
+        $this->assertSame(StringStatus::Zero, $collection->nameToCase()['Zero']);
+        $this->assertSame(StringStatus::Zero, $collection->valueToCase()[0]);
+        $this->assertSame(0, $calls);
+
+        $elements = $collection->nameToElement();
+        $this->assertSame(3, $calls);
+        $this->assertSame(StringStatus::Zero, $elements['Zero']->unwrap());
+        $byValue = $collection->valueToElement();
+        $this->assertSame(6, $calls);
+        $this->assertSame(StringStatus::Zero, $byValue[0]->unwrap());
+        $this->assertNotSame($elements['Zero'], $byValue[0]);
+    }
+
+    #[DataProvider('valueMapsWithDuplicateKeys')]
+    public function testAllValueMapsRejectDuplicateKeys(string $method): void {
+        $calls = 0;
+        $collection = EnumCollection::of(DuplicateValue::class)->wrapCasesAs(
+            static function (DuplicateValue $case) use (&$calls): EnumCase {
+                ++$calls;
+                return EnumCase::of($case);
+            },
+        );
+
+        try {
+            $collection->$method();
+            $this->fail('Duplicate value map was accepted');
+        } catch (LogicException $exception) {
+            $this->assertStringContainsString('Duplicate enum value key', $exception->getMessage());
+        }
+        $this->assertSame(0, $calls);
+    }
+
+    public static function valueMapsWithDuplicateKeys(): iterable {
+        yield ['valueToCase'];
+        yield ['valueToName'];
+        yield ['valueToElement'];
     }
 
     public function testCustomCollectionRequiresExplicitFactory(): void {
