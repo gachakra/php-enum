@@ -38,3 +38,18 @@ Independent review of commit [5222d64](https://github.com/gachakra/php-enumex/co
 The annotation supplies a signature that PHPStan cannot independently verify for this expression. Keep it local to the example; do not weaken the generic contract or suppress unrelated diagnostics. The main README intentionally retains the unannotated PHP syntax. Recheck inference without the annotation when upgrading PHPStan, and remove the workaround once the signature and downstream wrapper type are inferred correctly.
 
 See also the [PHPStan first-class callable implementation inspected during the investigation](https://github.com/phpstan/phpstan-src/blob/d8b6eb084efdb3d40df6f93e34bd5affed6bcb43/src/Reflection/InitializerExprTypeResolver.php#L832-L866).
+
+## Composite type contracts
+
+The composite check analyses the implementation, executable example and positive consumer fixture together at maximum level:
+
+```sh
+phpstan analyse --level=max --autoload-file=vendor/autoload.php \
+  src/EnumComposite.php src/EnumCompositeBuilder.php \
+  examples/NativeExtension/Composite/EnumComposite.php docs/static-analysis/composite-positive.php
+phpstan analyse --level=max --autoload-file=vendor/autoload.php docs/static-analysis/composite-negative.php
+```
+
+The positive check requires zero diagnostics, including the standard factory return types, list and iterator contracts, and typed subclass properties. The negative fixture must report exactly four argument-type diagnostics on the deliberately invalid calls. The CI step checks their identifiers and line numbers; do not suppress unrelated findings.
+
+The Composite `unwrap()` initialization guard remains necessary for subclasses that omit the parent constructor. PHPStan 2.3.7 no longer reports `throws.unusedType` or `isset.initializedProperty` for this guard after custom serialization hooks were introduced: its initialization analysis treats classes with custom serialization as potentially uninitialized outside construction. The formerly required local ignores were therefore removed after independent re-review. Keep the runtime guard and the explicit exception contract; do not suppress unmatched ignores or narrow the CI analysis scope to hide diagnostics.

@@ -88,6 +88,35 @@ jobs:
           fi
           php docs/static-analysis/check-selection-report.php "$RUNNER_TEMP/selection-positive.json"
 
+      - name: Check composite type contracts
+        run: |
+          phpstan analyse --level=max --no-progress --autoload-file=vendor/autoload.php \
+            src/EnumComposite.php src/EnumCompositeBuilder.php \
+            examples/NativeExtension/Composite/EnumComposite.php docs/static-analysis/composite-positive.php
+          status=0
+          phpstan analyse --level=max --no-progress --error-format=json --autoload-file=vendor/autoload.php \
+            docs/static-analysis/composite-negative.php > "$RUNNER_TEMP/composite-negative.json" || status=$?
+          if [ "$status" -ne 1 ]; then
+            exit 1
+          fi
+          php -r '
+            $report = json_decode(file_get_contents($argv[1]), true, flags: JSON_THROW_ON_ERROR);
+            $lines = [];
+            foreach ($report["files"] as $file => $result) {
+                foreach ($result["messages"] as $message) {
+                    echo $message["line"], ": ", $message["message"], PHP_EOL;
+                    if (($message["identifier"] ?? null) !== "argument.type") {
+                        exit(1);
+                    }
+                    $lines[] = $message["line"];
+                }
+            }
+            sort($lines);
+            if ($report["totals"]["errors"] !== 0 || $lines !== [16, 17, 18, 19]) {
+                exit(1);
+            }
+          ' "$RUNNER_TEMP/composite-negative.json"
+
       - name: Run PHPUnit
         run: vendor/bin/phpunit
 

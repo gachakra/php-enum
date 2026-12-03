@@ -8,3 +8,4 @@
 /tests export-ignore
 /phpunit.xml export-ignore
 /docs export-ignore
+/AGENTS.md export-ignore

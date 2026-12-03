@@ -31,7 +31,7 @@ final readonly class CurrencyFormatter extends EnumCase {
 
     public function format(int|float $amount, bool $grouping = true): string {
         $decimals = match ($this->unwrap()) {
-            Currency::JPY => 0,
+            Currency::JPY                => 0,
             Currency::USD, Currency::EUR => 2,
         };
 
