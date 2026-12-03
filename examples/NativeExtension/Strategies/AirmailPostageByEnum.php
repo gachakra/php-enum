@@ -9,7 +9,6 @@ require_once __DIR__ . '/AirmailPostage.php';
 use Notonza\PhpEnumEx\EnumCollection;
 
 enum AirmailRegion {
-
     case Asia;
     case Europe;
     case Africa;

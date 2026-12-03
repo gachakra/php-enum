@@ -69,14 +69,14 @@ enum EnumWithTraitCollectionPredicate: string {
     use ApplicationCollectionPredicate;
 
     case Pending = 'pending';
-    case Paid = 'paid';
+    case Paid    = 'paid';
 }
 
 enum EnumWithOwnLookup: int {
     use EnumCollections;
 
     case Pending = 0;
-    case Paid = 1;
+    case Paid    = 1;
 
     public static function tryFromValue(mixed $value): ?self {
         return self::Paid;
@@ -95,7 +95,7 @@ enum EnumWithOwnTryLookup: int {
     use EnumCollections;
 
     case Pending = 0;
-    case Paid = 1;
+    case Paid    = 1;
 
     public static function tryFromName(mixed $name): ?self {
         return self::Paid;

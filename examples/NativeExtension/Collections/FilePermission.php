@@ -13,7 +13,6 @@ enum NoPermission {
 }
 
 enum FilePermission: int {
-
     case READ    = 1 << 0;
     case WRITE   = 1 << 1;
     case EXECUTE = 1 << 2;

@@ -9,16 +9,11 @@ require_once __DIR__ . '/../../../vendor/autoload.php';
 use Notonza\PhpEnumEx\EnumTraits\EnumCollections;
 
 enum FilePermission: int {
-
     use EnumCollections;
 
     case READ    = 1 << 0;
     case WRITE   = 1 << 1;
     case EXECUTE = 1 << 2;
-
-    public function isGrantedBy(int $mask): bool {
-        return ($mask & $this->value) === $this->value;
-    }
 
     /** @return array<string, self> */
     public static function granted(int $mask): array {
@@ -34,6 +29,10 @@ enum FilePermission: int {
             fn (self $permission): bool
                 => $permission->isGrantedBy($mask),
         );
+    }
+
+    public function isGrantedBy(int $mask): bool {
+        return ($mask & $this->value) === $this->value;
     }
 }
 

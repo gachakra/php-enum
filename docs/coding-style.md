@@ -74,6 +74,14 @@ final readonly class CaseLabel implements Stringable {
 
 The example illustrates method placement only; public API documentation is omitted for brevity. The ordering is a default for new and revised code, not a requirement to rearrange unrelated existing methods. The placement of trait declarations, constants, properties, non-factory static methods, protected methods, private helpers, abstract methods, interface implementations, and enum cases is not yet prescribed by a complete ordering rule. Preserve meaningful existing organization for these members. Do not let a formatter determine their semantic placement.
 
+## Aliases and Projections
+
+A forwarding alias exposes the same operation under another name. Keep it immediately after the original method (group multiple aliases together), even when a mechanical sort would separate them. Describe the alias and reference the original with `@see`; do not duplicate the original Example section. Retain type information, generic return shapes, exception contracts and any meaningful alias-specific notes.
+
+A projection transforms the result of another operation and provides a distinct contract. Document that contract and give the projection its own Example section. Keep related projections with their conceptual API family.
+
+The historical Class-based Enum is an exception to the placement rules: preserve the established order and implementation of existing methods. Newly added methods may be grouped at the end of the class instead of adjacent to their historical counterparts. Apply the alias and projection PHPDoc conventions to these new methods, without rewriting the historical documentation or implementations.
+
 ## Basic Layout
 
 - Use four spaces for indentation, not tabs.

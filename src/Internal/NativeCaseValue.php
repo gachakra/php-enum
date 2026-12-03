@@ -28,6 +28,7 @@ final class NativeCaseValue {
     public static function of(UnitEnum $case): int|string {
         return $case instanceof BackedEnum ? $case->value : $case->name;
     }
+
     /**
      * Maps logical values to native cases in the supplied order.
      * PHP converts integer-like string array keys to integers.

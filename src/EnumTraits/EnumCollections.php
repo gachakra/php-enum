@@ -25,52 +25,6 @@ use ValueError;
 trait EnumCollections {
 
     /**
-     * Returns every declared case, keyed by its exact case name, in declaration order.
-     *
-     * Example:
-     * Currency::nameToCase();
-     * // ['JPY' => Currency::JPY, 'USD' => Currency::USD, 'EUR' => Currency::EUR]
-     *
-     * @return array<string, static>
-     */
-    public static function nameToCase(): array {
-        return NativeCaseLookup::mapByName(static::cases());
-    }
-
-    /**
-     * Returns the declared case names in declaration order.
-     *
-     * Example:
-     * Currency::names(); // ['JPY', 'USD', 'EUR']
-     *
-     * @return list<string>
-     */
-    public static function names(): array {
-        return array_map(static fn (UnitEnum $case): string => $case->name, static::cases());
-    }
-
-    /**
-     * Returns the number of declared cases, including zero for an empty enum.
-     *
-     * Example:
-     * Currency::count(); // 3
-     */
-    public static function count(): int {
-        return count(static::cases());
-    }
-
-    /**
-     * Checks whether the exact case name exists. Non-string inputs return false without coercion.
-     *
-     * Example:
-     * Currency::has('JPY'); // true
-     * Currency::has('jpy'); // false
-     */
-    public static function has(mixed $name): bool {
-        return NativeCaseLookup::hasName(static::cases(), $name);
-    }
-
-    /**
      * Returns the native case with the exact name, equivalent to the library's fromName() lookup.
      * Does not delegate to application-defined overrides of fromName() or tryFromName().
      *
@@ -115,31 +69,6 @@ trait EnumCollections {
     }
 
     /**
-     * Returns logical values in declaration order: case names for pure enums, backing values for backed enums.
-     *
-     * Example:
-     * Currency::values(); // [392, 840, 978]
-     * Direction::values(); // ['North', 'South']
-     *
-     * @return list<int|string>
-     */
-    public static function values(): array {
-        return array_map(NativeCaseValue::of(...), static::cases());
-    }
-
-    /**
-     * Checks whether an exact logical value exists. Non-int/string inputs return false; no coercion is performed.
-     *
-     * Example:
-     * Currency::hasValue(392); // true
-     * Currency::hasValue('392'); // false
-     * Direction::hasValue('North'); // true
-     */
-    public static function hasValue(mixed $value): bool {
-        return NativeCaseLookup::hasValue(static::cases(), $value);
-    }
-
-    /**
      * Looks up a case by its logical value using strict comparison, without scalar coercion.
      *
      * Example:
@@ -170,6 +99,100 @@ trait EnumCollections {
     }
 
     /**
+     * Returns a randomly selected case from the declared cases.
+     *
+     * Example:
+     * Currency::random(); // e.g. Currency::USD
+     *
+     * @throws ValueError If the enum has no cases.
+     */
+    public static function random(): static {
+        $cases = static::cases();
+
+        return $cases[array_rand($cases)];
+    }
+
+    /**
+     * Returns the declared case names in declaration order.
+     *
+     * Example:
+     * Currency::names(); // ['JPY', 'USD', 'EUR']
+     *
+     * @return list<string>
+     */
+    public static function names(): array {
+        return array_map(static fn (UnitEnum $case): string => $case->name, static::cases());
+    }
+
+    /**
+     * Returns logical values in declaration order: case names for pure enums, backing values for backed enums.
+     *
+     * Example:
+     * Currency::values(); // [392, 840, 978]
+     * Direction::values(); // ['North', 'South']
+     *
+     * @return list<int|string>
+     */
+    public static function values(): array {
+        return array_map(NativeCaseValue::of(...), static::cases());
+    }
+
+    /**
+     * Returns the number of declared cases, including zero for an empty enum.
+     *
+     * Example:
+     * Currency::count(); // 3
+     */
+    public static function count(): int {
+        return count(static::cases());
+    }
+
+    /**
+     * Returns the fully qualified enum class and case names in declaration order.
+     *
+     * Example:
+     * Currency::qualifiedNames();
+     * // ['App\\Currency::JPY', 'App\\Currency::USD', 'App\\Currency::EUR']
+     *
+     * @return list<string>
+     */
+    public static function qualifiedNames(): array {
+        return array_map(CaseFormatter::qualifiedName(...), static::cases());
+    }
+
+    /**
+     * Returns qualified information strings for all cases in declaration order.
+     * Pure cases use their qualified names; backed cases append their exported backing values using the supplied delimiter.
+     *
+     * Example:
+     * Currency::listQualifiedInfo();
+     * // ['App\Currency::JPY => 392', 'App\Currency::USD => 840',
+     * //  'App\Currency::EUR => 978']
+     *
+     * @return list<string>
+     * @param string $delimiter Separator between a backed case name and its value.
+     */
+    public static function listQualifiedInfo(string $delimiter = ' => '): array {
+        return array_map(
+            static fn (UnitEnum $case): string => CaseFormatter::qualifiedInfo($case, $delimiter),
+            static::cases(),
+        );
+    }
+
+    /**
+     * Returns every declared case, keyed by its exact case name, in declaration order.
+     *
+     * Example:
+     * Currency::nameToCase();
+     * // ['JPY' => Currency::JPY, 'USD' => Currency::USD, 'EUR' => Currency::EUR]
+     *
+     * @return array<string, static>
+     */
+    public static function nameToCase(): array {
+        return NativeCaseLookup::mapByName(static::cases());
+    }
+
+    /**
      * Returns logical values keyed by case name, in declaration order.
      * Pure cases use their names; backed cases use their original backing values.
      *
@@ -180,23 +203,6 @@ trait EnumCollections {
      */
     public static function nameToValue(): array {
         return array_map(NativeCaseValue::of(...), NativeCaseLookup::mapByName(static::cases()));
-    }
-
-    /**
-     * Returns case names keyed by logical value, in declaration order.
-     * Uses PHP array-key conversion and rejects duplicate keys.
-     *
-     * Example:
-     * Currency::valueToName(); // [392 => 'JPY', 840 => 'USD', 978 => 'EUR']
-     *
-     * @return array<int|string, string>
-     * @throws \LogicException If two cases produce the same array key.
-     */
-    public static function valueToName(): array {
-        return array_map(
-            static fn (UnitEnum $case): string => $case->name,
-            NativeCaseValue::map(static::cases()),
-        );
     }
 
     /**
@@ -214,6 +220,23 @@ trait EnumCollections {
      */
     public static function valueToCase(): array {
         return NativeCaseValue::map(static::cases());
+    }
+
+    /**
+     * Returns case names keyed by logical value, in declaration order.
+     * Uses PHP array-key conversion and rejects duplicate keys.
+     *
+     * Example:
+     * Currency::valueToName(); // [392 => 'JPY', 840 => 'USD', 978 => 'EUR']
+     *
+     * @return array<int|string, string>
+     * @throws \LogicException If two cases produce the same array key.
+     */
+    public static function valueToName(): array {
+        return array_map(
+            static fn (UnitEnum $case): string => $case->name,
+            NativeCaseValue::map(static::cases()),
+        );
     }
 
     /**
@@ -380,48 +403,25 @@ trait EnumCollections {
     }
 
     /**
-     * Returns a randomly selected case from the declared cases.
+     * Checks whether the exact case name exists. Non-string inputs return false without coercion.
      *
      * Example:
-     * Currency::random(); // e.g. Currency::USD
-     *
-     * @throws ValueError If the enum has no cases.
+     * Currency::has('JPY'); // true
+     * Currency::has('jpy'); // false
      */
-    public static function random(): static {
-        $cases = static::cases();
-
-        return $cases[array_rand($cases)];
+    public static function has(mixed $name): bool {
+        return NativeCaseLookup::hasName(static::cases(), $name);
     }
 
     /**
-     * Returns the fully qualified enum class and case names in declaration order.
+     * Checks whether an exact logical value exists. Non-int/string inputs return false; no coercion is performed.
      *
      * Example:
-     * Currency::qualifiedNames();
-     * // ['App\\Currency::JPY', 'App\\Currency::USD', 'App\\Currency::EUR']
-     *
-     * @return list<string>
+     * Currency::hasValue(392); // true
+     * Currency::hasValue('392'); // false
+     * Direction::hasValue('North'); // true
      */
-    public static function qualifiedNames(): array {
-        return array_map(CaseFormatter::qualifiedName(...), static::cases());
-    }
-
-    /**
-     * Returns qualified information strings for all cases in declaration order.
-     * Pure cases use their qualified names; backed cases append their exported backing values using the supplied delimiter.
-     *
-     * Example:
-     * Currency::listQualifiedInfo();
-     * // ['App\Currency::JPY => 392', 'App\Currency::USD => 840',
-     * //  'App\Currency::EUR => 978']
-     *
-     * @return list<string>
-     * @param string $delimiter Separator between a backed case name and its value.
-     */
-    public static function listQualifiedInfo(string $delimiter = ' => '): array {
-        return array_map(
-            static fn (UnitEnum $case): string => CaseFormatter::qualifiedInfo($case, $delimiter),
-            static::cases(),
-        );
+    public static function hasValue(mixed $value): bool {
+        return NativeCaseLookup::hasValue(static::cases(), $value);
     }
 }

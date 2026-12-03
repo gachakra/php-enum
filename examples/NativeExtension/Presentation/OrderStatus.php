@@ -46,10 +46,6 @@ final readonly class OrderStatusPresentation extends EnumCase {
         };
     }
 
-    public function __toString(): string {
-        return $this->label();
-    }
-
     public function color(): string {
         return match ($this->unwrap()) {
             OrderStatus::Pending   => 'yellow',
@@ -58,11 +54,15 @@ final readonly class OrderStatusPresentation extends EnumCase {
             OrderStatus::Cancelled => 'gray',
         };
     }
+
+    public function __toString(): string {
+        return $this->label();
+    }
 }
 
 $status = OrderStatus::Paid;
-$ja = new OrderStatusPresentation($status, 'ja');
-$en = new OrderStatusPresentation($status, 'en');
+$ja     = new OrderStatusPresentation($status, 'ja');
+$en     = new OrderStatusPresentation($status, 'en');
 
 assert($status->canCancel());
 assert($ja->label() === '支払い済み');

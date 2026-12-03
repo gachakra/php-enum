@@ -20,7 +20,9 @@ final readonly class EnumCompositeBuilder {
      * Creates a standard composite using the selected policies.
      * The same factory can create multiple independent composites.
      *
-     * Example (with App\Country::Japan and App\Country::France):
+     * The following example assumes App\Country::Japan and App\Country::France.
+     *
+     * Example:
      * $factory = EnumComposite::as(
      *     CompositeOrder::Insensitive,
      *     CompositeDuplicates::Remove,
