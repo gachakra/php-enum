@@ -60,6 +60,15 @@ $route = EnumComposite::of(Country::Japan, Country::France, Country::Japan);
 
 assert($route->unwrap() === [Country::Japan, Country::France, Country::Japan]);
 assert(count($route) === 3);
+assert(!$route->isEmpty());
+assert($route->isNotEmpty());
+
+$empty = EnumComposite::of();
+assert($empty->isEmpty());
+assert(!$empty->isNotEmpty());
+assert(!$empty->hasAny());
+assert($empty->hasAll());
+
 assert($route->at(1) === Country::France);
 assert(iterator_to_array($route) === $route->unwrap());
 assert($route->hasAll(Country::Japan, Country::Japan));

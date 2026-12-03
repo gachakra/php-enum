@@ -9,6 +9,9 @@ require_once __DIR__ . '/../../../vendor/autoload.php';
 use Notonza\PhpEnumEx\EnumCase;
 use Notonza\PhpEnumEx\EnumCollection;
 
+enum NoPermission {
+}
+
 enum FilePermission: int {
 
     case READ    = 1 << 0;
@@ -37,6 +40,13 @@ $mask = FilePermission::READ->value
       | FilePermission::WRITE->value;
 
 $permissions = EnumCollection::of(FilePermission::class);
+assert(!$permissions->isEmpty());
+assert($permissions->isNotEmpty());
+
+$empty = EnumCollection::of(NoPermission::class);
+assert($empty->isEmpty());
+assert(!$empty->isNotEmpty());
+
 $checks = $permissions->wrapCasesAs(
     fn (FilePermission $case)
         => new PermissionCheck($case, $mask),

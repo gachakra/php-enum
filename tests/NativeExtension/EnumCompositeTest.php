@@ -147,13 +147,21 @@ final class EnumCompositeTest extends TestCase {
 
         $this->assertSame([], $empty->unwrap());
         $this->assertCount(0, $empty);
+        $this->assertTrue($empty->isEmpty());
+        $this->assertFalse($empty->isNotEmpty());
+        $this->assertFalse($empty->hasAny($a));
         $this->assertTrue($empty->hasAll());
         $this->assertFalse($empty->hasAny());
         $this->assertFalse($empty->has($a));
         $this->assertFalse($empty->hasAll($a));
         $this->assertTrue($empty->equals(EnumComposite::of()));
         $this->assertFalse($empty->equalsIgnoringOrder(EnumComposite::of($a)));
-        $this->assertSame([$a], EnumComposite::of($a)->unwrap());
+        $singleton = EnumComposite::of($a);
+        $this->assertSame([$a], $singleton->unwrap());
+        $this->assertFalse($singleton->isEmpty());
+        $this->assertTrue($singleton->isNotEmpty());
+        $this->assertFalse($singleton->hasAny());
+        $this->assertTrue($singleton->hasAll());
         $this->assertSame([$a], EnumComposite::of(order: $a)->unwrap());
         $this->assertSame([$a], EnumComposite::as()->of(duplicates: $a)->unwrap());
     }
@@ -264,6 +272,8 @@ final class EnumCompositeTest extends TestCase {
         yield ['unwrap', []];
         yield ['order', []];
         yield ['count', []];
+        yield ['isEmpty', []];
+        yield ['isNotEmpty', []];
         yield ['getIterator', []];
         yield ['at', [0]];
         yield ['has', [CompositeCountry::Japan]];

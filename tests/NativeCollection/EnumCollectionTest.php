@@ -90,6 +90,8 @@ final class EnumCollectionTest extends TestCase {
         $this->assertSame($enum::names(), $collection->names());
         $this->assertSame($enum::values(), $collection->values());
         $this->assertSame($enum::count(), count($collection));
+        $this->assertSame($enum::cases() === [], $collection->isEmpty());
+        $this->assertSame($enum::cases() !== [], $collection->isNotEmpty());
         $this->assertSame($enum::elements(), $this->unwrap($collection->elements()));
         $this->assertSame($enum::elements(), $this->unwrap(iterator_to_array($collection)));
         $this->assertSame($enum::valueToElement(), $this->unwrap($collection->valueToElement()));
@@ -147,6 +149,8 @@ final class EnumCollectionTest extends TestCase {
         $this->assertNotSame($ja, $en);
         $this->assertSame(0, $calls);
         $this->assertSame($base->names(), $ja->names());
+        $this->assertFalse($ja->isEmpty());
+        $this->assertTrue($ja->isNotEmpty());
         $this->assertSame(0, $calls);
         $this->assertSame(EnumCase::class, $base->fromName('Paid')::class);
         $this->assertSame('en:Paid', (string) $en->fromName('Paid'));
@@ -378,11 +382,18 @@ final class EnumCollectionTest extends TestCase {
         EnumCollection::of(PureStatus::class)->fromName('unknown');
     }
 
-    public function testMissingParentConstructor(): void {
+    #[DataProvider('metadataOperations')]
+    public function testMissingParentConstructor(string $method): void {
         $broken = new readonly class extends EnumCollection {
             public function __construct() {}
         };
         $this->expectException(LogicException::class);
-        $broken->count();
+        $broken->$method();
+    }
+
+    public static function metadataOperations(): iterable {
+        yield ['count'];
+        yield ['isEmpty'];
+        yield ['isNotEmpty'];
     }
 }

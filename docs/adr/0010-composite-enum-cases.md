@@ -310,3 +310,7 @@ The owner chose to defer native serialization support. Both __serialize() and __
 Future persistence design should be driven by actual use cases. Explicit domain snapshots and JSON encoding are alternatives to native PHP serialization; the snapshot schema, validation and restoration contracts, subclass state, and versioning remain open. Do not redesign EnumCollection factories or the inheritance model merely to accommodate serialization. Existing EnumCase, EnumCollection and Class-based Enum behavior is outside this change. The builder remains a construction helper rather than a persisted value.
 
 The ADR remains Proposed pending acceptance of the reviewed implementation.
+
+## Empty-state predicates (follow-up)
+
+The owner selected isEmpty() and isNotEmpty() for EnumComposite and EnumCollection. These are complementary predicates on the retained cases and declared native cases, respectively; the collection predicates do not invoke the wrapper factory. Membership is separate from emptiness: hasAny() with no targets is false and hasAll() with no targets is true, even when the composite itself is empty. Static counterparts on the native trait and class-based enum are outside this change. Future immutable operations that add cases may warrant retaining the duplicate policy; the update and equality contracts remain open.

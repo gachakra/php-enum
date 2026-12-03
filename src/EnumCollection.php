@@ -25,6 +25,7 @@ use ValueError;
  *
  * Examples below assume App\Currency is an int-backed enum with JPY = 392, USD = 840 and EUR = 978,
  * and App\Direction is a pure enum with North and South, in that declaration order.
+ * EmptyEnum is a native enum with no declared cases.
  * $currencies denotes EnumCollection::of(Currency::class); examples show default wrappers
  * unless stated otherwise. Wrapper expressions in result comments describe their contents, not object identity.
  * CurrencyPresentation is a custom EnumCase<Currency> with a constructor accepting a case and locale.
@@ -186,6 +187,30 @@ readonly class EnumCollection implements Countable, IteratorAggregate {
      */
     final public function count(): int {
         return count($this->cases());
+    }
+
+    /**
+     * Returns true when the native enum declares no cases.
+     * Does not invoke the wrapper factory.
+     *
+     * Example:
+     * $currencies->isEmpty(); // false
+     * EnumCollection::of(EmptyEnum::class)->isEmpty(); // true
+     */
+    final public function isEmpty(): bool {
+        return $this->cases() === [];
+    }
+
+    /**
+     * Returns true when the native enum declares at least one case.
+     * Does not invoke the wrapper factory.
+     *
+     * Example:
+     * $currencies->isNotEmpty(); // true
+     * EnumCollection::of(EmptyEnum::class)->isNotEmpty(); // false
+     */
+    final public function isNotEmpty(): bool {
+        return !$this->isEmpty();
     }
 
     /**

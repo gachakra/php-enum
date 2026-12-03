@@ -155,6 +155,28 @@ readonly class EnumComposite implements Countable, IteratorAggregate {
     }
 
     /**
+     * Returns true when the composite contains no cases.
+     *
+     * Example:
+     * $route->isEmpty(); // false
+     * EnumComposite::of()->isEmpty(); // true
+     */
+    final public function isEmpty(): bool {
+        return $this->unwrap() === [];
+    }
+
+    /**
+     * Returns true when the composite contains at least one case.
+     *
+     * Example:
+     * $route->isNotEmpty(); // true
+     * EnumComposite::of()->isNotEmpty(); // false
+     */
+    final public function isNotEmpty(): bool {
+        return !$this->isEmpty();
+    }
+
+    /**
      * Iterates over the retained native cases with zero-based integer keys, in input order.
      * Changes to the returned iterator do not change the composite.
      *
