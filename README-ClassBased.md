@@ -370,7 +370,7 @@ The historical Class-based Enum methods and their internal implementations remai
 
 The case-named aliases return the existing cached class-based enum elements, not native UnitEnum instances. Name-to-value maps preserve original scalar/null values and retain constant validation. Value-keyed maps retain the existing key conversions and collision checks described above, including for floats and null. Qualified formatting preserves the historical format and configurable delimiter.
 
-The original names are not deprecated or removed. New final methods may conflict with methods already declared in custom subclasses; rename conflicting subclass methods when upgrading to the next major release.
+The original names are not deprecated or removed. New final methods may conflict with methods already declared in custom subclasses; rename conflicting subclass methods when upgrading to v3.
 
 The aliases also reserve new case-insensitive method names for the purposes of constant shortcut calls. See the following migration note; retaining the original methods does not guarantee compatibility with every previously valid constant shortcut.
 
@@ -387,7 +387,7 @@ ExampleEnum::of('NAMETOVALUE');   // the original cached element
 ExampleEnum::of('QUALIFIEDNAME'); // the original cached element
 ```
 
-Replace affected shortcut calls with explicit `of()` lookups before upgrading. This is an additional breaking change for the next major release, not a removal of the historical API.
+Replace affected shortcut calls with explicit `of()` lookups before upgrading. This is an additional breaking change in v3, not a removal of the historical API.
 
 ### Dispatching on enum objects
 

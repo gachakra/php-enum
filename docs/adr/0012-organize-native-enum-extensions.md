@@ -1,6 +1,6 @@
 # ADR 0012: Organize native enum extensions by concept
 
-- Status: Accepted (for the next major development cycle; release version remains a separate decision)
+- Status: Accepted (namespace organization for v3)
 - Date: 2026-12-03
 - Related: ADR 0001, 0002, 0006, 0008, 0010, 0011
 

@@ -32,6 +32,9 @@ See [Static Analysis](docs/static-analysis/README.md).
 ## Documentation
 
 - Keep implementation, PHPDoc, README files, executable examples, and tests consistent.
+- Keep the main README focused on the library's concepts, getting started, and representative usage examples. Place detailed API contracts, exhaustive method lists, and development environment details in the [topic-specific documentation](docs/README.md), and link to them from the README instead of duplicating them. Preserve useful examples and links to runnable examples.
+- Unless the repository owner has explicitly instructed or approved a README change, consult the owner before editing a README, including edits prompted by implementation changes or review findings. Explain the proposed change and whether it belongs in the README or detailed documentation. Keep related documentation consistent without expanding the approved README scope.
+- When reporting completed README changes to the owner, include a direct link to each updated README at the relevant branch or commit, not only a link to the pull request.
 - Include concrete usage examples in public API documentation where practical.
 - Preserve the historical documentation of class-based enums.
 - Record significant architectural decisions in ADRs, including context, alternatives, rationale, and status.

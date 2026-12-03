@@ -1,6 +1,6 @@
 # ADR 0011: Explicit mapping and qualified formatting APIs
 
-- Status: Proposed (implementation candidate for the next major release)
+- Status: Accepted (reviewed API for v3)
 - Date: 2026-12-03
 - Related: ADR 0004, 0006, 0007, 0009, 0010
 
@@ -47,3 +47,7 @@ The maintainer approved retaining the new aliases after the review of PR #18. PH
 Keep the native valueToName() projection intact. The PHPStan 2.3.7 diagnostic for the empty trait consumer is a false positive because the map callback is never executed. Use the existing report checker with an exact consumer, method range, identifier and message match; keep the empty fixture and fail unrelated diagnostics. Revisit the allowance on analyser upgrades. Omit the unresolved Pure attribute from the new qualifiedInfo() forwarding alias while leaving the original debugOutput() annotation and implementation intact.
 
 Mapping is separate from scalar lookups, EnumComposite, and future immutable/lazy collection designs.
+
+## v3 release preparation (2026-12-03)
+
+The reviewed mapping and qualified-formatting API from PR #18, including the historical Class-based aliases, is accepted for v3. Native renames, downstream declaration conflicts and newly reserved Class-based shortcut names are accounted for by the major release. The migration notes describe the public changes; the existing PHPStan allowance remains narrowly scoped. Earlier references to an undecided next major version record the historical discussion.
