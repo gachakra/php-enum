@@ -8,6 +8,16 @@ EnumEx (pronounced "enum-E-X", or simply "enum-ex") stands for **Enum Extension*
 
 Native enum extensions, collections, composites, reusable enum traits, and [class-based enums](README-ClassBased.md) for PHP >= 8.4.
 
+## Core native enum abstractions
+
+EnumEx currently provides three complementary abstractions for working with native enums without changing their definitions.
+
+| Concept | API | Purpose |
+| --- | --- | --- |
+| **Case** | [`EnumCase`](#native-enum-extensions) | Extend a single native enum case with context-specific behavior or additional state while preserving its identity. |
+| **Collection** | [`EnumCollection`](#native-enum-collections) | Work with all declared cases of one native enum, optionally applying a shared wrapper factory for context-specific behavior. |
+| **Composite** | [`EnumComposite`](#native-enum-composites) | Compose multiple native enum cases, potentially from different enum types, into one structured value with explicit order and duplicate policies. |
+
 ## Table of contents
 
 - [Quick examples](#quick-examples)
