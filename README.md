@@ -8,6 +8,8 @@ EnumEx (pronounced "enum-E-X", or simply "enum-ex") stands for **Enum Extension*
 
 Native enum extensions, collections, composites, reusable enum traits, and [class-based enums](README-ClassBased.md) for PHP >= 8.4.
 
+**Playing with bits**
+
 ```php
 use Notonza\PhpEnumEx\Extension\Case\EnumCase;
 use Notonza\PhpEnumEx\Extension\Collection\EnumCollection;
