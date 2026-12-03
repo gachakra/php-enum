@@ -18,7 +18,7 @@ namespace Examples\NativeExtension\External {
     require_once __DIR__ . '/../../../vendor/autoload.php';
 
     use Examples\NativeExtension\External\Vendor\PaymentStatus;
-    use Notonza\PhpEnumEx\EnumCase;
+    use Notonza\PhpEnumEx\Extension\Case\EnumCase;
 
     /** @extends EnumCase<PaymentStatus> */
     final readonly class PaymentStatusPolicy extends EnumCase {

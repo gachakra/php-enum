@@ -6,9 +6,9 @@ namespace Tests\NativeExtension;
 
 use InvalidArgumentException;
 use LogicException;
-use Notonza\PhpEnumEx\CompositeDuplicates;
-use Notonza\PhpEnumEx\CompositeOrder;
-use Notonza\PhpEnumEx\EnumComposite;
+use Notonza\PhpEnumEx\Extension\Composite\CompositeDuplicates;
+use Notonza\PhpEnumEx\Extension\Composite\CompositeOrder;
+use Notonza\PhpEnumEx\Extension\Composite\EnumComposite;
 use OutOfBoundsException;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;

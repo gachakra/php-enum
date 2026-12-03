@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Notonza\PhpEnumEx;
+namespace Notonza\PhpEnumEx\Extension\Case;
 
 use Notonza\PhpEnumEx\Internal\CaseFormatter;
 use Notonza\PhpEnumEx\Internal\NativeCaseValue;

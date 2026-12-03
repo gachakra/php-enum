@@ -7,9 +7,9 @@ namespace Examples\NativeExtension\Composite;
 require_once __DIR__ . '/../../../vendor/autoload.php';
 
 use InvalidArgumentException;
-use Notonza\PhpEnumEx\CompositeDuplicates;
-use Notonza\PhpEnumEx\CompositeOrder;
-use Notonza\PhpEnumEx\EnumComposite;
+use Notonza\PhpEnumEx\Extension\Composite\CompositeDuplicates;
+use Notonza\PhpEnumEx\Extension\Composite\CompositeOrder;
+use Notonza\PhpEnumEx\Extension\Composite\EnumComposite;
 
 enum Country {
     case Japan;

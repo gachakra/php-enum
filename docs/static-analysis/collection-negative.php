@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace EnumExStaticAnalysisNegative;
 
-use Notonza\PhpEnumEx\EnumCase;
-use Notonza\PhpEnumEx\EnumCollection;
+use Notonza\PhpEnumEx\Extension\Case\EnumCase;
+use Notonza\PhpEnumEx\Extension\Collection\EnumCollection;
 
 enum Status {
     case Paid;

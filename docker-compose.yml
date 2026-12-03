@@ -1,8 +1,12 @@
+name: php-enumex
+
+x-php-image: &php-image
+  image: php-enumex:local-${COMPOSE_PROJECT_NAME}
+
 services:
   php:
-    image: php-enumex:local
+    <<: *php-image
     pull_policy: never
-    container_name: php-enumex_php
     volumes:
       - .:/var/www/php-enumex
     working_dir: /var/www/php-enumex
@@ -14,16 +18,13 @@ services:
       - -c
       - |
         exec tail -f /dev/null
-    networks:
-      - php-enumex
 
   composer:
-    image: php-enumex:local
+    <<: *php-image
     build:
       context: ./docker/php
       args:
         TIMEZONE: Asia/Tokyo
-    container_name: php-enumex_composer
     environment:
       COMPOSER_CACHE_DIR: /root/.cache/composer
     volumes:
@@ -35,12 +36,6 @@ services:
       - -c
       - |
         exec composer install --optimize-autoloader --no-interaction
-    networks:
-      - php-enumex
 
 volumes:
   composer-cache:
-
-networks:
-  php-enumex:
-    name: php-enumex

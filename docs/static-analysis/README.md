@@ -45,7 +45,7 @@ The composite check analyses the implementation, executable example and positive
 
 ```sh
 phpstan analyse --level=max --autoload-file=vendor/autoload.php \
-  src/EnumComposite.php src/EnumCompositeBuilder.php \
+  src/Extension/Composite/EnumComposite.php src/Extension/Composite/EnumCompositeBuilder.php \
   examples/NativeExtension/Composite/EnumComposite.php docs/static-analysis/composite-positive.php
 phpstan analyse --level=max --autoload-file=vendor/autoload.php docs/static-analysis/composite-negative.php
 ```
