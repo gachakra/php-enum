@@ -1043,6 +1043,8 @@ php -d zend.assertions=1 examples/NativeTraits/UseTrait/JoinsEnumValues.php
 
 From a Git checkout (not the installed Composer package):
 
+If migrating an existing development environment, run `docker compose down --remove-orphans` with the previous Compose configuration and project name before switching to this configuration. This removes the old fixed-name containers and custom network without deleting `vendor/` or the named cache volume. If the project name changes, the old cache remains in its original project-scoped volume.
+
 ```bash
 docker compose up -d --build --remove-orphans
 docker compose ps -a
@@ -1050,7 +1052,7 @@ docker compose ps -a
 
 Docker is a CLI-only development environment; no HTTP service or host port is published. The `--remove-orphans` option also removes the obsolete Nginx service if you used an older checkout.
 
-Both services use the same PHP 8.4 CLI image and mount the project directory. Only the `composer` service builds the shared local image; the `php` service uses that image without pulling it. To build the image explicitly, run `docker compose build composer`.
+The default Compose project name is `php-enumex`. Compose manages container names and the default project network automatically. Both services use the same PHP 8.4 CLI image, tagged `${COMPOSE_PROJECT_NAME}:local`, and mount the project directory. Use `docker compose -p <project-name>` consistently to isolate Compose resources for another checkout; separate checkouts also keep their bind-mounted `vendor/` directories separate. Only the `composer` service builds the shared local image; the `php` service uses that image without pulling it. To build the image explicitly, run `docker compose build composer`.
 
 The one-shot `composer` service installs the locked development dependencies into the host project's `vendor/` directory, then exits. On a fresh startup with `docker compose up`, the `php` service waits for Composer to exit successfully and then remains available for development. The host IDE and both services see the same installed dependencies. The named `composer-cache` volume retains downloaded package data independently of the installed dependencies.
 
