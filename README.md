@@ -255,14 +255,25 @@ This README documents the v3 API. The native extension namespaces and mapping an
 composer require notonza/php-enumex:^3.0
 ```
 
-[v2.0.0 README](https://github.com/gachakra/php-enumex/blob/v2.0.0/README.md) · [Migration from v2 to v3](https://github.com/gachakra/php-enumex/blob/5c5a1c99e403fd59c5fd692e798ac005dfaa7de2/docs/api/migration-v3.md)
+**Upgrading from v2?** [v2.0.0 README](https://github.com/gachakra/php-enumex/blob/v2.0.0/README.md) · [Migration from v2 to v3](https://github.com/gachakra/php-enumex/blob/5c5a1c99e403fd59c5fd692e798ac005dfaa7de2/docs/api/migration-v3.md)
 
 For local development from a Git checkout:
+
+**Using local PHP**
 
 ```bash
 composer install
 vendor/bin/phpunit
 ```
+
+**Using Docker**
+
+```bash
+docker compose up -d --build --remove-orphans
+docker compose exec php bash
+```
+
+See [Running examples in Docker](#running-examples-in-docker) for requirements and further instructions.
 
 ## Choosing an approach
 
