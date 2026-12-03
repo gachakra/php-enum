@@ -12,11 +12,52 @@ Native enum extensions, collections, composites, reusable enum traits, and [clas
 
 EnumEx currently provides three complementary abstractions for working with native enums without changing their definitions.
 
-| Concept | API | Purpose |
-| --- | --- | --- |
-| **Case** | [`EnumCase`](#native-enum-extensions) | Extend a single native enum case with context-specific behavior or additional state while preserving its identity. |
-| **Collection** | [`EnumCollection`](#native-enum-collections) | Work with all declared cases of one native enum, optionally applying a shared wrapper factory for context-specific behavior. |
-| **Composite** | [`EnumComposite`](#native-enum-composites) | Compose multiple native enum cases, potentially from different enum types, into one structured value with explicit order and duplicate policies. |
+**Case** — [`EnumCase`](#native-enum-extensions)
+
+Extend a single native enum case with context-specific behavior or additional state while preserving its identity.
+
+```mermaid
+flowchart LR
+    subgraph CaseBox[" "]
+        A("A")
+    end
+    style CaseBox fill:transparent,stroke:#64748b,stroke-width:2px,rx:12,ry:12
+    style A fill:#0d948820,stroke:#0d9488,stroke-width:1.5px
+```
+
+**Collection** — [`EnumCollection`](#native-enum-collections)
+
+Work with all declared cases of one native enum, optionally applying a shared wrapper factory for context-specific behavior.
+
+```mermaid
+flowchart LR
+    subgraph CollectionBox[" "]
+        direction LR
+        A("A") ~~~ B("B") ~~~ C("C")
+    end
+    style CollectionBox fill:transparent,stroke:#64748b,stroke-width:2px,stroke-dasharray:5 4,rx:12,ry:12
+    classDef native fill:#0d948820,stroke:#0d9488,stroke-width:1.5px
+    class A,B,C native
+```
+
+**Composite** — [`EnumComposite`](#native-enum-composites)
+
+Compose multiple native enum cases, potentially from different enum types, into one structured value with explicit order and duplicate policies.
+
+```mermaid
+flowchart LR
+    subgraph CompositeBox[" "]
+        direction LR
+        A1("A") ~~~ X("X") ~~~ A2("A")
+    end
+    style CompositeBox fill:transparent,stroke:#64748b,stroke-width:2px,rx:12,ry:12
+    classDef native fill:#0d948820,stroke:#0d9488,stroke-width:1.5px
+    classDef other fill:#6366f120,stroke:#6366f1,stroke-width:1.5px
+    class A1,A2 native
+    class X other
+```
+
+In these diagrams, A, B and C are cases of the same enum; X belongs to another enum. The repeated A represents two occurrences of the same native case, not two different cases.
 
 ## Table of contents
 
@@ -272,6 +313,14 @@ Keep presentation concerns out of the domain layer. An order status is a domain 
 
 The wrapper can also carry context such as a locale, which native enum cases cannot store as instance properties. The same enum can have separate wrappers for UI labels, colors, or other contexts without accumulating unrelated methods in its definition.
 
+```mermaid
+flowchart LR
+    JA["OrderStatusPresentation<br/>locale: ja"] -->|wraps| P["OrderStatus::Paid"]
+    EN["OrderStatusPresentation<br/>locale: en"] -->|wraps| P
+    JA -->|label| J["支払い済み"]
+    EN -->|label| E["Paid"]
+```
+
 ```php
 use Notonza\PhpEnumEx\Extension\Case\EnumCase;
 use Notonza\PhpEnumEx\Extension\Collection\EnumCollection;
@@ -458,6 +507,31 @@ See [Inheritance / Permission](https://github.com/gachakra/php-enumex/blob/21843
 
 Use a single native enum for weight categories and choose a strategy according to the destination. Each strategy receives the same type of enum case but supplies a different implementation. This example fixes the strategy constructor so the inherited factory can safely instantiate every subclass. If strategies require different constructor arguments, define factories in their concrete classes instead.
 
+```mermaid
+classDiagram
+    class AirmailWeight {
+        <<enumeration>>
+        UpTo25Grams
+        UpTo50Grams
+    }
+    class EnumCase
+    class AirmailRateStrategy {
+        <<abstract>>
+        +postage() int
+    }
+    class AsiaAirmailRate {
+        +postage() int
+    }
+    class EuropeAirmailRate {
+        +postage() int
+    }
+
+    EnumCase <|-- AirmailRateStrategy
+    AirmailRateStrategy <|-- AsiaAirmailRate
+    AirmailRateStrategy <|-- EuropeAirmailRate
+    AirmailRateStrategy --> AirmailWeight : wraps one case of
+```
+
 ```php
 use Notonza\PhpEnumEx\Extension\Case\EnumCase;
 
@@ -631,6 +705,19 @@ For a simple method that naturally belongs to an enum you control, prefer an ord
 ## Composing Enum Extensions
 
 An EnumCase extension can retain another extension and reuse its behavior through delegation. This does not require any additional library API. Reuse the OrderStatus and OrderStatusPresentation definitions from the [presentation example](#1-presentation-and-context-specific-behavior).
+
+```mermaid
+flowchart TD
+    B["OrderStatusBadge"]
+    P["OrderStatusPresentation"]
+    S["OrderStatus::Paid"]
+
+    B -->|retains and delegates label to| P
+    B -->|wraps| S
+    P -->|wraps| S
+    B -->|color| C["green"]
+    P -->|label| L["支払い済み"]
+```
 
 ```php
 /** @extends EnumCase<OrderStatus> */
