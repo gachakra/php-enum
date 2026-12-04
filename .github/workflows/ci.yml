@@ -130,10 +130,15 @@ jobs:
 
       - name: Verify distribution archive
         run: |
+          git ls-files --error-unmatch composer.lock > /dev/null
+          if git check-ignore --no-index --quiet composer.lock; then
+            echo 'composer.lock must remain tracked and not ignored'
+            exit 1
+          fi
           git archive --format=tar HEAD > "$RUNNER_TEMP/package.tar"
           {
             git ls-files -- src
-            printf '%s\n' composer.json composer.lock LICENSE README.md README-ClassBased.md
+            printf '%s\n' composer.json LICENSE README.md README-ClassBased.md
           } | LC_ALL=C sort > "$RUNNER_TEMP/expected-files.txt"
           tar -tf "$RUNNER_TEMP/package.tar" | sed '/\/$/d' |
             LC_ALL=C sort > "$RUNNER_TEMP/archive-files.txt"
@@ -145,6 +150,49 @@ jobs:
           tar -tf "$RUNNER_TEMP/composer-package.tar" | sed '/\/$/d; s|^\./||' |
             LC_ALL=C sort > "$RUNNER_TEMP/composer-archive-files.txt"
           diff -u "$RUNNER_TEMP/expected-files.txt" "$RUNNER_TEMP/composer-archive-files.txt"
+
+
+      - name: Verify archive exclusions with synthetic local files
+        run: |
+          fixture=$(mktemp -d "$RUNNER_TEMP/archive-fixture.XXXXXX")
+          trap 'rm -rf "$fixture"' EXIT
+          git checkout-index --all --prefix="$fixture/"
+          git -C "$fixture" init --quiet
+
+          # Use only synthetic data in an isolated copy, never real local credentials.
+          for path in \
+            .env .env.local auth.json docs/private/notes.md \
+            .idea/workspace.xml .vscode/settings.json .DS_Store Thumbs.db \
+            vendor/fixture.php composer.phar .phpunit.cache/result \
+            .phpunit.result.cache coverage/index.html php_errors.log error_log \
+            docker/php/.env local-notes.txt \
+            src/.env src/.env.local src/auth.json src/.idea/workspace.xml \
+            src/error_log src/fixture.log src/.DS_Store; do
+            test ! -e "$fixture/$path"
+            mkdir -p "$(dirname "$fixture/$path")"
+            printf '{}\n' > "$fixture/$path"
+          done
+
+          # Force-track the fixtures in a separate index to exercise Git Archive
+          # even when local files were accidentally staged despite .gitignore.
+          git -C "$fixture" add --force --all
+          tree=$(git -C "$fixture" write-tree)
+          git -C "$fixture" archive --format=tar "$tree" > "$RUNNER_TEMP/fixture-git.tar"
+          tar -tf "$RUNNER_TEMP/fixture-git.tar" | sed '/\/$/d' |
+            LC_ALL=C sort > "$RUNNER_TEMP/fixture-git-files.txt"
+          diff -u "$RUNNER_TEMP/expected-files.txt" "$RUNNER_TEMP/fixture-git-files.txt"
+
+          # Composer Archive also sees untracked and ignored working-tree files.
+          printf '{}\n' > "$fixture/untracked-local.txt"
+          printf '{}\n' > "$fixture/.env.untracked"
+          (
+            cd "$fixture"
+            COMPOSER_ROOT_VERSION=dev-main composer --no-plugins --no-scripts archive \
+              --format=tar --dir="$RUNNER_TEMP" --file=fixture-composer
+          )
+          tar -tf "$RUNNER_TEMP/fixture-composer.tar" | sed '/\/$/d; s|^\./||' |
+            LC_ALL=C sort > "$RUNNER_TEMP/fixture-composer-files.txt"
+          diff -u "$RUNNER_TEMP/expected-files.txt" "$RUNNER_TEMP/fixture-composer-files.txt"
 
   docker:
     name: Docker development environment

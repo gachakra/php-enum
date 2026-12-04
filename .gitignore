@@ -13,6 +13,10 @@ vendor/
 auth.json
 /docs/private/
 
+# Logs
+php_errors.log
+error_log
+
 # IDE
 .idea/
 .vscode/
