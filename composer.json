@@ -36,6 +36,7 @@
     "archive": {
         "exclude": [
             "/*",
+            "/.*",
             "!/src",
             "!/composer.json",
             "!/LICENSE",
